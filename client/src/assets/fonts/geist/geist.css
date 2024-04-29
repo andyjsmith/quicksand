@@ -1,0 +1,62 @@
+@font-face {
+	font-family: "Geist";
+	font-weight: 100;
+	src: url("./Geist-Thin.woff2") format("woff2"),
+		url("./Geist-Thin.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 200;
+	src: url("./Geist-UltraLight.woff2") format("woff2"),
+		url("./Geist-UltraLight.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 300;
+	src: url("./Geist-Light.woff2") format("woff2"),
+		url("./Geist-Light.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 400;
+	src: url("./Geist-Regular.woff2") format("woff2"),
+		url("./Geist-Regular.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 500;
+	src: url("./Geist-Medium.woff2") format("woff2"),
+		url("./Geist-Medium.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 600;
+	src: url("./Geist-SemiBold.woff2") format("woff2"),
+		url("./Geist-SemiBold.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 700;
+	src: url("./Geist-Bold.woff2") format("woff2"),
+		url("./Geist-Bold.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 900;
+	src: url("./Geist-Black.woff2") format("woff2"),
+		url("./Geist-Black.otf") format("opentype");
+}
+
+@font-face {
+	font-family: "Geist";
+	font-weight: 950;
+	src: url("./Geist-UltraBlack.woff2") format("woff2"),
+		url("./Geist-UltraBlack.otf") format("opentype");
+}

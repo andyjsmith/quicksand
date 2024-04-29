@@ -1,0 +1,40 @@
+services:
+    workspace:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        volumes:
+            - ..:/workspace
+        command: sleep infinity
+        env_file: .env
+        depends_on:
+            - db
+            - redis
+        links:
+            - guacd
+
+    db:
+        image: postgres:latest
+        restart: unless-stopped
+        volumes:
+            - postgres-data:/var/lib/postgresql/data
+        env_file: .env
+
+    guacd:
+        image: guacamole/guacd:1.5.5
+        restart: unless-stopped
+
+    redis:
+        image: redis:latest
+        restart: unless-stopped
+
+    proxy:
+        image: nginx:latest
+        restart: unless-stopped
+        volumes:
+            - ../nginx/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
+        ports:
+            - 8080:80
+
+volumes:
+    postgres-data:

@@ -1,0 +1,31 @@
+{
+	"name": "Quicksand",
+	"service": "workspace",
+	"dockerComposeFile": ["docker-compose.yml"],
+	"workspaceFolder": "/workspace",
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-azuretools.vscode-docker",
+				"dbaeumer.vscode-eslint",
+				"eamodio.gitlens",
+				"golang.go",
+				"VisualStudioExptTeam.vscodeintellicode",
+				"yzhang.markdown-all-in-one",
+				"DavidAnson.vscode-markdownlint",
+				"esbenp.prettier-vscode",
+				"bradlc.vscode-tailwindcss",
+				"vue.volar",
+				"Codeium.codeium"
+			]
+		}
+	},
+	"features": {
+		"ghcr.io/devcontainers/features/go:1": {},
+		"ghcr.io/devcontainers/features/node:1": {}
+	},
+	"mounts": [
+		"target=${containerWorkspaceFolder}/client/node_modules,type=volume"
+	],
+	"postCreateCommand": "sudo chown vscode /workspace/client/node_modules"
+}

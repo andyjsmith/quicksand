@@ -1,0 +1,27 @@
+{
+	"uuid": "28d48b33-7896-4758-8b5f-73914aa20e4b",
+	"name": "Windows 11 Malware",
+	"version": "1.0.0",
+	"os": {
+		"family": "windows",
+		"distribution": "windows",
+		"version": "11",
+		"arch": "x64"
+	},
+	"connection": {
+		"ssh": {
+			"port": 22,
+			"privateKey": "asdf"
+		},
+		"rdp": {
+			"port": 3389,
+			"username": "admin",
+			"password": "admin"
+		},
+		"vnc": {
+			"port": 5900,
+			"username": "admin",
+			"password": "admin"
+		}
+	}
+}

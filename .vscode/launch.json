@@ -1,0 +1,20 @@
+{
+	"configurations": [
+		{
+			"name": "Client",
+			"request": "launch",
+			"runtimeArgs": ["run", "dev"],
+			"runtimeExecutable": "npm",
+			"skipFiles": ["<node_internals>/**"],
+			"type": "node",
+			"cwd": "${workspaceFolder}/client"
+		},
+		{
+			"name": "Server",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${file}"
+		}
+	]
+}

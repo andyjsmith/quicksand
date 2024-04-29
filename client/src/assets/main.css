@@ -1,0 +1,24 @@
+@layer tailwind-base, primeui, primevue, tailwind-utilities;
+
+@layer tailwind-base {
+	@tailwind base;
+}
+
+@layer tailwind-utilities {
+	@tailwind components;
+	@tailwind utilities;
+}
+
+:root {
+	font-family: "Geist", sans-serif;
+}
+
+body {
+	max-width: 1600px;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.content {
+	width: 100%;
+}
