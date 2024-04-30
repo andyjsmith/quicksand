@@ -6,7 +6,7 @@ services:
         volumes:
             - ..:/workspace
         command: sleep infinity
-        env_file: .env
+        env_file: ../.env
         depends_on:
             - db
             - redis
@@ -18,7 +18,7 @@ services:
         restart: unless-stopped
         volumes:
             - postgres-data:/var/lib/postgresql/data
-        env_file: .env
+        env_file: ../.env
 
     guacd:
         image: guacamole/guacd:1.5.5
