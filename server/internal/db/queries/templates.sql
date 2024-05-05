@@ -1,0 +1,37 @@
+-- name: GetTemplate :one
+SELECT * FROM templates
+WHERE id = $1
+LIMIT 1;
+
+-- name: ListTemplates :many
+SELECT * FROM templates;
+
+-- name: CreateTemplate :one
+INSERT INTO templates (
+	vmid,
+	name,
+	description,
+	software,
+	icon,
+	color,
+	created_at,
+	created_by
+) VALUES (
+	$1, $2, $3, $4, $5, $6, $7, $8
+) RETURNING *;
+
+-- name: DeleteTemplate :exec
+DELETE FROM templates
+WHERE id = $1;
+
+-- name: UpdateTemplate :one
+UPDATE templates
+SET
+	vmid = $2,
+	name = $3,
+	description = $4,
+	software = $5,
+	icon = $6,
+	color = $7
+WHERE id = $1
+RETURNING *;

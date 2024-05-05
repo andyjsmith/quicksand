@@ -27,5 +27,5 @@
 	"mounts": [
 		"target=${containerWorkspaceFolder}/client/node_modules,type=volume"
 	],
-	"postCreateCommand": "sudo chown vscode /workspace/client/node_modules"
+	"postCreateCommand": "sudo chown vscode /workspace/client/node_modules && (cd client && npm install)"
 }

@@ -1,4 +1,5 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { store } from '@/store';
+import { createRouter, createWebHistory, isNavigationFailure } from 'vue-router';
 
 const router = createRouter({
 	history: createWebHistory(import.meta.env.BASE_URL),
@@ -7,8 +8,34 @@ const router = createRouter({
 			path: "/",
 			name: "Home",
 			component: () => import("@/views/HomeView.vue")
+		},
+		{
+			path: "/templates",
+			name: "Templates",
+			component: () => import("@/views/TemplatesView.vue")
+		},
+		{
+			path: "/templates/:id",
+			name: "Template",
+			component: () => import("@/views/TemplateView.vue")
+		},
+		{
+			path: "/settings",
+			name: "Settings",
+			component: () => import("@/views/SettingsView.vue")
+		},
+		{
+			path: "/deployments",
+			name: "Deployments",
+			component: () => import("@/views/DeploymentsView.vue")
 		}
 	]
-})
+});
+
+router.afterEach((to, from, failure) => {
+	if (!isNavigationFailure(failure)) {
+		store.globalError = "";
+	}
+});
 
 export default router

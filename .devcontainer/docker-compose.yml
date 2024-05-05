@@ -12,6 +12,7 @@ services:
             - redis
         links:
             - guacd
+            - db
 
     db:
         image: postgres:latest

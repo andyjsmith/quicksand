@@ -1,0 +1,23 @@
+export type Template = {
+	id: number
+	name: string
+	description: string
+	software: string
+	icon: string
+	color: string
+	created_at: string
+	created_by: number
+}
+
+export type Deployment = {
+	id: number
+	user_id: number
+	template_id: number
+	successful: boolean
+	completed: boolean
+	created_at: string
+}
+
+export type Error = {
+	error: string
+}

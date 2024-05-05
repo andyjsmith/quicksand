@@ -23,10 +23,12 @@ type Client struct {
 	Options    ClientOptions
 	HttpClient *http.Client
 	ProxClient *proxmox.Client
+	Node       *proxmox.Node
+	Cluster    *proxmox.Cluster
 }
 
 func New(opts ClientOptions) (*Client, error) {
-	httpClient := http.Client{
+	httpClient := &http.Client{
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{InsecureSkipVerify: opts.IgnoreTLS},
 		},
@@ -34,7 +36,7 @@ func New(opts ClientOptions) (*Client, error) {
 
 	proxClient := proxmox.NewClient(
 		opts.APIAddr,
-		proxmox.WithHTTPClient(&httpClient),
+		proxmox.WithHTTPClient(httpClient),
 		proxmox.WithAPIToken(opts.APITokenID, opts.APISecret),
 	)
 
@@ -48,6 +50,11 @@ func New(opts ClientOptions) (*Client, error) {
 	}
 
 	slog.Info("Connected to proxmox " + version.Version)
+
+	cluster, err := proxClient.Cluster(context.Background())
+	if err != nil {
+		return nil, err
+	}
 
 	node, err := proxClient.Node(context.Background(), opts.Node)
 	if err != nil {
@@ -71,7 +78,51 @@ func New(opts ClientOptions) (*Client, error) {
 
 	return &Client{
 		Options:    opts,
-		HttpClient: &httpClient,
+		HttpClient: httpClient,
 		ProxClient: proxClient,
+		Node:       node,
+		Cluster:    cluster,
 	}, nil
+}
+
+func (c *Client) Clone(vm *proxmox.VirtualMachine) (vmid int, task *proxmox.Task, err error) {
+	nextid, err := c.Cluster.NextID(context.Background())
+	if err != nil {
+		return 0, nil, err
+	}
+	_, task, err = vm.Clone(context.Background(), &proxmox.VirtualMachineCloneOptions{Full: 0, NewID: nextid, Name: "foobar"})
+	return nextid, task, err
+}
+
+func (c *Client) TaskStatus(id string) (*proxmox.Task, error) {
+	task := proxmox.NewTask(proxmox.UPID(id), c.ProxClient)
+	if task == nil {
+		return nil, errors.New("failed to create task")
+	}
+
+	err := task.Ping(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
+}
+
+func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return nil, err
+	}
+
+	if vm.Template {
+		return nil, errors.New("cannot delete a template")
+	}
+
+	slog.Info("Deleting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	task, err := vm.Delete(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
 }

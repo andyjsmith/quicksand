@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { mdiHome, mdiMonitor, mdiNote, mdiShield, mdiTimerSand } from '@mdi/js';
+import DynamicDialog from 'primevue/dynamicdialog';
 import Menu from 'primevue/menu';
 import type { MenuItem } from 'primevue/menuitem';
 import Toast from 'primevue/toast';
 import { ref } from 'vue';
-import { RouterView, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
 import MdIcon from './components/MdIcon.vue';
-
 
 const router = useRouter();
 
@@ -17,12 +17,14 @@ const items = ref<MenuItem[]>([
     route: "/"
   },
   {
-    label: 'Virtual Machines',
-    icon: mdiMonitor
+    label: 'Deployments',
+    icon: mdiMonitor,
+    route: "/deployments"
   },
   {
     label: 'Templates',
-    icon: mdiNote
+    icon: mdiNote,
+    route: "/templates"
   },
   {
     label: 'Administration',
@@ -35,20 +37,20 @@ const items = ref<MenuItem[]>([
 <template>
   <Toast />
 
-  <div class="content-container mt-4">
+  <div class="flex items-start gap-8 m-4">
     <Menu :model="items" class="sidebar">
       <template #start>
-        <div class="text-center my-5">
+        <div class="text-center my-5 flex items-center justify-center">
           <MdIcon :i="mdiTimerSand" size="30" />
           <RouterLink to="/" class="text-2xl wordmark">Quicksand</RouterLink>
         </div>
       </template>
       <template #item="{ item, props }">
-        <RouterLink v-if="item.route" :to="item.route" class="p-menuitem-link">
+        <RouterLink v-if="item.route" :to="item.route" class="p-menuitem-link gap-3">
           <MdIcon :i="item.icon" size="20" />
           <span class="menu-label">{{ item.label }}</span>
         </RouterLink>
-        <a v-else :href="item.url" :target="item.target" v-bind="props.action">
+        <a v-else :href="item.url" :target="item.target" v-bind="props.action" class="gap-3">
           <MdIcon :i="item.icon" size="20" />
           <span class="menu-label">{{ item.label }}</span>
         </a>
@@ -56,31 +58,19 @@ const items = ref<MenuItem[]>([
     </Menu>
 
     <div class="content">
-      <header class="flex items-center">
-
-      </header>
-
       <main>
         <RouterView />
+        <DynamicDialog />
       </main>
     </div>
   </div>
 </template>
 
-<style scoped></style>
 <style>
-.content-container {
-  display: flex;
-  align-items: flex-start;
-  gap: 2rem;
-}
-
 .sidebar {
   min-width: 18rem;
   border-right: var(--sidebar-border);
   box-shadow: var(--sidebar-shadow);
-  transition: transform 0.2s;
-  z-index: 2000;
   border: none;
 }
 
@@ -101,11 +91,5 @@ const items = ref<MenuItem[]>([
 .sidebar .p-menuitem-content {
   border-radius: 0.7rem;
   margin: 0.4rem 0.7rem;
-}
-
-@media screen and (max-width: 992px) {
-  .sidebar:not(.open) {
-    transform: translate(-100%);
-  }
 }
 </style>

@@ -157,3 +157,4 @@ dist
 # Custom
 /guac-vue/
 /env.sh
+*.swp

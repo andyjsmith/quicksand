@@ -11,6 +11,7 @@
 
 :root {
 	font-family: "Geist", sans-serif;
+	font-size: 0.9rem;
 }
 
 body {
@@ -21,4 +22,12 @@ body {
 
 .content {
 	width: 100%;
+}
+
+.content a {
+	color: var(--p-primary-color);
+}
+
+.content a:hover {
+	text-decoration: underline;
 }
