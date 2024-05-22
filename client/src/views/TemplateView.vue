@@ -15,6 +15,7 @@ import { useRoute } from 'vue-router';
 const route = useRoute();
 
 const templateID = route.params.id;
+const deploymentID = ref<number>();
 
 const template = ref<Template>();
 const textColor = computed(() => complementaryTextColor(template.value?.color));
@@ -57,6 +58,7 @@ async function parseDeployResponse(resp: Response): Promise<number | false> {
 		return false;
 	}
 
+	deploymentID.value = deployment.id;
 	return deployment.id;
 }
 
@@ -66,10 +68,10 @@ async function deploy(template: Template) {
 	deploying.dialogVisible = true;
 
 	const resp = await fetch(`/api/v1/templates/${template.id}/deploy`, { method: 'POST' });
-	let deploymentID = await parseDeployResponse(resp);
-	if (deploymentID) {
+	let id = await parseDeployResponse(resp);
+	if (id) {
 		deployCheckInterval = setInterval(async () => {
-			const resp = await fetch(`/api/v1/deployments/${deploymentID}`);
+			const resp = await fetch(`/api/v1/deployments/${id}`);
 			await parseDeployResponse(resp);
 		}, 2000);
 	}
@@ -131,7 +133,7 @@ async function deploy(template: Template) {
 			<ProgressBar v-if="!deploying.completed" mode="indeterminate"></ProgressBar>
 
 			<div class="text-center">
-				<Button v-if="deploying.completed && deploying.successful" label="Connect" type="button" @click="$router.push(`/deployments/${deploying.template?.id}`)" class="text-xl"></Button>
+				<Button v-if="deploying.completed && deploying.successful" label="Connect" type="button" @click="$router.push(`/deployments/${deploymentID || ''}`)" class="text-xl"></Button>
 			</div>
 		</Dialog>
 	</div>

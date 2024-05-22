@@ -27,6 +27,7 @@ type Template struct {
 	Software    string           `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
+	Iface       pgtype.Text      `json:"iface"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
 	CreatedBy   int64            `json:"created_by"`
 }

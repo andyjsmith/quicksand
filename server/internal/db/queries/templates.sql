@@ -14,10 +14,11 @@ INSERT INTO templates (
 	software,
 	icon,
 	color,
+	iface,
 	created_at,
 	created_by
 ) VALUES (
-	$1, $2, $3, $4, $5, $6, $7, $8
+	$1, $2, $3, $4, $5, $6, $7, $8, $9
 ) RETURNING *;
 
 -- name: DeleteTemplate :exec
@@ -32,6 +33,7 @@ SET
 	description = $4,
 	software = $5,
 	icon = $6,
-	color = $7
+	color = $7,
+	iface = $8
 WHERE id = $1
 RETURNING *;

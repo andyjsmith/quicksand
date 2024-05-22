@@ -20,6 +20,7 @@ type TemplateResponse struct {
 	Software    string           `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
+	Iface       pgtype.Text      `json:"-"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
 	CreatedBy   int64            `json:"created_by"`
 }
@@ -104,6 +105,21 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to commit deployment to database.")
 		return
+	}
+
+	// Start the VM
+	if deployment.Successful && deployment.Completed {
+		newvm, err := api.ProxClient.Node.VirtualMachine(r.Context(), newvmid)
+		if err != nil {
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get the cloned VM.")
+			return
+		}
+
+		_, err = newvm.Start(r.Context())
+		if err != nil {
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start the cloned VM.")
+			return
+		}
 	}
 
 	render.JSON(w, r, DeploymentResponse(deployment))

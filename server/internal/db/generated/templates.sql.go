@@ -19,11 +19,12 @@ INSERT INTO templates (
 	software,
 	icon,
 	color,
+	iface,
 	created_at,
 	created_by
 ) VALUES (
-	$1, $2, $3, $4, $5, $6, $7, $8
-) RETURNING id, vmid, name, description, software, icon, color, created_at, created_by
+	$1, $2, $3, $4, $5, $6, $7, $8, $9
+) RETURNING id, vmid, name, description, software, icon, color, iface, created_at, created_by
 `
 
 type CreateTemplateParams struct {
@@ -33,6 +34,7 @@ type CreateTemplateParams struct {
 	Software    string           `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
+	Iface       pgtype.Text      `json:"iface"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
 	CreatedBy   int64            `json:"created_by"`
 }
@@ -45,6 +47,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		arg.Software,
 		arg.Icon,
 		arg.Color,
+		arg.Iface,
 		arg.CreatedAt,
 		arg.CreatedBy,
 	)
@@ -57,6 +60,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		&i.Software,
 		&i.Icon,
 		&i.Color,
+		&i.Iface,
 		&i.CreatedAt,
 		&i.CreatedBy,
 	)
@@ -74,7 +78,7 @@ func (q *Queries) DeleteTemplate(ctx context.Context, id int64) error {
 }
 
 const getTemplate = `-- name: GetTemplate :one
-SELECT id, vmid, name, description, software, icon, color, created_at, created_by FROM templates
+SELECT id, vmid, name, description, software, icon, color, iface, created_at, created_by FROM templates
 WHERE id = $1
 LIMIT 1
 `
@@ -90,6 +94,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id int64) (Template, error) {
 		&i.Software,
 		&i.Icon,
 		&i.Color,
+		&i.Iface,
 		&i.CreatedAt,
 		&i.CreatedBy,
 	)
@@ -97,7 +102,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id int64) (Template, error) {
 }
 
 const listTemplates = `-- name: ListTemplates :many
-SELECT id, vmid, name, description, software, icon, color, created_at, created_by FROM templates
+SELECT id, vmid, name, description, software, icon, color, iface, created_at, created_by FROM templates
 `
 
 func (q *Queries) ListTemplates(ctx context.Context) ([]Template, error) {
@@ -117,6 +122,7 @@ func (q *Queries) ListTemplates(ctx context.Context) ([]Template, error) {
 			&i.Software,
 			&i.Icon,
 			&i.Color,
+			&i.Iface,
 			&i.CreatedAt,
 			&i.CreatedBy,
 		); err != nil {
@@ -138,19 +144,21 @@ SET
 	description = $4,
 	software = $5,
 	icon = $6,
-	color = $7
+	color = $7,
+	iface = $8
 WHERE id = $1
-RETURNING id, vmid, name, description, software, icon, color, created_at, created_by
+RETURNING id, vmid, name, description, software, icon, color, iface, created_at, created_by
 `
 
 type UpdateTemplateParams struct {
-	ID          int64  `json:"id"`
-	Vmid        int64  `json:"vmid"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Software    string `json:"software"`
-	Icon        string `json:"icon"`
-	Color       string `json:"color"`
+	ID          int64       `json:"id"`
+	Vmid        int64       `json:"vmid"`
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	Software    string      `json:"software"`
+	Icon        string      `json:"icon"`
+	Color       string      `json:"color"`
+	Iface       pgtype.Text `json:"iface"`
 }
 
 func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) (Template, error) {
@@ -162,6 +170,7 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		arg.Software,
 		arg.Icon,
 		arg.Color,
+		arg.Iface,
 	)
 	var i Template
 	err := row.Scan(
@@ -172,6 +181,7 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		&i.Software,
 		&i.Icon,
 		&i.Color,
+		&i.Iface,
 		&i.CreatedAt,
 		&i.CreatedBy,
 	)

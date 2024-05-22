@@ -4,6 +4,8 @@ import { computed, type PropType } from "vue";
 const props = defineProps({
 	i: { type: String },
 	size: { type: [String, Number], default: 24 },
+	width: { type: [String, Number], default: undefined },
+	height: { type: [String, Number], default: undefined },
 	viewbox: { type: String, default: "0 0 24 24" },
 	flip: {
 		type: String as PropType<"horizontal" | "vertical" | "both" | "none">,
@@ -20,7 +22,7 @@ const flipY = computed(() => ["both", "vertical"].includes(props.flip) ? "-1" : 
 </script>
 
 <template>
-	<svg v-if="i" :width="props.size" :height="props.size" :viewBox="props.viewbox" class="mdicon">
+	<svg v-if="i" :width="width || props.size" :height="height || props.size" :viewBox="props.viewbox" class="mdicon">
 		<path :d="i" />
 	</svg>
 </template>

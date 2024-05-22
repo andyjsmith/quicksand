@@ -1,16 +1,3 @@
-CREATE TABLE "deployments" (
-	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
-	"user_id" int8 NOT NULL,
-	"template_id" int8 NOT NULL,
-	"vmid" int8 NOT NULL,
-	"task_id" text NOT NULL,
-	"successful" bool NOT NULL,
-	"completed" bool NOT NULL,
-	"created_at" timestamp DEFAULT NOW() NOT NULL,
-	CONSTRAINT "deployments_pk" PRIMARY KEY ("id"),
-	CONSTRAINT "deployments_vmid_unique" UNIQUE ("vmid")
-);
-
 -- name: GetDeployment :one
 SELECT * FROM deployments
 WHERE id = $1
@@ -26,8 +13,12 @@ LIMIT 1;
 SELECT * FROM deployments;
 
 -- name: ListUserDeployments :many
-SELECT * FROM deployments
-WHERE user_id = $1;
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.task_id, d.successful, d.completed, d.created_at, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+FROM deployments d
+LEFT JOIN templates t
+ON d.template_id = t.id
+WHERE d.user_id = $1;
+
 
 -- name: CreateDeployment :one
 INSERT INTO deployments (

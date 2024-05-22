@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -108,6 +109,35 @@ func (c *Client) TaskStatus(id string) (*proxmox.Task, error) {
 	return task, nil
 }
 
+// Tasks returns all tasks for the Proxmox node, up to limit
+func (c *Client) Tasks(limit uint) ([]*proxmox.Task, error) {
+	var tasks []*proxmox.Task
+	err := c.ProxClient.Get(context.Background(), fmt.Sprintf("/nodes/%s/tasks?source=all&limit=%d", c.Node.Name, 100), &tasks)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, t := range tasks {
+		if t.Status == "OK" {
+			t.IsCompleted = true
+			t.IsRunning = false
+			t.IsSuccessful = true
+			t.IsFailed = false
+		} else if t.Status == "RUNNING" {
+			t.IsCompleted = false
+			t.IsRunning = true
+			t.IsSuccessful = false
+			t.IsFailed = false
+		} else {
+			t.IsCompleted = true
+			t.IsRunning = false
+			t.IsSuccessful = false
+			t.IsFailed = true
+		}
+	}
+	return tasks, err
+}
+
 func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
 	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
 	if err != nil {
@@ -125,4 +155,30 @@ func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
 	}
 
 	return task, nil
+}
+
+func (c *Client) GetIPAddress(vmid int, iface string) (string, error) {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return "", err
+	}
+
+	iFaces, err := vm.AgentGetNetworkIFaces(context.Background())
+	if err != nil {
+		return "", err
+	}
+
+	for _, i := range iFaces {
+		if i.Name == iface {
+			for _, ip := range i.IPAddresses {
+				if ip.IPAddressType == "ipv4" {
+					return ip.IPAddress, nil
+				}
+			}
+
+			return "", errors.New("no IPv4 address found")
+		}
+	}
+
+	return "", errors.New("interface not found")
 }

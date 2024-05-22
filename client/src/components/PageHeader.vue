@@ -18,7 +18,7 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 	<div class="header-bar mb-6">
 		<div class="header-bar-left gap-4">
 			<h1 class="text-3xl">{{ props.title }}</h1>
-			<InputText type="search" placeholder="Search" class="border-none" v-model="searchValue" v-if="props.search" />
+			<InputText type="search" placeholder="Search" v-model="searchValue" v-if="props.search" />
 		</div>
 		<div class="header-bar-right gap-4">
 			<MdIcon :i="mdiCog" size="40" />

@@ -1,3 +1,4 @@
+import BlankLayout from "@/layouts/BlankLayout.vue";
 import { store } from '@/store';
 import { createRouter, createWebHistory, isNavigationFailure } from 'vue-router';
 
@@ -28,6 +29,12 @@ const router = createRouter({
 			path: "/deployments",
 			name: "Deployments",
 			component: () => import("@/views/DeploymentsView.vue")
+		},
+		{
+			path: "/deployments/:id",
+			name: "Deployment",
+			component: () => import("@/views/ConnectionView.vue"),
+			meta: { layout: BlankLayout }
 		}
 	]
 });

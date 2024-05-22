@@ -6,6 +6,7 @@ CREATE TABLE "templates" (
 	"software" text NOT NULL,
 	"icon" text NOT NULL,
 	"color" text NOT NULL,
+	"iface" text NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"created_by" int8 NOT NULL,
 	CONSTRAINT "templates_pk" PRIMARY KEY ("id")

@@ -25,15 +25,14 @@ func New(app *config.AppConfig) *chi.Mux {
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 			_, err := w.Write([]byte("ok"))
 			if err != nil {
-				slog.Error("Failed to write response", err)
+				slog.Error("Failed to write response, " + err.Error())
 			}
 		})
 
 		r.Route("/guac", func(r chi.Router) {
-			gs := NewGuacServer(app.GuacdAddr)
+			gs := a.NewGuacServer()
 
-			r.Handle("/tunnel", gs.Server)
-			r.Handle("/tunnel-ws", gs.WSServer)
+			r.Handle("/tunnel", gs.WSServer)
 
 			r.HandleFunc("/sessions", gs.HandleSessions)
 		})

@@ -12,6 +12,7 @@ import (
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/sirupsen/logrus"
 )
 
 func getEnv(key string) string {
@@ -32,6 +33,7 @@ func getEnvDefault(key string, fallback string) string {
 
 func main() {
 	slog.SetLogLoggerLevel(slog.LevelDebug)
+	logrus.SetLevel(logrus.TraceLevel)
 
 	appConf := &config.AppConfig{
 		ListenAddr:  getEnv("LISTEN"),
@@ -54,6 +56,16 @@ func main() {
 	if err != nil {
 		slog.Error("Failed to connect to proxmox: " + err.Error())
 		return
+	}
+
+	tasks, err := proxClient.Tasks(1000)
+	if err != nil {
+		slog.Error("Failed to get tasks: " + err.Error())
+		return
+	}
+	slog.Info("TASKS:")
+	for _, task := range tasks {
+		slog.Info("\t", "status", task.Status, "UPID", task.UPID, "Type", slog.StringValue(task.Type))
 	}
 
 	appConf.ProxClient = proxClient

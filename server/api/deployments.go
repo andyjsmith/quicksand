@@ -21,6 +21,20 @@ type DeploymentResponse struct {
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
 }
 
+type UserDeploymentResponse struct {
+	ID            int64            `json:"id"`
+	UserID        int64            `json:"user_id"`
+	TemplateID    int64            `json:"template_id"`
+	Vmid          int64            `json:"-"`
+	TaskID        string           `json:"-"`
+	Successful    bool             `json:"successful"`
+	Completed     bool             `json:"completed"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	TemplateName  pgtype.Text      `json:"template_name"`
+	TemplateIcon  pgtype.Text      `json:"template_icon"`
+	TemplateColor pgtype.Text      `json:"template_color"`
+}
+
 func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
@@ -28,7 +42,7 @@ func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	deployment, err := api.DB.GetDeployment(r.Context(), id)
+	deployment, err := api.DB.GetUserDeployment(r.Context(), db.GetUserDeploymentParams{ID: id, UserID: 1}) // TODO: get user id from auth
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get deployment")
 		return
@@ -69,9 +83,9 @@ func (api *API) ListDeployments(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Remove internal fields
-	d := make([]DeploymentResponse, len(deployments))
+	d := make([]UserDeploymentResponse, len(deployments))
 	for i, deployment := range deployments {
-		d[i] = DeploymentResponse(deployment)
+		d[i] = UserDeploymentResponse(deployment)
 	}
 
 	render.JSON(w, r, d)

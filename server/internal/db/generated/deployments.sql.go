@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createDeployment = `-- name: CreateDeployment :one
@@ -164,19 +166,36 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 }
 
 const listUserDeployments = `-- name: ListUserDeployments :many
-SELECT id, user_id, template_id, vmid, task_id, successful, completed, created_at FROM deployments
-WHERE user_id = $1
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.task_id, d.successful, d.completed, d.created_at, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+FROM deployments d
+LEFT JOIN templates t
+ON d.template_id = t.id
+WHERE d.user_id = $1
 `
 
-func (q *Queries) ListUserDeployments(ctx context.Context, userID int64) ([]Deployment, error) {
+type ListUserDeploymentsRow struct {
+	ID            int64            `json:"id"`
+	UserID        int64            `json:"user_id"`
+	TemplateID    int64            `json:"template_id"`
+	Vmid          int64            `json:"vmid"`
+	TaskID        string           `json:"task_id"`
+	Successful    bool             `json:"successful"`
+	Completed     bool             `json:"completed"`
+	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	TemplateName  pgtype.Text      `json:"template_name"`
+	TemplateIcon  pgtype.Text      `json:"template_icon"`
+	TemplateColor pgtype.Text      `json:"template_color"`
+}
+
+func (q *Queries) ListUserDeployments(ctx context.Context, userID int64) ([]ListUserDeploymentsRow, error) {
 	rows, err := q.db.Query(ctx, listUserDeployments, userID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Deployment
+	var items []ListUserDeploymentsRow
 	for rows.Next() {
-		var i Deployment
+		var i ListUserDeploymentsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.UserID,
@@ -186,6 +205,9 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID int64) ([]Depl
 			&i.Successful,
 			&i.Completed,
 			&i.CreatedAt,
+			&i.TemplateName,
+			&i.TemplateIcon,
+			&i.TemplateColor,
 		); err != nil {
 			return nil, err
 		}

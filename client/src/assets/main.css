@@ -14,12 +14,6 @@
 	font-size: 0.9rem;
 }
 
-body {
-	max-width: 1600px;
-	margin-left: auto;
-	margin-right: auto;
-}
-
 .content {
 	width: 100%;
 }
@@ -30,4 +24,22 @@ body {
 
 .content a:hover {
 	text-decoration: underline;
+}
+
+/* PrimeVue */
+.p-button,
+.p-inputtext {
+	padding: 0.3em 0.7em;
+}
+
+/* Remove margin from confirm popup when no icon is present */
+.p-confirm-popup-content > .p-confirm-popup-message:first-child {
+	margin-left: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--p-menu-border-color: var(--p-surface-800);
+		--p-form-field-border-color: var(--p-surface-800);
+	}
 }

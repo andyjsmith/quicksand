@@ -16,6 +16,9 @@ export type Deployment = {
 	successful: boolean
 	completed: boolean
 	created_at: string
+	template_name: string
+	template_icon: string
+	template_color: string
 }
 
 export type Error = {
