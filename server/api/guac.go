@@ -70,16 +70,10 @@ func (gs *GuacServer) guacConnect(request *http.Request) (guac.Tunnel, error) {
 		return nil, errors.New("failed to get template")
 	}
 
-	// Make sure template has a network interface
-	if !template.Iface.Valid {
-		slog.Error("No valid network interface")
-		return nil, errors.New("no valid network interface")
-	}
-
 	// Get IP from Proxmoxfor deployment
-	ip, err := gs.Api.ProxClient.GetIPAddress(int(deployment.Vmid), template.Iface.String)
+	ip, err := gs.Api.ProxClient.GetIPAddress(int(deployment.Vmid), template.Iface)
 	if err != nil {
-		slog.Error("Failed to get IP address from interface '" + template.Iface.String + "', " + err.Error())
+		slog.Error("Failed to get IP address from interface '" + template.Iface + "', " + err.Error())
 		return nil, errors.New("failed to get IP address")
 	}
 
@@ -89,8 +83,8 @@ func (gs *GuacServer) guacConnect(request *http.Request) (guac.Tunnel, error) {
 	config.Parameters["hostname"] = ip
 	config.Parameters["port"] = "3389"
 	config.Parameters["ignore-cert"] = "true"
-	config.Parameters["username"] = "Andy" // TOOD
-	config.Parameters["password"] = "*"    // TODO
+	config.Parameters["username"] = template.Username
+	config.Parameters["password"] = template.Password
 	config.Parameters["resize-method"] = "display-update"
 	config.Parameters["enable-desktop-composition"] = "true"
 	config.Parameters["enable-font-smoothing"] = "true"

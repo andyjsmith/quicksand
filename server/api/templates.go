@@ -14,13 +14,15 @@ import (
 
 type TemplateResponse struct {
 	ID          int64            `json:"id"`
-	Vmid        int64            `json:"-"`
+	Vmid        int32            `json:"-"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
 	Software    string           `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
-	Iface       pgtype.Text      `json:"-"`
+	Iface       string           `json:"-"`
+	Username    string           `json:"-"`
+	Password    string           `json:"-"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
 	CreatedBy   int64            `json:"created_by"`
 }
@@ -29,7 +31,7 @@ func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
 	templates, err := api.DB.ListTemplates(r.Context())
 
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get templates from the database.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get templates from the database")
 		return
 	}
 
@@ -45,14 +47,14 @@ func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
 func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id. It must be an integer.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
 		return
 	}
 
 	template, err := api.DB.GetTemplate(r.Context(), id)
 
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template")
 		return
 	}
 
@@ -60,27 +62,31 @@ func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
+	// Parse template id
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id. It must be an integer.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
 		return
 	}
 
+	// Get template from DB
 	template, err := api.DB.GetTemplate(r.Context(), id)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template.")
 		return
 	}
 
+	// Get VM for template from Proxmox
 	vm, err := api.ProxClient.Node.VirtualMachine(r.Context(), int(template.Vmid))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template VM. It may be missing from the instance.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template VM, it may be missing from the instance")
 		return
 	}
 
-	newvmid, task, err := api.ProxClient.Clone(vm)
+	// Clone VM
+	newVmid, task, err := api.ProxClient.Clone(vm)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to clone template VM.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to clone template VM")
 		return
 	}
 
@@ -88,38 +94,67 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	time.Sleep(time.Second)
 	err = task.Ping(r.Context())
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get clone task status.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get clone task status")
 		return
 	}
 
-	slog.Info("Cloned VM " + strconv.Itoa(newvmid) + " from template " + strconv.Itoa(int(template.Vmid)))
+	slog.Info("Cloned VM " + strconv.Itoa(newVmid) + " from template " + strconv.Itoa(int(template.Vmid)))
 
+	// Add deployment to DB
 	deployment, err := api.DB.CreateDeployment(r.Context(), db.CreateDeploymentParams{
 		UserID:     1,
 		TemplateID: template.ID,
-		Vmid:       int64(newvmid),
-		TaskID:     string(task.UPID),
+		Vmid:       int32(newVmid),
+		// TaskID:     string(task.UPID),
 		Successful: task.IsSuccessful,
 		Completed:  task.IsCompleted,
+		Status:     db.DeploymentStatusDeploying,
 	})
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to commit deployment to database.")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to commit deployment to database")
 		return
 	}
 
-	// Start the VM
+	// If deploy has finished, start the VM
 	if deployment.Successful && deployment.Completed {
-		newvm, err := api.ProxClient.Node.VirtualMachine(r.Context(), newvmid)
+		// Get the new VM from Proxmox
+		newvm, err := api.ProxClient.Node.VirtualMachine(r.Context(), newVmid)
 		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get the cloned VM.")
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get the cloned VM")
 			return
 		}
 
-		_, err = newvm.Start(r.Context())
+		// Start the new VM
+		task, err = newvm.Start(r.Context())
 		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start the cloned VM.")
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start the cloned VM")
 			return
 		}
+
+		// Update deployment in DB
+		deployment, err = api.DB.UpdateDeployment(r.Context(), db.UpdateDeploymentParams{
+			ID:         deployment.ID,
+			Status:     db.DeploymentStatusStarting,
+			Successful: false,
+			Completed:  false,
+		})
+
+		if err != nil {
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to update deployment in database")
+			return
+		}
+	}
+
+	// Add task to DB (task.UPID is deployment task or start task depending on deployment status from above)
+	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
+		DeploymentID: deployment.ID,
+		Upid:         string(task.UPID),
+		Vmid:         int32(newVmid),
+		Type:         db.TaskTypeDeploy,
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to commit task to database")
+		return
 	}
 
 	render.JSON(w, r, DeploymentResponse(deployment))

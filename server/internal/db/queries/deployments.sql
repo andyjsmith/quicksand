@@ -13,7 +13,7 @@ LIMIT 1;
 SELECT * FROM deployments;
 
 -- name: ListUserDeployments :many
-SELECT d.id, d.user_id, d.template_id, d.vmid, d.task_id, d.successful, d.completed, d.created_at, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
 FROM deployments d
 LEFT JOIN templates t
 ON d.template_id = t.id
@@ -21,13 +21,13 @@ WHERE d.user_id = $1;
 
 
 -- name: CreateDeployment :one
-INSERT INTO deployments (
-	user_id,
-	template_id,
-	vmid,
-	task_id,
-	successful,
-	completed
+INSERT INTO "deployments" (
+	"user_id",
+	"template_id",
+	"vmid",
+	"successful",
+	"completed",
+	"status"
 ) VALUES (
 	$1, $2, $3, $4, $5, $6
 ) RETURNING *;
@@ -42,10 +42,10 @@ WHERE id = $1
 AND user_id = $2;
 
 -- name: UpdateDeployment :one
-UPDATE deployments
+UPDATE "deployments"
 SET
-	task_id = $2,
-	successful = $3,
-	completed = $4
-WHERE id = $1
+	"successful" = $2,
+	"completed" = $3,
+	"status" = $4
+WHERE "id" = $1
 RETURNING *;

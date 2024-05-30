@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"github.com/luthermonson/go-proxmox"
 )
@@ -26,6 +27,64 @@ type Client struct {
 	ProxClient *proxmox.Client
 	Node       *proxmox.Node
 	Cluster    *proxmox.Cluster
+}
+
+type TaskType string
+
+const (
+	TaskTypeClone     TaskType = "qmclone"
+	TaskTypeStop      TaskType = "qmstop"
+	TaskTypeStart     TaskType = "qmstart"
+	TaskTypeDestroy   TaskType = "qmdestroy"
+	TaskTypeVzDump    TaskType = "vzdump"
+	TaskTypeAptUpdate TaskType = "aptupdate"
+	TaskTypeVncShell  TaskType = "vncshell"
+)
+
+/*
+Proxmox task UPID
+
+Example: UPID:violet:0010CB15:01AA47C8:66400F20:vncproxy:101:root@pam:
+*/
+type Upid struct {
+	Node      string   // Proxmox node name
+	Pid       int64    // Process ID
+	Pstart    int64    // Relative timestamp of start
+	StartTime int64    // Unix timestamp of start
+	Type      TaskType // Task type
+	Id        string   // ID associated with task, usually VMID
+	User      string   // User that initiated the task
+}
+
+func ParseUpid(upid string) (*Upid, error) {
+	parts := strings.Split(upid, ":")
+
+	if len(parts) != 9 {
+		return nil, errors.New("invalid UPID, not 9 parts")
+	}
+
+	pid, err := strconv.ParseInt(parts[2], 16, 64)
+	if err != nil {
+		return nil, errors.New("invalid UPID, pid not a number")
+	}
+	pstart, err := strconv.ParseInt(parts[3], 16, 64)
+	if err != nil {
+		return nil, errors.New("invalid UPID, pstart not a number")
+	}
+	starttime, err := strconv.ParseInt(parts[4], 16, 64)
+	if err != nil {
+		return nil, errors.New("invalid UPID, starttime not a number")
+	}
+
+	return &Upid{
+		Node:      parts[1],
+		Pid:       pid,
+		Pstart:    pstart,
+		StartTime: starttime,
+		Type:      TaskType(parts[5]),
+		Id:        parts[6],
+		User:      parts[7],
+	}, nil
 }
 
 func New(opts ClientOptions) (*Client, error) {
@@ -86,12 +145,13 @@ func New(opts ClientOptions) (*Client, error) {
 	}, nil
 }
 
+// Clone creates a new VM from an existing VM
 func (c *Client) Clone(vm *proxmox.VirtualMachine) (vmid int, task *proxmox.Task, err error) {
 	nextid, err := c.Cluster.NextID(context.Background())
 	if err != nil {
 		return 0, nil, err
 	}
-	_, task, err = vm.Clone(context.Background(), &proxmox.VirtualMachineCloneOptions{Full: 0, NewID: nextid, Name: "foobar"})
+	_, task, err = vm.Clone(context.Background(), &proxmox.VirtualMachineCloneOptions{Full: 0, NewID: nextid, Name: "SANDBOX"})
 	return nextid, task, err
 }
 
@@ -150,6 +210,44 @@ func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
 
 	slog.Info("Deleting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
 	task, err := vm.Delete(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
+}
+
+func (c *Client) StartVM(vmid int) (*proxmox.Task, error) {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return nil, err
+	}
+
+	if vm.Template {
+		return nil, errors.New("cannot start a template")
+	}
+
+	slog.Info("Starting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	task, err := vm.Start(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
+}
+
+func (c *Client) StopVM(vmid int) (*proxmox.Task, error) {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return nil, err
+	}
+
+	if vm.Template {
+		return nil, errors.New("cannot stop a template")
+	}
+
+	slog.Info("Stopping VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	task, err := vm.Stop(context.Background())
 	if err != nil {
 		return nil, err
 	}

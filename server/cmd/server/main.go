@@ -11,6 +11,7 @@ import (
 	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
+	"github.com/andyjsmith/quicksand/internal/scheduler"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/sirupsen/logrus"
 )
@@ -93,6 +94,11 @@ func main() {
 		Handler:        r,
 		MaxHeaderBytes: 1 << 20,
 	}
+
+	// Starting scheduler
+	slog.Info("Starting scheduler")
+	sched := scheduler.New(appConf)
+	sched.Start()
 
 	slog.Info("Listening on " + appConf.ListenAddr)
 	err = s.ListenAndServe()

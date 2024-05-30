@@ -11,28 +11,28 @@ import (
 )
 
 type DeploymentResponse struct {
-	ID         int64            `json:"id"`
-	UserID     int64            `json:"user_id"`
-	TemplateID int64            `json:"template_id"`
-	Vmid       int64            `json:"-"`
-	TaskID     string           `json:"-"`
-	Successful bool             `json:"successful"`
-	Completed  bool             `json:"completed"`
-	CreatedAt  pgtype.Timestamp `json:"created_at"`
+	ID         int64               `json:"id"`
+	UserID     int64               `json:"user_id"`
+	TemplateID int64               `json:"template_id"`
+	Vmid       int32               `json:"-"`
+	Successful bool                `json:"successful"`
+	Completed  bool                `json:"completed"`
+	Status     db.DeploymentStatus `json:"status"`
+	CreatedAt  pgtype.Timestamp    `json:"created_at"`
 }
 
 type UserDeploymentResponse struct {
-	ID            int64            `json:"id"`
-	UserID        int64            `json:"user_id"`
-	TemplateID    int64            `json:"template_id"`
-	Vmid          int64            `json:"-"`
-	TaskID        string           `json:"-"`
-	Successful    bool             `json:"successful"`
-	Completed     bool             `json:"completed"`
-	CreatedAt     pgtype.Timestamp `json:"created_at"`
-	TemplateName  pgtype.Text      `json:"template_name"`
-	TemplateIcon  pgtype.Text      `json:"template_icon"`
-	TemplateColor pgtype.Text      `json:"template_color"`
+	ID            int64               `json:"id"`
+	UserID        int64               `json:"user_id"`
+	TemplateID    int64               `json:"template_id"`
+	Vmid          int32               `json:"-"`
+	Successful    bool                `json:"successful"`
+	Completed     bool                `json:"completed"`
+	CreatedAt     pgtype.Timestamp    `json:"created_at"`
+	Status        db.DeploymentStatus `json:"status"`
+	TemplateName  pgtype.Text         `json:"template_name"`
+	TemplateIcon  pgtype.Text         `json:"template_icon"`
+	TemplateColor pgtype.Text         `json:"template_color"`
 }
 
 func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
@@ -46,30 +46,6 @@ func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get deployment")
 		return
-	}
-
-	if !deployment.Completed {
-		// Deployment not completed, so get the updated status
-		task, err := api.ProxClient.TaskStatus(deployment.TaskID)
-		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get deployment task status")
-			return
-		}
-
-		if task.IsCompleted {
-			// Deployment completed, so update the database
-			deployment, err = api.DB.UpdateDeployment(r.Context(), db.UpdateDeploymentParams{
-				ID:         id,
-				TaskID:     "",
-				Successful: task.IsSuccessful,
-				Completed:  task.IsCompleted,
-			})
-
-			if err != nil {
-				ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to update deployment")
-				return
-			}
-		}
 	}
 
 	render.JSON(w, r, DeploymentResponse(deployment))
@@ -106,10 +82,22 @@ func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Delete VM in Proxmox
-	_, err = api.ProxClient.DeleteVM(int(deployment.Vmid))
+	// Stop VM in Proxmox
+	stopTask, err := api.ProxClient.StopVM(int(deployment.Vmid))
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to delete deployment")
+		return
+	}
+
+	// Create task in DB
+	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
+		DeploymentID: id,
+		Upid:         string(stopTask.UPID),
+		Vmid:         int32(deployment.Vmid),
+		Type:         db.TaskTypeDestroy,
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create destroy task")
 		return
 	}
 

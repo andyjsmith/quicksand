@@ -12,25 +12,25 @@ import (
 )
 
 const createDeployment = `-- name: CreateDeployment :one
-INSERT INTO deployments (
-	user_id,
-	template_id,
-	vmid,
-	task_id,
-	successful,
-	completed
+INSERT INTO "deployments" (
+	"user_id",
+	"template_id",
+	"vmid",
+	"successful",
+	"completed",
+	"status"
 ) VALUES (
 	$1, $2, $3, $4, $5, $6
-) RETURNING id, user_id, template_id, vmid, task_id, successful, completed, created_at
+) RETURNING id, user_id, template_id, vmid, successful, completed, status, created_at
 `
 
 type CreateDeploymentParams struct {
-	UserID     int64  `json:"user_id"`
-	TemplateID int64  `json:"template_id"`
-	Vmid       int64  `json:"vmid"`
-	TaskID     string `json:"task_id"`
-	Successful bool   `json:"successful"`
-	Completed  bool   `json:"completed"`
+	UserID     int64            `json:"user_id"`
+	TemplateID int64            `json:"template_id"`
+	Vmid       int32            `json:"vmid"`
+	Successful bool             `json:"successful"`
+	Completed  bool             `json:"completed"`
+	Status     DeploymentStatus `json:"status"`
 }
 
 func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentParams) (Deployment, error) {
@@ -38,9 +38,9 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		arg.UserID,
 		arg.TemplateID,
 		arg.Vmid,
-		arg.TaskID,
 		arg.Successful,
 		arg.Completed,
+		arg.Status,
 	)
 	var i Deployment
 	err := row.Scan(
@@ -48,9 +48,9 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
-		&i.TaskID,
 		&i.Successful,
 		&i.Completed,
+		&i.Status,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -83,7 +83,7 @@ func (q *Queries) DeleteUserDeployment(ctx context.Context, arg DeleteUserDeploy
 }
 
 const getDeployment = `-- name: GetDeployment :one
-SELECT id, user_id, template_id, vmid, task_id, successful, completed, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, successful, completed, status, created_at FROM deployments
 WHERE id = $1
 LIMIT 1
 `
@@ -96,16 +96,16 @@ func (q *Queries) GetDeployment(ctx context.Context, id int64) (Deployment, erro
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
-		&i.TaskID,
 		&i.Successful,
 		&i.Completed,
+		&i.Status,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const getUserDeployment = `-- name: GetUserDeployment :one
-SELECT id, user_id, template_id, vmid, task_id, successful, completed, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, successful, completed, status, created_at FROM deployments
 WHERE id = $1
 AND user_id = $2
 LIMIT 1
@@ -124,16 +124,16 @@ func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentPa
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
-		&i.TaskID,
 		&i.Successful,
 		&i.Completed,
+		&i.Status,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const listDeployments = `-- name: ListDeployments :many
-SELECT id, user_id, template_id, vmid, task_id, successful, completed, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, successful, completed, status, created_at FROM deployments
 `
 
 func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
@@ -150,9 +150,9 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 			&i.UserID,
 			&i.TemplateID,
 			&i.Vmid,
-			&i.TaskID,
 			&i.Successful,
 			&i.Completed,
+			&i.Status,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -166,7 +166,7 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 }
 
 const listUserDeployments = `-- name: ListUserDeployments :many
-SELECT d.id, d.user_id, d.template_id, d.vmid, d.task_id, d.successful, d.completed, d.created_at, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
 FROM deployments d
 LEFT JOIN templates t
 ON d.template_id = t.id
@@ -177,11 +177,11 @@ type ListUserDeploymentsRow struct {
 	ID            int64            `json:"id"`
 	UserID        int64            `json:"user_id"`
 	TemplateID    int64            `json:"template_id"`
-	Vmid          int64            `json:"vmid"`
-	TaskID        string           `json:"task_id"`
+	Vmid          int32            `json:"vmid"`
 	Successful    bool             `json:"successful"`
 	Completed     bool             `json:"completed"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
+	Status        DeploymentStatus `json:"status"`
 	TemplateName  pgtype.Text      `json:"template_name"`
 	TemplateIcon  pgtype.Text      `json:"template_icon"`
 	TemplateColor pgtype.Text      `json:"template_color"`
@@ -201,10 +201,10 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID int64) ([]List
 			&i.UserID,
 			&i.TemplateID,
 			&i.Vmid,
-			&i.TaskID,
 			&i.Successful,
 			&i.Completed,
 			&i.CreatedAt,
+			&i.Status,
 			&i.TemplateName,
 			&i.TemplateIcon,
 			&i.TemplateColor,
@@ -220,28 +220,28 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID int64) ([]List
 }
 
 const updateDeployment = `-- name: UpdateDeployment :one
-UPDATE deployments
+UPDATE "deployments"
 SET
-	task_id = $2,
-	successful = $3,
-	completed = $4
-WHERE id = $1
-RETURNING id, user_id, template_id, vmid, task_id, successful, completed, created_at
+	"successful" = $2,
+	"completed" = $3,
+	"status" = $4
+WHERE "id" = $1
+RETURNING id, user_id, template_id, vmid, successful, completed, status, created_at
 `
 
 type UpdateDeploymentParams struct {
-	ID         int64  `json:"id"`
-	TaskID     string `json:"task_id"`
-	Successful bool   `json:"successful"`
-	Completed  bool   `json:"completed"`
+	ID         int64            `json:"id"`
+	Successful bool             `json:"successful"`
+	Completed  bool             `json:"completed"`
+	Status     DeploymentStatus `json:"status"`
 }
 
 func (q *Queries) UpdateDeployment(ctx context.Context, arg UpdateDeploymentParams) (Deployment, error) {
 	row := q.db.QueryRow(ctx, updateDeployment,
 		arg.ID,
-		arg.TaskID,
 		arg.Successful,
 		arg.Completed,
+		arg.Status,
 	)
 	var i Deployment
 	err := row.Scan(
@@ -249,9 +249,9 @@ func (q *Queries) UpdateDeployment(ctx context.Context, arg UpdateDeploymentPara
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
-		&i.TaskID,
 		&i.Successful,
 		&i.Completed,
+		&i.Status,
 		&i.CreatedAt,
 	)
 	return i, err

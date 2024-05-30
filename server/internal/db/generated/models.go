@@ -5,29 +5,133 @@
 package db
 
 import (
+	"database/sql/driver"
+	"fmt"
+
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+type DeploymentStatus string
+
+const (
+	DeploymentStatusUnknown   DeploymentStatus = "unknown"
+	DeploymentStatusDeploying DeploymentStatus = "deploying"
+	DeploymentStatusRunning   DeploymentStatus = "running"
+	DeploymentStatusDeleting  DeploymentStatus = "deleting"
+	DeploymentStatusStarting  DeploymentStatus = "starting"
+	DeploymentStatusFailed    DeploymentStatus = "failed"
+	DeploymentStatusStopping  DeploymentStatus = "stopping"
+)
+
+func (e *DeploymentStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = DeploymentStatus(s)
+	case string:
+		*e = DeploymentStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for DeploymentStatus: %T", src)
+	}
+	return nil
+}
+
+type NullDeploymentStatus struct {
+	DeploymentStatus DeploymentStatus `json:"deployment_status"`
+	Valid            bool             `json:"valid"` // Valid is true if DeploymentStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullDeploymentStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.DeploymentStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.DeploymentStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullDeploymentStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.DeploymentStatus), nil
+}
+
+type TaskType string
+
+const (
+	TaskTypeUnknown TaskType = "unknown"
+	TaskTypeDeploy  TaskType = "deploy"
+	TaskTypeDestroy TaskType = "destroy"
+)
+
+func (e *TaskType) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TaskType(s)
+	case string:
+		*e = TaskType(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TaskType: %T", src)
+	}
+	return nil
+}
+
+type NullTaskType struct {
+	TaskType TaskType `json:"task_type"`
+	Valid    bool     `json:"valid"` // Valid is true if TaskType is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTaskType) Scan(value interface{}) error {
+	if value == nil {
+		ns.TaskType, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TaskType.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTaskType) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TaskType), nil
+}
 
 type Deployment struct {
 	ID         int64            `json:"id"`
 	UserID     int64            `json:"user_id"`
 	TemplateID int64            `json:"template_id"`
-	Vmid       int64            `json:"vmid"`
-	TaskID     string           `json:"task_id"`
+	Vmid       int32            `json:"vmid"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
+	Status     DeploymentStatus `json:"status"`
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
+}
+
+type Task struct {
+	ID           int64            `json:"id"`
+	DeploymentID int64            `json:"deployment_id"`
+	Upid         string           `json:"upid"`
+	Vmid         int32            `json:"vmid"`
+	Type         TaskType         `json:"type"`
+	StartTime    pgtype.Timestamp `json:"start_time"`
 }
 
 type Template struct {
 	ID          int64            `json:"id"`
-	Vmid        int64            `json:"vmid"`
+	Vmid        int32            `json:"vmid"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
 	Software    string           `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
-	Iface       pgtype.Text      `json:"iface"`
+	Iface       string           `json:"iface"`
+	Username    string           `json:"username"`
+	Password    string           `json:"password"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
 	CreatedBy   int64            `json:"created_by"`
 }
