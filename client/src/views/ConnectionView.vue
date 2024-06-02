@@ -2,15 +2,23 @@
 import MdIcon from '@/components/MdIcon.vue';
 import Clipboard from '@/guac/clipboard';
 import states from '@/guac/states';
-import { mdiChevronLeft, mdiChevronRight, mdiDrag } from '@mdi/js';
+import { showError } from '@/helpers';
+import { mdiArrowLeft, mdiCamera, mdiChevronLeft, mdiChevronRight, mdiClipboardOutline, mdiDrag, mdiFullscreen, mdiTrashCan, mdiVolumeHigh } from '@mdi/js';
 import Guacamole from 'guacamole-common-js';
+import Accordion from 'primevue/accordion';
+import AccordionTab from 'primevue/accordiontab';
 import Button from 'primevue/button';
+import Dropdown from 'primevue/dropdown';
 import ProgressBar from 'primevue/progressbar';
 import Textarea from 'primevue/textarea';
+import { useConfirm } from 'primevue/useconfirm';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 
 const route = useRoute();
+const router = useRouter();
+const confirm = useConfirm();
+
 const deploymentID = route.params.id;
 
 const wsUrl = `ws://${location.host}/api/v1/guac/tunnel`
@@ -32,6 +40,30 @@ const draggerEl = ref<HTMLDivElement | null>(null);
 const expanderOffset = ref(200);
 const expanderMoving = ref(false);
 const sidebarExpanded = ref(false);
+const currentlyTyping = ref(false);
+
+type Keys = (number | string)[] | string;
+
+type KeyCombo = {
+	name: string;
+	value: Keys;
+}
+
+// https://guacamole.apache.org/doc/guacamole-common-js/main_webapp_modules_Keyboard.js.html
+const CONTROL = 0xFFE3;
+const ALT = 0xFFE9;
+const DELETE = 0xFFFF;
+const ESCAPE = 0xFF1B;
+const SHIFT = 0xFFE1;
+const WIN = 0xFFE7;
+
+const keyCombos: KeyCombo[] = [
+	{ name: 'Ctrl+Alt+Delete', value: [CONTROL, ALT, DELETE] },
+	{ name: 'Ctrl+Shift+Esc', value: [CONTROL, SHIFT, ESCAPE] },
+	{ name: 'Win+Period', value: [WIN, '.'] },
+];
+
+const selectedKeyCombo = ref<KeyCombo>(keyCombos[0]);
 
 let clipboard: Clipboard;
 
@@ -77,13 +109,8 @@ function downloadScreenshot() {
 	downloadDataUrl(canvas.toDataURL(), `screenshot-${(new Date()).toISOString()}.png`);
 }
 
-function typeClipboardText() {
-	if (!client.value) return;
-
-	for (const c of clipboardText.value) {
-		client.value.sendKeyEvent(1, c.charCodeAt(0))
-		client.value.sendKeyEvent(0, c.charCodeAt(0))
-	}
+async function typeClipboardText() {
+	await sendKeySequence(clipboardText.value);
 }
 function pasteClipboard() {
 	if (!client.value) return;
@@ -306,11 +333,6 @@ function connect() {
 		state.y = state.y / display.value.getScale();
 		client.value.sendMouseState(state);
 	})
-
-	// setTimeout(() => {
-	// 	resize()
-	// 	displayEl.value.focus()
-	// }, 1000); // $nextTick wasn't enough
 }
 
 function moveExpander(e: MouseEvent) {
@@ -338,14 +360,73 @@ function toggleFullscreen() {
 	}
 }
 
-function sendCtrlAltDel() {
+async function sendKeyCombo(keys: Keys) {
 	if (!client.value) return;
-	client.value.sendKeyEvent(1, 0xFFE3);
-	client.value.sendKeyEvent(1, 0xFFE9);
-	client.value.sendKeyEvent(1, 0xFFFF);
-	client.value.sendKeyEvent(0, 0xFFE3);
-	client.value.sendKeyEvent(0, 0xFFE9);
-	client.value.sendKeyEvent(0, 0xFFFF);
+
+	if (typeof keys === 'string') {
+		keys = keys.split('').map(c => c.charCodeAt(0));
+	}
+
+	currentlyTyping.value = true;
+	for (let key of keys) {
+		if (typeof key === 'string') {
+			key = key.charCodeAt(0);
+		}
+		client.value.sendKeyEvent(1, key);
+	}
+
+	await new Promise(resolve => setTimeout(resolve, 40));
+	for (let key of keys) {
+		if (typeof key === 'string') {
+			key = key.charCodeAt(0);
+		}
+		client.value.sendKeyEvent(0, key);
+	}
+	currentlyTyping.value = false;
+}
+
+async function sendKeySequence(keys: Keys) {
+	if (!client.value) return;
+
+	if (typeof keys === 'string') {
+		keys = keys.split('').map(c => c.charCodeAt(0));
+	}
+
+	currentlyTyping.value = true;
+	for (let key of keys) {
+		if (typeof key === 'string') {
+			key = key.charCodeAt(0);
+		}
+		client.value.sendKeyEvent(1, key);
+		client.value.sendKeyEvent(0, key);
+		await new Promise(resolve => setTimeout(resolve, 40));
+	}
+	currentlyTyping.value = false;
+}
+
+async function destroy(event: MouseEvent) {
+	confirm.require({
+		target: event.currentTarget as HTMLElement,
+		message: 'Are you sure you want to destroy this deployment?',
+		rejectProps: {
+			label: 'Cancel',
+			severity: 'secondary',
+			outlined: true
+		},
+		acceptProps: {
+			label: 'Destroy',
+			severity: 'danger',
+		},
+		accept: async () => {
+			let resp = await fetch(`/api/v1/deployments/${deploymentID}`, { method: 'DELETE' });
+			if (!resp.ok) {
+				showError("Failed to destroy deployment", resp);
+				return;
+			}
+
+			router.push('/deployments');
+		}
+	});
 }
 
 </script>
@@ -353,16 +434,66 @@ function sendCtrlAltDel() {
 <template>
 	<div @mouseup="expanderMoving = false" @mousemove="moveExpander">
 		<div class="deployment-sidebar" :class="{ 'expanded': sidebarExpanded }" v-if="connectionState === states.CONNECTED">
-			Options
-			<Button label="Fullscreen" @click="toggleFullscreen"></Button>
-			<Button label="Ctrl-Alt-Del" @click="sendCtrlAltDel"></Button>
-			<Button label="Screenshot" @click="downloadScreenshot"></Button>
-			Exit
-			Delete session
-			<div><Textarea type="text" v-model="clipboardText" class="w-full" /></div>
-			<Button label=" Copy" @click="copyClipboard"></Button>
-			<Button label="Paste" @click="pasteClipboard"></Button>
-			<Button label="Type" @click="typeClipboardText"></Button>
+			<div class="flex justify-between">
+				<RouterLink :to="`/deployments`">
+					<Button label="Back" class="gap-1.5" text>
+						<MdIcon :i="mdiArrowLeft" />
+						Exit Session
+					</Button>
+				</RouterLink>
+				<Button label="Back" class="gap-1.5" severity="danger" @click="destroy($event)" text>
+					<MdIcon :i="mdiTrashCan" />
+					Destroy
+				</Button>
+			</div>
+			<hr class="mt-2 mb-4 opacity-20">
+			<div class="flex justify-evenly">
+				<Button label="Fullscreen" @click="toggleFullscreen" v-tooltip.bottom="'Toggle Fullscreen'">
+					<MdIcon :i="mdiFullscreen" />
+				</Button>
+				<Button label="Take Screenshot" @click="downloadScreenshot" v-tooltip.bottom="'Take Screenshot'">
+					<MdIcon :i="mdiCamera" />
+				</Button>
+				<Button label="Mute Volume" v-tooltip.bottom="'Mute Volume'">
+					<MdIcon :i="mdiVolumeHigh" />
+				</Button>
+				<Button label="Clipboard Sharing" v-tooltip.bottom="'Clipboard Sharing'">
+					<MdIcon :i="mdiClipboardOutline" />
+				</Button>
+			</div>
+			<hr class="mt-4 mb-4 opacity-20">
+			<Accordion :value="['0']" multiple>
+				<AccordionTab value="0">
+					<template #header>
+						Clipboard
+					</template>
+					<template #default>
+						<div><Textarea type="text" v-model="clipboardText" class="w-full" /></div>
+						<Button label=" Copy" @click="copyClipboard"></Button>
+						<Button label="Paste" @click="pasteClipboard"></Button>
+						<Button label="Type" @click="typeClipboardText" :disabled="currentlyTyping || !clipboardText"></Button>
+					</template>
+				</AccordionTab>
+				<AccordionTab value="1">
+					<template #header>
+						Keyboard
+					</template>
+					<template #default>
+						<div class="flex gap-2">
+							<Dropdown v-model="selectedKeyCombo" :options="keyCombos" optionLabel="name" placeholder="Select a Key Combo" class="w-full md:w-14rem" />
+							<Button label="Send" @click="sendKeyCombo(selectedKeyCombo.value);" :disabled="currentlyTyping"></Button>
+						</div>
+					</template>
+				</AccordionTab>
+				<AccordionTab value="2">
+					<template #header>
+						Header incididunt
+					</template>
+					<template #default>
+						asdf
+					</template>
+				</AccordionTab>
+			</Accordion>
 		</div>
 		<div class="expander" :style="{ 'top': expanderOffset + 'px' }" :class="{ 'expanded': sidebarExpanded }" ref="expanderEl" v-if="connectionState === states.CONNECTED">
 			<div class="dragger" @mousedown="expanderMoving = true" ref="draggerEl">
