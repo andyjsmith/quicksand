@@ -37,6 +37,11 @@ const router = createRouter({
 			meta: { layout: BlankLayout }
 		},
 		{
+			path: "/templates/:id/edit",
+			name: "Edit Template",
+			component: () => import("@/views/admin/EditTemplateView.vue")
+		},
+		{
 			path: "/admin",
 			name: "Admin",
 			component: () => import("@/views/admin/AdminView.vue")

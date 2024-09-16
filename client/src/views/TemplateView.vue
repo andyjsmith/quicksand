@@ -3,14 +3,14 @@ import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { complementaryTextColor, showError } from '@/helpers';
 import type { Deployment, Error, TemplateSanitized } from '@/models';
-import { mdiPlay } from '@mdi/js';
+import { mdiPencil, mdiPlay } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
 import ProgressBar from 'primevue/progressbar';
 import { computed, onMounted, reactive, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 
 const route = useRoute();
 
@@ -90,14 +90,21 @@ async function deploy(template: TemplateSanitized) {
 				<h1 class="text-3xl font-medium">{{ template.name }}</h1>
 			</div>
 			<div>
-				<Button class="text-2xl deploy-btn" severity="contrast" :style="{ color: '#' + template.color, backgroundColor: complementaryTextColor(template.color) }" @click="deploy(template)">
+				<Button class="text-2xl template-btn" severity="contrast" :style="{ color: '#' + template.color, backgroundColor: complementaryTextColor(template.color) }" @click="deploy(template)">
 					<div class="flex items-center gap-2">
 						<MdIcon :i="mdiPlay" /> Deploy
 					</div>
 				</Button>
+				<RouterLink :to="`/templates/${template.id}/edit`" v-tooltip="'Edit template'">
+					<Button class="text-2xl template-btn" severity="contrast" :style="{ backgroundColor: '#' + template.color, color: complementaryTextColor(template.color) }">
+						<div class="flex items-center gap-2">
+							<MdIcon :i="mdiPencil" />
+						</div>
+					</Button>
+				</RouterLink>
 			</div>
 		</div>
-		<div class="text-center p-8">
+		<div class="text-center p-4">
 
 		</div>
 
@@ -140,7 +147,11 @@ async function deploy(template: TemplateSanitized) {
 </template>
 
 <style scoped>
-.deploy-btn {
+.template-btn {
 	border: none;
+}
+
+.template-btn:hover {
+	opacity: 0.8;
 }
 </style>
