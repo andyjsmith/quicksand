@@ -30,8 +30,6 @@ func New(c *config.AppConfig) gocron.Scheduler {
 }
 
 func syncTasks(c *config.AppConfig) {
-	slog.Info("Syncing tasks")
-
 	// Get all tasks from DB
 	tasks, err := c.DB.ListTasks(context.Background())
 	if err != nil {
