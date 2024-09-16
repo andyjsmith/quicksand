@@ -35,6 +35,11 @@ const router = createRouter({
 			name: "Deployment",
 			component: () => import("@/views/ConnectionView.vue"),
 			meta: { layout: BlankLayout }
+		},
+		{
+			path: "/admin",
+			name: "Admin",
+			component: () => import("@/views/admin/AdminView.vue")
 		}
 	]
 });
