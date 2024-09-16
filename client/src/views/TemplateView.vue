@@ -79,7 +79,7 @@ async function deploy(template: Template) {
 </script>
 
 <template>
-	<PageHeader title="Template" />
+	<PageHeader title="Template" back-link="/templates" />
 
 	<div v-if="template">
 		<div class="rounded-lg p-6 text-center flex flex-col gap-5" :style="{ color: textColor, backgroundColor: '#' + template.color }">
