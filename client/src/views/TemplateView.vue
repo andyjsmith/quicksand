@@ -120,9 +120,11 @@ async function deploy(template: TemplateSanitized) {
 		<Card class="mb-5">
 			<template #title>Software</template>
 			<template #content>
-				<p v-if="template.software">
-					{{ template.software }}
-				</p>
+				<ul v-if="template.software" class="list-disc columns-1 sm:columns-2 lg:columns-3 list-outside pl-4">
+					<li v-for="software in template.software" :key="software">
+						{{ software }}
+					</li>
+				</ul>
 				<p v-else>
 					<em>Not specified</em>
 				</p>
