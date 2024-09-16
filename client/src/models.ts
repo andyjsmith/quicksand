@@ -32,6 +32,7 @@ export type Deployment = {
 	successful: boolean
 	completed: boolean
 	created_at: string
+	status: string
 	template_name: string
 	template_icon: string
 	template_color: string
