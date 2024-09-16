@@ -1,14 +1,30 @@
-export type Template = {
+export type TemplateSanitized = {
 	id: number
+	enabled: boolean
 	name: string
 	description: string
-	software: string
+	software: string[]
 	icon: string
 	color: string
 	created_at: string
 	created_by: number
 }
 
+export type Template = {
+	id: number
+	enabled: boolean
+	name: string
+	description: string
+	software: string[]
+	icon: string
+	color: string
+	vmid: number
+	iface: string
+	username: string
+	password: string
+	created_at: string
+	created_by: number
+}
 export type Deployment = {
 	id: number
 	user_id: number

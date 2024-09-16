@@ -2,10 +2,10 @@
 import PageHeader from '@/components/PageHeader.vue';
 import TemplateTile from '@/components/TemplateTile.vue';
 import { showError } from '@/helpers';
-import type { Template } from '@/models';
+import type { TemplateSanitized } from '@/models';
 import { computed, onMounted, ref } from 'vue';
 
-const templates = ref<Template[]>([]);
+const templates = ref<TemplateSanitized[]>([]);
 
 const searchValue = ref("");
 const filteredTemplates = computed(() => {

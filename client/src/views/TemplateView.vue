@@ -2,7 +2,7 @@
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { complementaryTextColor, showError } from '@/helpers';
-import type { Deployment, Error, Template } from '@/models';
+import type { Deployment, Error, TemplateSanitized } from '@/models';
 import { mdiPlay } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
@@ -17,7 +17,7 @@ const route = useRoute();
 const templateID = route.params.id;
 const deploymentID = ref<number>();
 
-const template = ref<Template>();
+const template = ref<TemplateSanitized>();
 const textColor = computed(() => complementaryTextColor(template.value?.color));
 
 onMounted(async () => {
@@ -34,7 +34,7 @@ const deploying = reactive({
 	completed: false,
 	status: "Deploying...",
 	successful: false,
-	template: undefined as Template | undefined
+	template: undefined as TemplateSanitized | undefined
 })
 
 let deployCheckInterval: number | undefined = undefined;
@@ -62,7 +62,7 @@ async function parseDeployResponse(resp: Response): Promise<number | false> {
 	return deployment.id;
 }
 
-async function deploy(template: Template) {
+async function deploy(template: TemplateSanitized) {
 	deploying.template = template;
 	deploying.completed = false;
 	deploying.dialogVisible = true;
