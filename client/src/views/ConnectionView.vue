@@ -2,7 +2,8 @@
 import MdIcon from '@/components/MdIcon.vue';
 import Clipboard from '@/guac/clipboard';
 import states from '@/guac/states';
-import { showError } from '@/helpers';
+import { parseError, showError } from '@/helpers';
+import type { Deployment } from '@/models';
 import { mdiArrowLeft, mdiCamera, mdiChevronLeft, mdiChevronRight, mdiClipboardOutline, mdiDrag, mdiFullscreen, mdiTrashCan, mdiVolumeHigh } from '@mdi/js';
 import Guacamole from 'guacamole-common-js';
 import Accordion from 'primevue/accordion';
@@ -91,6 +92,20 @@ onUnmounted(() => {
 });
 
 onMounted(async () => {
+	// Get deployment
+	let resp = await fetch(`/api/v1/deployments/${deploymentID}`);
+
+	if (!resp.ok) {
+		if (resp.status === 404) {
+			errorMessage.value = "Deployment not found";
+		} else {
+			errorMessage.value = await parseError("Failed to get deployment", resp);
+		}
+		return;
+	}
+
+	const deployment: Deployment = await resp.json();
+
 	connect();
 });
 
@@ -223,7 +238,8 @@ function connect() {
 
 			// Connection has closed
 			case Guacamole.Tunnel.State.CLOSED:
-				connectionState.value = states.DISCONNECTED;
+				connectionState.value = states.CONNECTING;
+				setTimeout(() => connect(), 1000);
 				break;
 		}
 	}
@@ -244,10 +260,7 @@ function connect() {
 				connectionState.value = states.CONNECTED
 				window.addEventListener('resize', resize);
 				setTimeout(resize, 1000);
-				if (!viewportEl.value) {
-					console.log("ERROR NO VIEWPORTEL");
-					return;
-				}
+				if (!viewportEl.value) return;
 				viewportEl.value.addEventListener('mouseenter', resize)
 
 				if (client.value) {
@@ -508,6 +521,7 @@ async function destroy(event: MouseEvent) {
 				</div>
 			</div>
 		</div>
+
 		<div class="connection-status-container" v-if="connectionState !== states.CONNECTED">
 			<div class="connection-status">
 				<div class="text-2xl">{{ connectionDescription }}</div>
@@ -515,6 +529,7 @@ async function destroy(event: MouseEvent) {
 				<div v-if="errorMessage" class="mt-2">{{ errorMessage }}</div>
 			</div>
 		</div>
+
 		<div class="viewport" ref="viewportEl" @click="() => { if (sidebarExpanded) { sidebarExpanded = false; } }">
 			<div ref="displayEl" @mouseup="expanderMoving = false" class="display" tabindex="0"></div>
 		</div>
