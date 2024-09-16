@@ -1,5 +1,5 @@
 import BlankLayout from "@/layouts/BlankLayout.vue";
-import { store } from '@/store';
+import { globalMessage } from '@/store';
 import { createRouter, createWebHistory, isNavigationFailure } from 'vue-router';
 
 const router = createRouter({
@@ -40,8 +40,9 @@ const router = createRouter({
 });
 
 router.afterEach((to, from, failure) => {
+	// Clear global message after page change
 	if (!isNavigationFailure(failure)) {
-		store.globalError = "";
+		globalMessage.value = null;
 	}
 });
 

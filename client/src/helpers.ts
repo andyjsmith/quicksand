@@ -1,4 +1,4 @@
-import { store } from './store';
+import { globalMessage } from './store';
 
 export const complementaryTextColor = (color: string | undefined) => {
 	if (!color) {
@@ -18,21 +18,30 @@ export const complementaryTextColor = (color: string | undefined) => {
 	return (L > 0.279) ? "#000" : "#fff";
 }
 
-export const showError = async (message: string, error?: object | string | Response) => {
-	store.globalError = message;
+export const parseError = async (message: string, error?: object | string | Response): Promise<string> => {
+	let errorText = message;
 	if (error instanceof Response) {
 		// Try to get message from JSON, otherwise set status text
 		try {
 			const errorJSON = await error.json();
 			if ("error" in errorJSON) {
-				store.globalError += ": " + errorJSON.error;
+				errorText += ": " + errorJSON.error;
 			}
 		} catch (e) {
-			store.globalError += ": " + error.statusText;
+			errorText += ": " + error.statusText;
 		}
 	} else if (error && typeof error === "string") {
-		store.globalError += ": " + error;
+		errorText += ": " + error;
 	} else if (error && typeof error === "object" && "error" in error) {
-		store.globalError += ": " + error.error;
+		errorText += ": " + error.error;
 	}
+
+	return errorText;
+}
+
+export const showError = async (message: string, error?: object | string | Response) => {
+	globalMessage.value = {
+		message: await parseError(message, error),
+		severity: "error"
+	};
 }

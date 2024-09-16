@@ -1,5 +1,11 @@
-import { reactive } from 'vue'
+import { ref } from 'vue'
 
-export const store = reactive({
-	globalError: ""
+type GlobalMessage = {
+	message: string
+	severity: "success" | "info" | "warn" | "error" | "secondary" | "contrast" | ""
+}
+
+export const globalMessage = ref<GlobalMessage | null>({
+	message: "",
+	severity: ""
 })

@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { store } from '@/store';
-import { mdiAccount, mdiCog } from '@mdi/js';
+import { globalMessage } from '@/store';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import MdIcon from './MdIcon.vue';
@@ -26,7 +25,7 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 		</div>
 	</div>
 
-	<Message severity="error" v-if="store.globalError" @close="store.globalError = ''">{{ store.globalError }}</Message>
+	<Message closable="true" :severity="globalMessage.severity" class="mb-4" v-if="globalMessage" @close="globalMessage = null">{{ globalMessage.message }}</Message>
 </template>
 
 <style scoped>
