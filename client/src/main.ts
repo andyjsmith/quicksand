@@ -1,11 +1,10 @@
 import '@/assets/fonts/geist/geist.css';
 import '@/assets/main.css';
 
+import { definePreset } from '@primevue/themes';
+import Aura from '@primevue/themes/aura';
 import PrimeVue from 'primevue/config';
 import ConfirmationService from 'primevue/confirmationservice';
-import { definePreset } from 'primevue/themes';
-import PrimeOne from 'primevue/themes/primeone';
-import Aura from 'primevue/themes/primeone/aura';
 import ToastService from 'primevue/toastservice';
 import Tooltip from 'primevue/tooltip';
 import { createApp } from 'vue';
@@ -151,7 +150,6 @@ const MyPreset = definePreset(Aura, {
 app.directive('tooltip', Tooltip);
 app.use(PrimeVue, {
 	theme: {
-		base: PrimeOne,
 		preset: MyPreset,
 		options: {
 			prefix: "p",
