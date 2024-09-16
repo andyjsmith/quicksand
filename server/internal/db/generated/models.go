@@ -123,10 +123,11 @@ type Task struct {
 
 type Template struct {
 	ID          int64            `json:"id"`
+	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"vmid"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
-	Software    string           `json:"software"`
+	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
 	Iface       string           `json:"iface"`

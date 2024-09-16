@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"log/slog"
 	"net/http"
 	"strconv"
@@ -12,12 +13,13 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type TemplateResponse struct {
+type TemplateSanitized struct {
 	ID          int64            `json:"id"`
+	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"-"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
-	Software    string           `json:"software"`
+	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
 	Iface       string           `json:"-"`
@@ -36,12 +38,29 @@ func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Remove internal fields
-	d := make([]TemplateResponse, len(templates))
+	d := make([]TemplateSanitized, len(templates))
 	for i, template := range templates {
-		d[i] = TemplateResponse(template)
+		d[i] = TemplateSanitized(template)
 	}
 
 	render.JSON(w, r, d)
+}
+
+func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
+		return
+	}
+
+	template, err := api.DB.GetTemplate(r.Context(), id)
+
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template")
+		return
+	}
+
+	render.JSON(w, r, TemplateSanitized(template))
 }
 
 func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
@@ -58,7 +77,7 @@ func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, r, TemplateResponse(template))
+	render.JSON(w, r, db.Template(template))
 }
 
 func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
@@ -158,4 +177,49 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	render.JSON(w, r, DeploymentResponse(deployment))
+}
+
+func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
+	// Parse template id
+	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
+		return
+	}
+
+	// Try to decode the request body JSON as a Template
+	var template db.Template
+
+	if err := json.NewDecoder(r.Body).Decode(&template); err != nil {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse request body")
+		return
+	}
+
+	// Get template from DB
+	_, err = api.DB.GetTemplate(r.Context(), id)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template.")
+		return
+	}
+
+	// Update template in DB
+	template, err = api.DB.UpdateTemplate(r.Context(), db.UpdateTemplateParams{
+		ID:          id,
+		Name:        template.Name,
+		Vmid:        template.Vmid,
+		Description: template.Description,
+		Software:    template.Software,
+		Icon:        template.Icon,
+		Color:       template.Color,
+		Iface:       template.Iface,
+		Username:    template.Username,
+		Password:    template.Password,
+		Enabled:     template.Enabled,
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to update template in database")
+		return
+	}
+
+	render.JSON(w, r, TemplateSanitized(template))
 }

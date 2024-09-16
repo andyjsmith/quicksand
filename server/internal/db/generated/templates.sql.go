@@ -24,14 +24,14 @@ INSERT INTO templates (
 	created_by
 ) VALUES (
 	$1, $2, $3, $4, $5, $6, $7, $8, $9
-) RETURNING id, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
+) RETURNING id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
 `
 
 type CreateTemplateParams struct {
 	Vmid        int32            `json:"vmid"`
 	Name        string           `json:"name"`
 	Description string           `json:"description"`
-	Software    string           `json:"software"`
+	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
 	Color       string           `json:"color"`
 	Iface       string           `json:"iface"`
@@ -54,6 +54,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 	var i Template
 	err := row.Scan(
 		&i.ID,
+		&i.Enabled,
 		&i.Vmid,
 		&i.Name,
 		&i.Description,
@@ -80,7 +81,7 @@ func (q *Queries) DeleteTemplate(ctx context.Context, id int64) error {
 }
 
 const getTemplate = `-- name: GetTemplate :one
-SELECT id, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by FROM templates
+SELECT id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by FROM templates
 WHERE id = $1
 LIMIT 1
 `
@@ -90,6 +91,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id int64) (Template, error) {
 	var i Template
 	err := row.Scan(
 		&i.ID,
+		&i.Enabled,
 		&i.Vmid,
 		&i.Name,
 		&i.Description,
@@ -106,7 +108,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id int64) (Template, error) {
 }
 
 const listTemplates = `-- name: ListTemplates :many
-SELECT id, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by FROM templates
+SELECT id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by FROM templates
 `
 
 func (q *Queries) ListTemplates(ctx context.Context) ([]Template, error) {
@@ -120,6 +122,7 @@ func (q *Queries) ListTemplates(ctx context.Context) ([]Template, error) {
 		var i Template
 		if err := rows.Scan(
 			&i.ID,
+			&i.Enabled,
 			&i.Vmid,
 			&i.Name,
 			&i.Description,
@@ -151,20 +154,26 @@ SET
 	software = $5,
 	icon = $6,
 	color = $7,
-	iface = $8
+	iface = $8,
+	username = $9,
+	password = $10,
+	enabled = $11
 WHERE id = $1
-RETURNING id, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
+RETURNING id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
 `
 
 type UpdateTemplateParams struct {
-	ID          int64  `json:"id"`
-	Vmid        int32  `json:"vmid"`
-	Name        string `json:"name"`
-	Description string `json:"description"`
-	Software    string `json:"software"`
-	Icon        string `json:"icon"`
-	Color       string `json:"color"`
-	Iface       string `json:"iface"`
+	ID          int64    `json:"id"`
+	Vmid        int32    `json:"vmid"`
+	Name        string   `json:"name"`
+	Description string   `json:"description"`
+	Software    []string `json:"software"`
+	Icon        string   `json:"icon"`
+	Color       string   `json:"color"`
+	Iface       string   `json:"iface"`
+	Username    string   `json:"username"`
+	Password    string   `json:"password"`
+	Enabled     bool     `json:"enabled"`
 }
 
 func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) (Template, error) {
@@ -177,10 +186,14 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		arg.Icon,
 		arg.Color,
 		arg.Iface,
+		arg.Username,
+		arg.Password,
+		arg.Enabled,
 	)
 	var i Template
 	err := row.Scan(
 		&i.ID,
+		&i.Enabled,
 		&i.Vmid,
 		&i.Name,
 		&i.Description,

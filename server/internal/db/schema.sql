@@ -16,10 +16,11 @@ CREATE TYPE "task_type" AS ENUM (
 
 CREATE TABLE "templates" (
 	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"enabled" boolean NOT NULL,
 	"vmid" integer NOT NULL,
 	"name" text NOT NULL,
 	"description" text NOT NULL,
-	"software" text NOT NULL,
+	"software" text[] NOT NULL,
 	"icon" text NOT NULL,
 	"color" text NOT NULL,
 	"iface" text NOT NULL,

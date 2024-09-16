@@ -34,6 +34,9 @@ SET
 	software = $5,
 	icon = $6,
 	color = $7,
-	iface = $8
+	iface = $8,
+	username = $9,
+	password = $10,
+	enabled = $11
 WHERE id = $1
 RETURNING *;
