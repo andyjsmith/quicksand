@@ -40,6 +40,7 @@ func syncTasks(c *config.AppConfig) {
 	}
 
 	// Loop over tasks and check their status in Proxmox
+	slog.Info("Syncing " + strconv.Itoa(len(tasks)) + " tasks")
 	for _, task := range tasks {
 		taskStatus, err := c.ProxClient.TaskStatus(task.Upid)
 		if err != nil {
