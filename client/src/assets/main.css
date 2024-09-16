@@ -9,6 +9,21 @@
 	@tailwind utilities;
 }
 
+/*
+ * Base layer comes before vendor styles (PrimeVue, Tailwind, etc.)
+ * This is for overriding default browser styles without overriding Tailwind
+ */
+@layer base {
+	/* Theme links to use primary color */
+	.content a {
+		color: var(--p-primary-color);
+	}
+
+	.content a:hover {
+		text-decoration: underline;
+	}
+}
+
 :root {
 	font-family: "Geist", sans-serif;
 	font-size: 0.9rem;
@@ -16,14 +31,6 @@
 
 .content {
 	width: 100%;
-}
-
-.content a {
-	color: var(--p-primary-color);
-}
-
-.content a:hover {
-	text-decoration: underline;
 }
 
 /* PrimeVue */
@@ -41,5 +48,12 @@
 	:root {
 		--p-menu-border-color: var(--p-surface-800);
 		--p-form-field-border-color: var(--p-surface-800);
+	}
+}
+
+/* Specific styles if app is installed as a PWA */
+@media (display-mode: standalone) {
+	:root {
+		user-select: none;
 	}
 }

@@ -156,7 +156,7 @@ app.use(PrimeVue, {
 			darkModeSelector: "system",
 			cssLayer: {
 				name: "primeui",
-				order: "tailwind-base, primeui, primevue, tailwind-utilities;"
+				order: "base, tailwind-base, primeui, primevue, tailwind-utilities;"
 			}
 		},
 	},
