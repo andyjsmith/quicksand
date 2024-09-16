@@ -12,8 +12,7 @@ const props = defineProps({
 		validator: (value: string) => ["horizontal", "vertical", "both", "none"].includes(value),
 		default: "none"
 	},
-	rotate: { type: Number, default: 0 }
-
+	rotate: { type: Number, default: 0 },
 });
 
 const rotation = computed(() => props.rotate + "deg");
