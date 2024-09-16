@@ -38,13 +38,13 @@ type UserDeploymentResponse struct {
 func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
 	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse deployment id")
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse deployment id")
 		return
 	}
 
 	deployment, err := api.DB.GetUserDeployment(r.Context(), db.GetUserDeploymentParams{ID: id, UserID: 1}) // TODO: get user id from auth
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get deployment")
+		ErrorResponse(w, r, err, http.StatusNotFound, "Failed to get deployment")
 		return
 	}
 
@@ -78,7 +78,7 @@ func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 	// Get deployment from DB
 	deployment, err := api.DB.GetDeployment(r.Context(), id)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get deployment")
+		ErrorResponse(w, r, err, http.StatusNotFound, "Failed to get deployment")
 		return
 	}
 
