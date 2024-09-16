@@ -20,5 +20,5 @@ func (e *ErrResponse) Render(w http.ResponseWriter, r *http.Request) error {
 
 func ErrorResponse(w http.ResponseWriter, r *http.Request, err error, status int, msg string) {
 	slog.Error(msg + ": " + err.Error())
-	_ = render.Render(w, r, &ErrResponse{Err: err, HTTPStatusCode: 500, StatusText: msg})
+	_ = render.Render(w, r, &ErrResponse{Err: err, HTTPStatusCode: status, StatusText: msg})
 }
