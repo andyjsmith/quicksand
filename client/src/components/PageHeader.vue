@@ -19,10 +19,6 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 			<h1 class="text-3xl">{{ props.title }}</h1>
 			<InputText type="search" placeholder="Search" v-model="searchValue" v-if="props.search" />
 		</div>
-		<div class="header-bar-right gap-4">
-			<MdIcon :i="mdiCog" size="40" />
-			<MdIcon :i="mdiAccount" size="40" />
-		</div>
 	</div>
 
 	<Message closable="true" :severity="globalMessage.severity" class="mb-4" v-if="globalMessage" @close="globalMessage = null">{{ globalMessage.message }}</Message>
