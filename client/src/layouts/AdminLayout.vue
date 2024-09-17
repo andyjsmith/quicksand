@@ -2,12 +2,14 @@
 
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { mdiAccountMultiple, mdiChartDonut, mdiHome, mdiLock, mdiMonitor, mdiNetwork, mdiNote } from '@mdi/js';
+import { mdiAccountMultiple, mdiBackupRestore, mdiChartDonut, mdiHome, mdiLock, mdiMonitor, mdiNetwork, mdiNote } from '@mdi/js';
 import Menu from 'primevue/menu';
 import type { MenuItem } from 'primevue/menuitem';
-import { ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, ref } from 'vue';
+import { RouterLink, useRoute } from 'vue-router';
 import MainLayout from './MainLayout.vue';
+
+const route = useRoute();
 
 const items = ref<MenuItem[]>([
 	{
@@ -55,13 +57,30 @@ const items = ref<MenuItem[]>([
 			}
 		]
 	},
+	{
+		label: "Configuration",
+		items: [
+			{
+				label: 'Backup & Restore',
+				route: "/admin/backuprestore",
+				icon: mdiBackupRestore
+			}
+		]
+	}
 
 ]);
+
+const pageTitle = computed(() => {
+	if (route.meta.title && route.meta.title !== "admin") {
+		return `Administration: ${String(route.meta.title)}`;
+	}
+	return "Administration";
+});
 </script>
 
 <template>
 	<MainLayout>
-		<PageHeader title="Administration" />
+		<PageHeader :title="pageTitle" />
 
 		<div class="flex gap-8 items-start">
 			<Menu :model="items" class="admin-menu">
