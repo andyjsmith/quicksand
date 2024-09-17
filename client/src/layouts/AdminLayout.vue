@@ -1,0 +1,93 @@
+<script setup lang="ts">
+
+import MdIcon from '@/components/MdIcon.vue';
+import PageHeader from '@/components/PageHeader.vue';
+import { mdiAccountMultiple, mdiChartDonut, mdiHome, mdiLock, mdiMonitor, mdiNetwork, mdiNote } from '@mdi/js';
+import Menu from 'primevue/menu';
+import type { MenuItem } from 'primevue/menuitem';
+import { ref } from 'vue';
+import { RouterLink } from 'vue-router';
+import MainLayout from './MainLayout.vue';
+
+const items = ref<MenuItem[]>([
+	{
+		label: 'Dashboard',
+		route: "/admin",
+		icon: mdiHome
+	},
+	{
+		label: 'Templates',
+		route: "/admin/templates",
+		icon: mdiNote
+	},
+	{
+		label: 'Deployments',
+		route: "/admin/deployments",
+		icon: mdiMonitor
+	},
+	{
+		label: 'Networks',
+		route: "/admin/networks",
+		icon: mdiNetwork
+	},
+	{
+		label: 'Users',
+		route: "/admin/users",
+		icon: mdiAccountMultiple
+	},
+	{
+		label: 'Quotas',
+		route: "/admin/quotas",
+		icon: mdiChartDonut
+	},
+	{
+		label: 'Icons',
+		route: "/admin/icons"
+	},
+	{
+		label: 'Authentication',
+		route: "/admin/authentication",
+		icon: mdiLock
+	}
+]);
+</script>
+
+<template>
+	<MainLayout>
+		<PageHeader title="Administration" />
+
+		<div class="flex gap-8 items-start">
+			<Menu :model="items" class="admin-menu">
+				<template #item="{ item }">
+					<RouterLink :to="item.route" class="p-menu-item-link gap-2">
+						<MdIcon :i="item.icon" size="20" />
+						{{ item.label }}
+					</RouterLink>
+				</template>
+			</Menu>
+
+			<div class="admin-content">
+				<slot></slot>
+			</div>
+
+		</div>
+	</MainLayout>
+</template>
+
+<style>
+.admin-menu .p-menu-item:not(.p-highlight):not(.p-disabled)>.p-menu-item-content:has(a.router-link-exact-active) {
+	color: var(--p-menu-item-focus-color);
+	background: var(--p-menu-item-focus-background);
+}
+</style>
+
+<style scoped>
+.admin-content>>>h2 {
+	margin-bottom: 1rem;
+	margin-top: 4rem;
+}
+
+.admin-content>>>h2:first-of-type {
+	margin-top: 0;
+}
+</style>
