@@ -1,30 +1,20 @@
 <script setup lang="ts">
 import PageHeader from '@/components/PageHeader.vue';
-import Dropdown from 'primevue/dropdown';
 import InputText from 'primevue/inputtext';
+import RadioButton from 'primevue/radiobutton';
+import ToggleSwitch from 'primevue/toggleswitch';
 import { ref } from 'vue';
 
-let landingPageOptions = [
-	{
-		name: "Home (default)",
-		value: "home"
-	},
-	{
-		name: "Virtual Machines",
-		value: "virtualMachines"
-	},
-	{
-		name: "Templates",
-		value: "templates"
-	}
-]
-
 type Preferences = {
-	landingPage: string
+	theme: string,
+	autoConnect: boolean,
+	connectNewTab: boolean
 }
 
 const userPreferences = ref<Preferences>({
-	landingPage: "home"
+	theme: "system",
+	autoConnect: false,
+	connectNewTab: false
 });
 
 </script>
@@ -37,11 +27,30 @@ const userPreferences = ref<Preferences>({
 		<InputText type="text" id="setting-name" />
 	</div>
 
-	<!-- Does this even make sense? Not really, cause / is going to homepage no matter what. -->
-	<div class="flex flex-col gap-2 items-start">
-		<label for="setting-landing-page">Landing Page</label>
-		<Dropdown v-model="userPreferences.landingPage" :options="landingPageOptions" optionLabel="name" optionValue="value" id="setting-landing-page" />
+	<label>Color Theme</label>
+	<div class="flex flex-wrap gap-4">
+		<div class="flex items-center">
+			<RadioButton v-model="userPreferences.theme" inputId="setting-theme-system" value="system" />
+			<label for="setting-theme-system" class="ml-2">System</label>
+		</div>
+		<div class="flex items-center">
+			<RadioButton v-model="userPreferences.theme" inputId="setting-theme-light" value="light" />
+			<label for="setting-theme-light" class="ml-2">Light</label>
+		</div>
+		<div class="flex items-center">
+			<RadioButton v-model="userPreferences.theme" inputId="setting-theme-dark" value="dark" />
+			<label for="setting-theme-dark" class="ml-2">Dark</label>
+		</div>
 	</div>
 
+	<h2 class="text-xl">Connections</h2>
+	<div class="flex items-center">
+		<ToggleSwitch v-model="userPreferences.autoConnect" inputId="setting-auto-connect" />
+		<label for="setting-auto-connect" class="ml-2">Automatically connect to VM after deployment</label>
+	</div>
+	<div class="flex items-center">
+		<ToggleSwitch v-model="userPreferences.connectNewTab" inputId="setting-connect-new-tab" />
+		<label for="setting-connect-new-tab" class="ml-2">Connect to VM in a new tab</label>
+	</div>
 
 </template>
