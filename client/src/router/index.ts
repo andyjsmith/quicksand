@@ -1,3 +1,4 @@
+import AdminLayout from "@/layouts/AdminLayout.vue";
 import BlankLayout from "@/layouts/BlankLayout.vue";
 import { globalMessage } from '@/store';
 import { createRouter, createWebHistory, isNavigationFailure } from 'vue-router';
@@ -7,44 +8,76 @@ const router = createRouter({
 	routes: [
 		{
 			path: "/",
-			name: "Home",
+			name: "home",
 			component: () => import("@/views/HomeView.vue")
 		},
 		{
 			path: "/templates",
-			name: "Templates",
-			component: () => import("@/views/TemplatesView.vue")
-		},
-		{
-			path: "/templates/:id",
-			name: "Template",
-			component: () => import("@/views/TemplateView.vue")
+			children: [
+				{
+					path: "",
+					name: "templates",
+					component: () => import("@/views/TemplatesView.vue"),
+				},
+				{
+					path: ":id",
+					name: "template",
+					component: () => import("@/views/TemplateView.vue")
+				},
+			]
 		},
 		{
 			path: "/settings",
-			name: "Settings",
+			name: "settings",
 			component: () => import("@/views/SettingsView.vue")
 		},
 		{
 			path: "/deployments",
-			name: "Deployments",
-			component: () => import("@/views/DeploymentsView.vue")
-		},
-		{
-			path: "/deployments/:id",
-			name: "Deployment",
-			component: () => import("@/views/ConnectionView.vue"),
-			meta: { layout: BlankLayout }
+			children: [
+				{
+					path: "",
+					name: "deployments",
+					component: () => import("@/views/DeploymentsView.vue")
+				},
+				{
+					path: ":id",
+					name: "deployment",
+					component: () => import("@/views/ConnectionView.vue"),
+					meta: { layout: BlankLayout }
+				},
+			]
 		},
 		{
 			path: "/templates/:id/edit",
 			name: "Edit Template",
-			component: () => import("@/views/admin/EditTemplateView.vue")
+			component: () => import("@/views/admin/TemplateEditView.vue")
 		},
 		{
 			path: "/admin",
-			name: "Admin",
-			component: () => import("@/views/admin/AdminView.vue")
+			meta: { layout: AdminLayout },
+			children: [
+				{
+					path: "",
+					name: "admin",
+					component: () => import("@/views/admin/AdminView.vue"),
+				},
+				{
+					path: "networks",
+					name: "admin-networks",
+					component: () => import("@/views/admin/SettingsNetworkView.vue"),
+					meta: {
+						title: "Networks"
+					}
+				},
+				{
+					path: "templates",
+					name: "admin-templates",
+					component: () => import("@/views/admin/SettingsTemplateView.vue"),
+					meta: {
+						title: "Templates"
+					}
+				}
+			]
 		}
 	]
 });
