@@ -1,4 +1,4 @@
-import '@/assets/fonts/geist/geist.css';
+import '@/assets/fonts/inter/inter.css';
 import '@/assets/main.css';
 
 import { definePreset } from '@primevue/themes';
