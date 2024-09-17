@@ -27,6 +27,7 @@
 :root {
 	font-family: "InterVariable", sans-serif;
 	font-size: 0.85rem;
+	background-color: var(--p-content-background);
 }
 
 .content {
@@ -46,8 +47,8 @@
 
 @media (prefers-color-scheme: dark) {
 	:root {
-		--p-menu-border-color: var(--p-surface-800);
 		--p-form-field-border-color: var(--p-surface-800);
+		--p-content-background: var(--p-surface-925);
 	}
 }
 
