@@ -3,7 +3,7 @@
 </script>
 
 <template>
-	Networks
+	<h2>Networks</h2>
 </template>
 
 <style></style>
