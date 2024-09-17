@@ -3,7 +3,7 @@ import PageHeader from '@/components/PageHeader.vue';
 import TemplateTile from '@/components/TemplateTile.vue';
 import { showError } from '@/helpers';
 import type { TemplateSanitized } from '@/models';
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref } from 'vue';
 
 const templates = ref<TemplateSanitized[]>([]);
 
@@ -12,7 +12,8 @@ const filteredTemplates = computed(() => {
 	return templates.value.filter(t => t.name.toLowerCase().includes(searchValue.value.toLowerCase()));
 });
 
-onMounted(async () => {
+
+async function getTemplates() {
 	let resp = await fetch('/api/v1/templates');
 	if (!resp.ok) {
 		showError("Failed to get templates", resp);
@@ -20,7 +21,9 @@ onMounted(async () => {
 	}
 
 	templates.value = await resp.json();
-});
+}
+
+getTemplates();
 
 </script>
 

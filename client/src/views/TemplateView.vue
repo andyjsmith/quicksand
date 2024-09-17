@@ -9,7 +9,7 @@ import Card from 'primevue/card';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
 import ProgressBar from 'primevue/progressbar';
-import { computed, onMounted, reactive, ref } from 'vue';
+import { computed, reactive, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 const route = useRoute();
@@ -19,15 +19,6 @@ const deploymentID = ref<number>();
 
 const template = ref<TemplateSanitized>();
 const textColor = computed(() => complementaryTextColor(template.value?.color));
-
-onMounted(async () => {
-	let resp = await fetch(`/api/v1/templates/${templateID}`);
-	if (resp.ok) {
-		template.value = await resp.json();
-	} else {
-		showError("Failed to get template", resp);
-	}
-});
 
 const deploying = reactive({
 	dialogVisible: false,
@@ -76,6 +67,18 @@ async function deploy(template: TemplateSanitized) {
 		}, 2000);
 	}
 }
+
+async function getTemplates() {
+	let resp = await fetch(`/api/v1/templates/${templateID}`);
+	if (resp.ok) {
+		template.value = await resp.json();
+	} else {
+		showError("Failed to get template", resp);
+	}
+}
+
+getTemplates();
+
 </script>
 
 <template>

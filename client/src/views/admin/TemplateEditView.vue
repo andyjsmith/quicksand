@@ -12,7 +12,7 @@ import ColorPicker from 'primevue/colorpicker';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { nextTick, onMounted, ref } from 'vue';
+import { nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 
@@ -22,16 +22,6 @@ const route = useRoute();
 const router = useRouter();
 
 const templateID = route.params.id;
-
-onMounted(async () => {
-	let resp = await fetch(`/api/v1/admin/templates/${templateID}`);
-	if (!resp.ok) {
-		showError("Failed to get template", resp);
-		return;
-	}
-
-	template.value = await resp.json();
-});
 
 const addSoftware = () => {
 	template.value?.software.push('');
@@ -54,6 +44,18 @@ async function saveTemplate(e: Event) {
 		globalMessage.value = { severity: 'success', message: 'Template saved' };
 	}
 }
+
+async function getTemplates() {
+	let resp = await fetch(`/api/v1/admin/templates/${templateID}`);
+	if (!resp.ok) {
+		showError("Failed to get template", resp);
+		return;
+	}
+
+	template.value = await resp.json();
+}
+
+getTemplates();
 
 </script>
 
