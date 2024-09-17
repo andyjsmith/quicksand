@@ -16,39 +16,46 @@ const items = ref<MenuItem[]>([
 		icon: mdiHome
 	},
 	{
-		label: 'Templates',
-		route: "/admin/templates",
-		icon: mdiNote
+		label: "Virtual Machines",
+		items: [
+			{
+				label: 'Templates',
+				route: "/admin/templates",
+				icon: mdiNote
+			},
+			{
+				label: 'Deployments',
+				route: "/admin/deployments",
+				icon: mdiMonitor
+			},
+			{
+				label: 'Networks',
+				route: "/admin/networks",
+				icon: mdiNetwork
+			},
+		]
 	},
 	{
-		label: 'Deployments',
-		route: "/admin/deployments",
-		icon: mdiMonitor
+		label: 'Accounts',
+		items: [
+			{
+				label: 'Users',
+				route: "/admin/users",
+				icon: mdiAccountMultiple
+			},
+			{
+				label: 'Quotas',
+				route: "/admin/quotas",
+				icon: mdiChartDonut
+			},
+			{
+				label: 'Authentication',
+				route: "/admin/authentication",
+				icon: mdiLock
+			}
+		]
 	},
-	{
-		label: 'Networks',
-		route: "/admin/networks",
-		icon: mdiNetwork
-	},
-	{
-		label: 'Users',
-		route: "/admin/users",
-		icon: mdiAccountMultiple
-	},
-	{
-		label: 'Quotas',
-		route: "/admin/quotas",
-		icon: mdiChartDonut
-	},
-	{
-		label: 'Icons',
-		route: "/admin/icons"
-	},
-	{
-		label: 'Authentication',
-		route: "/admin/authentication",
-		icon: mdiLock
-	}
+
 ]);
 </script>
 
