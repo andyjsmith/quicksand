@@ -48,4 +48,8 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 	flex-direction: row;
 	align-items: center;
 }
+
+h1 {
+	margin: 0
+}
 </style>
