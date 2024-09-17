@@ -88,13 +88,4 @@ const items = ref<MenuItem[]>([
 }
 </style>
 
-<style scoped>
-.admin-content>>>h2 {
-	margin-bottom: 1rem;
-	margin-top: 4rem;
-}
-
-.admin-content>>>h2:first-of-type {
-	margin-top: 0;
-}
-</style>
+<style scoped></style>

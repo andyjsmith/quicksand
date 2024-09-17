@@ -9,6 +9,36 @@
 	@tailwind utilities;
 }
 
+/* Add default styles to elements after being reset by Tailwind */
+@layer tailwind-base {
+	h1 {
+		@apply text-3xl;
+	}
+	h2 {
+		@apply text-2xl;
+	}
+	h3 {
+		@apply text-xl;
+	}
+
+	h1,
+	h2,
+	h3 {
+		@apply font-bold;
+	}
+
+	h1:not(:first-child),
+	h2:not(:first-child),
+	h3:not(:first-child) {
+		@apply mt-12;
+		@apply mb-2;
+	}
+
+	p {
+		@apply mb-2;
+	}
+}
+
 /*
  * Base layer comes before vendor styles (PrimeVue, Tailwind, etc.)
  * This is for overriding default browser styles without overriding Tailwind
