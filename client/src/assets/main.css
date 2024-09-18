@@ -58,6 +58,7 @@
 	font-family: "InterVariable", sans-serif;
 	font-size: 0.85rem;
 	background-color: var(--p-content-background);
+	--p-card-border-radius: 0.5rem;
 }
 
 .content {
@@ -73,6 +74,11 @@
 /* Remove margin from confirm popup when no icon is present */
 .p-confirm-popup-content > .p-confirm-popup-message:first-child {
 	margin-left: 0;
+}
+
+.p-card {
+	border: 1px solid var(--p-menu-border-color);
+	box-shadow: none;
 }
 
 @media (prefers-color-scheme: dark) {
