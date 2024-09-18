@@ -95,7 +95,7 @@ const pageTitle = computed(() => {
 
 <template>
 	<MainLayout>
-		<PageHeader :title="pageTitle" />
+		<PageHeader :title="pageTitle" :back-link="$route.meta.backLink as string || ''" />
 
 		<div class="flex gap-8 items-start md:flex-row flex-col">
 			<Menu :model="items" class="admin-menu">
@@ -107,7 +107,7 @@ const pageTitle = computed(() => {
 				</template>
 			</Menu>
 
-			<div class="admin-content">
+			<div class="admin-content flex-grow">
 				<slot></slot>
 			</div>
 

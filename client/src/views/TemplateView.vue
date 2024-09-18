@@ -92,7 +92,7 @@ onMounted(async () => {
 						<MdIcon :i="mdiPlay" /> Deploy
 					</div>
 				</Button>
-				<RouterLink :to="`/templates/${template.id}/edit`" v-tooltip="'Edit template'">
+				<RouterLink :to="`/templates/${template.id}`" v-tooltip="'Edit template'">
 					<Button class="text-2xl template-btn" severity="contrast" :style="{ backgroundColor: '#' + template.color, color: complementaryTextColor(template.color) }">
 						<div class="flex items-center gap-2">
 							<MdIcon :i="mdiPencil" />

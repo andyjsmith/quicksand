@@ -61,7 +61,8 @@ const router = createRouter({
 					name: "admin-networks",
 					component: () => import("@/views/admin/AdminNetworksView.vue"),
 					meta: {
-						title: "Networks"
+						title: "Networks",
+						backLink: "/admin/dashboard"
 					}
 				},
 				{
@@ -72,15 +73,17 @@ const router = createRouter({
 							name: "admin-templates",
 							component: () => import("@/views/admin/AdminTemplatesView.vue"),
 							meta: {
-								title: "Templates"
+								title: "Templates",
+								backLink: "/admin/dashboard"
 							}
 						},
 						{
-							path: ":id/edit",
+							path: ":id",
 							name: "admin-templates-edit",
 							component: () => import("@/views/admin/AdminTemplateEditView.vue"),
 							meta: {
-								title: "Edit Template"
+								title: "Edit Template",
+								backLink: "/admin/templates"
 							}
 						},
 					]
