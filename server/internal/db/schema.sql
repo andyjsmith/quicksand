@@ -14,6 +14,13 @@ CREATE TYPE "task_type" AS ENUM (
 	'destroy'
 );
 
+CREATE TYPE "config_type" AS ENUM (
+	'integer',
+	'float',
+	'boolean',
+	'string'
+);
+
 CREATE TABLE "templates" (
 	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
 	"enabled" boolean NOT NULL,
@@ -65,4 +72,11 @@ CREATE TABLE "tasks" (
 	"start_time" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "tasks_pk" PRIMARY KEY ("id"),
 	CONSTRAINT "tasks_unique_upid" UNIQUE ("upid")
+);
+
+CREATE TABLE "config" (
+	"key" text NOT NULL,
+	"type" config_type NOT NULL,
+	"value" text NULL,
+	CONSTRAINT "config_pk" PRIMARY KEY ("key")
 );
