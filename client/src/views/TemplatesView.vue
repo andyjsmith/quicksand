@@ -1,38 +1,34 @@
 <script setup lang="ts">
+import { getTemplates } from '@/api/templates';
 import PageHeader from '@/components/PageHeader.vue';
 import TemplateTile from '@/components/TemplateTile.vue';
-import { showError } from '@/helpers';
-import type { TemplateSanitized } from '@/models';
-import { computed, ref } from 'vue';
+import type { Template } from '@/models';
+import { computed, onMounted, ref } from 'vue';
 
-const templates = ref<TemplateSanitized[]>([]);
+const templates = ref<Template[] | null>(null);
 
 const searchValue = ref("");
 const filteredTemplates = computed(() => {
+	if (!templates.value) {
+		return [];
+	}
 	return templates.value.filter(t => t.name.toLowerCase().includes(searchValue.value.toLowerCase()));
 });
 
-
-async function getTemplates() {
-	let resp = await fetch('/api/v1/templates');
-	if (!resp.ok) {
-		showError("Failed to get templates", resp);
-		return;
-	}
-
-	templates.value = await resp.json();
-}
-
-getTemplates();
+onMounted(async () => {
+	templates.value = await getTemplates();
+})
 
 </script>
 
 <template>
 	<PageHeader title="Templates" v-model:search-value="searchValue" :search="true" />
-
-	<div class="flex gap-5 flex-wrap">
-		<TemplateTile v-for="template in filteredTemplates" :key="template.id" :template="template" />
+	<div v-if="templates === null">Loading...</div>
+	<div v-else>
+		<div class="flex gap-5 flex-wrap">
+			<TemplateTile v-for="template in filteredTemplates" :key="template.id" :template="template" />
+		</div>
+		<div v-if="filteredTemplates.length === 0 && templates.length > 0">No templates matched your search.</div>
+		<div v-if="templates.length === 0">No templates found.</div>
 	</div>
-	<div v-if="filteredTemplates.length === 0 && templates.length > 0">No templates matched your search.</div>
-	<div v-if="templates.length === 0">No templates found.</div>
 </template>
