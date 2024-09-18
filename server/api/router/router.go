@@ -54,6 +54,10 @@ func New(app *config.AppConfig) *chi.Mux {
 				r.Get("/{id}", a.GetTemplate)
 				r.Put("/{id}", a.UpdateTemplate)
 			})
+
+			r.Route("/networks", func(r chi.Router) {
+				r.Get("/interfaces", a.GetAvailableInterfaces)
+			})
 		})
 	})
 
