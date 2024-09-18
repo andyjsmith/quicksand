@@ -1,56 +1,19 @@
 <script setup lang="ts">
+import { deleteDeployment, getDeployments } from '@/api/deployments';
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { showError } from '@/helpers';
+import { timeAgo } from '@/helpers';
 import type { Deployment } from '@/models';
 import { mdiTrashCanOutline } from '@mdi/js';
 import Button from 'primevue/button';
 import Skeleton from 'primevue/skeleton';
 import { useConfirm } from "primevue/useconfirm";
-import { ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
 const confirm = useConfirm();
 
-const deployments = ref<Deployment[]>();
-
-/**
- * Converts a time delta in milliseconds to a human-readable string.
- * 
- * @param {number} milliseconds - The time delta in milliseconds. Negative values
- *                                represent future times, while positive values
- *                                represent past times.
- * @returns {string} A human-readable string representing the time delta.
- */
-function timeAgo(milliseconds: number) {
-	// Define the time units in milliseconds
-	const units = [
-		{ name: 'year', ms: 365 * 24 * 60 * 60 * 1000 },
-		{ name: 'month', ms: 30 * 24 * 60 * 60 * 1000 },
-		{ name: 'week', ms: 7 * 24 * 60 * 60 * 1000 },
-		{ name: 'day', ms: 24 * 60 * 60 * 1000 },
-		{ name: 'hour', ms: 60 * 60 * 1000 },
-		{ name: 'minute', ms: 60 * 1000 },
-		{ name: 'second', ms: 1000 },
-	];
-
-	// Determine the absolute value of milliseconds to handle negative values
-	const absMs = Math.abs(milliseconds);
-
-	// If within 10 seconds, return "just now"
-	if (absMs < 10000) {
-		return milliseconds < 0 ? 'in a few seconds' : 'just now';
-	}
-
-	// Find the appropriate time unit
-	for (const unit of units) {
-		const count = Math.floor(absMs / unit.ms);
-		if (count >= 1) {
-			const unitName = count === 1 ? unit.name : unit.name + 's';
-			return milliseconds < 0 ? `in ${count} ${unitName}` : `${count} ${unitName} ago`;
-		}
-	}
-}
+const deployments = ref<Deployment[] | null>(null);
 
 function deploymentStatusString(deployment: Deployment) {
 	if (deployment.completed && deployment.successful) {
@@ -60,16 +23,6 @@ function deploymentStatusString(deployment: Deployment) {
 	} else if (!deployment.completed) {
 		return "Deploying";
 	}
-}
-
-async function getDeployments() {
-	let resp = await fetch('/api/v1/deployments');
-	if (!resp.ok) {
-		showError("Failed to get deployments", resp);
-		return;
-	}
-
-	deployments.value = await resp.json();
 }
 
 async function destroy(event: MouseEvent, deployment: Deployment) {
@@ -86,18 +39,15 @@ async function destroy(event: MouseEvent, deployment: Deployment) {
 			severity: 'danger',
 		},
 		accept: async () => {
-			let resp = await fetch(`/api/v1/deployments/${deployment.id}`, { method: 'DELETE' });
-			if (!resp.ok) {
-				showError("Failed to destroy deployment", resp);
-				return;
-			}
-
-			getDeployments();
+			await deleteDeployment(deployment.id);
+			deployments.value = await getDeployments();
 		}
 	});
 }
 
-getDeployments();
+onMounted(async () => {
+	deployments.value = await getDeployments();
+});
 
 </script>
 

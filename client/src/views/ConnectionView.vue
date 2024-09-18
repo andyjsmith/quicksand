@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { deleteDeployment, getDeployment } from '@/api/deployments';
 import MdIcon from '@/components/MdIcon.vue';
 import Clipboard from '@/guac/clipboard';
 import states from '@/guac/states';
-import { parseError, showError } from '@/helpers';
 import type { Deployment } from '@/models';
+import { globalMessage } from '@/store';
 import { mdiArrowLeft, mdiCamera, mdiChevronLeft, mdiChevronRight, mdiClipboardOutline, mdiDrag, mdiFullscreen, mdiTrashCan, mdiVolumeHigh } from '@mdi/js';
 import Guacamole from 'guacamole-common-js';
 import Accordion from 'primevue/accordion';
@@ -20,7 +21,8 @@ const route = useRoute();
 const router = useRouter();
 const confirm = useConfirm();
 
-const deploymentID = route.params.id;
+const deploymentId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
+const deployment = ref<Deployment | null>(null);
 
 const wsUrl = `ws://${location.host}/api/v1/guac/tunnel`
 
@@ -93,18 +95,11 @@ onUnmounted(() => {
 
 onMounted(async () => {
 	// Get deployment
-	let resp = await fetch(`/api/v1/deployments/${deploymentID}`);
-
-	if (!resp.ok) {
-		if (resp.status === 404) {
-			errorMessage.value = "Deployment not found";
-		} else {
-			errorMessage.value = await parseError("Failed to get deployment", resp);
-		}
+	deployment.value = await getDeployment(deploymentId)
+	if (deployment.value === null) {
+		errorMessage.value = globalMessage.value?.message;
 		return;
 	}
-
-	const deployment: Deployment = await resp.json();
 
 	connect();
 });
@@ -320,7 +315,7 @@ function connect() {
 			e.preventDefault();
 		}
 	})
-	client.value.connect(`deployment=${deploymentID}&width=${window.innerWidth}&height=${window.innerHeight}`);
+	client.value.connect(`deployment=${deploymentId}&width=${window.innerWidth}&height=${window.innerHeight}`);
 
 	mouse.value = new Guacamole.Mouse(displayEl.value);
 
@@ -431,12 +426,7 @@ async function destroy(event: MouseEvent) {
 			severity: 'danger',
 		},
 		accept: async () => {
-			let resp = await fetch(`/api/v1/deployments/${deploymentID}`, { method: 'DELETE' });
-			if (!resp.ok) {
-				showError("Failed to destroy deployment", resp);
-				return;
-			}
-
+			await deleteDeployment(deploymentId);
 			router.push('/deployments');
 		}
 	});
