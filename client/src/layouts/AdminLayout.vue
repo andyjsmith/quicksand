@@ -82,7 +82,7 @@ const pageTitle = computed(() => {
 	<MainLayout>
 		<PageHeader :title="pageTitle" />
 
-		<div class="flex gap-8 items-start">
+		<div class="flex gap-8 items-start md:flex-row flex-col">
 			<Menu :model="items" class="admin-menu">
 				<template #item="{ item }">
 					<RouterLink :to="item.route" class="p-menu-item-link gap-2">
