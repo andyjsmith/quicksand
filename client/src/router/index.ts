@@ -48,16 +48,11 @@ const router = createRouter({
 			]
 		},
 		{
-			path: "/templates/:id/edit",
-			name: "Edit Template",
-			component: () => import("@/views/admin/AdminTemplateEditView.vue")
-		},
-		{
 			path: "/admin",
 			meta: { layout: AdminLayout },
 			children: [
 				{
-					path: "",
+					path: "dashboard",
 					name: "admin",
 					component: () => import("@/views/admin/AdminDashboardView.vue"),
 				},
@@ -71,11 +66,24 @@ const router = createRouter({
 				},
 				{
 					path: "templates",
-					name: "admin-templates",
-					component: () => import("@/views/admin/AdminTemplatesView.vue"),
-					meta: {
-						title: "Templates"
-					}
+					children: [
+						{
+							path: "",
+							name: "admin-templates",
+							component: () => import("@/views/admin/AdminTemplatesView.vue"),
+							meta: {
+								title: "Templates"
+							}
+						},
+						{
+							path: ":id/edit",
+							name: "admin-templates-edit",
+							component: () => import("@/views/admin/AdminTemplateEditView.vue"),
+							meta: {
+								title: "Edit Template"
+							}
+						},
+					]
 				}
 			]
 		}
