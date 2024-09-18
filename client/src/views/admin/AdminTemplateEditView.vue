@@ -53,8 +53,9 @@ onMounted(async () => {
 </script>
 
 <template>
-	<PageHeader title="Edit Template" :back-link="`/templates/${templateId}`" />
+	<PageHeader title="" back-link="/admin/templates" />
 	<div v-if="template" class="form">
+		<div class="mb-4 opacity-70">ID: {{ template.id }}</div>
 		<h2 class="text-2xl">Template Info</h2>
 		<div class="field">
 			<label for="name">Status</label>
@@ -80,12 +81,12 @@ onMounted(async () => {
 				<div v-for="(_, i) in template.software" :key="i" class="software-item">
 					<div class="flex items-center gap-2">
 						<InputText type="text" v-model="template.software[i]" @keypress.enter="addSoftware" />
-						<Button aria-label="Delete" severity="danger" size="small" @click="template.software.splice(i, 1)">
+						<Button aria-label="Delete" severity="secondary" size="small" @click="template.software.splice(i, 1)">
 							<MdIcon :i="mdiClose" size="16" />
 						</Button>
 					</div>
 				</div>
-				<Button aria-label="Add" size="small" severity="success" @click="template.software.push('')">
+				<Button aria-label="Add" size="small" @click="template.software.push('')">
 					<MdIcon :i="mdiPlus" size="16" />
 				</Button>
 			</div>
@@ -129,7 +130,7 @@ onMounted(async () => {
 			<InputText type="text" v-model="template.iface" id="iface" />
 		</div>
 
-		<Button type="submit" value="Save" @click="saveTemplate" label="Save" />
+		<Button type="submit" value="Save" @click="saveTemplate" label="Save" severity="success" size="large" />
 	</div>
 </template>
 
