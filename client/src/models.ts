@@ -1,4 +1,4 @@
-export type TemplateSanitized = {
+export type Template = {
 	id: number
 	enabled: boolean
 	name: string
@@ -10,7 +10,7 @@ export type TemplateSanitized = {
 	created_by: number
 }
 
-export type Template = {
+export type TemplateAdmin = {
 	id: number
 	enabled: boolean
 	name: string

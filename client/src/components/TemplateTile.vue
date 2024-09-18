@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { complementaryTextColor } from '@/helpers';
-import type { TemplateSanitized } from '@/models';
+import type { Template } from '@/models';
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 const props = defineProps<{
-	template: TemplateSanitized,
+	template: Template,
 	preview?: boolean
 }>();
 

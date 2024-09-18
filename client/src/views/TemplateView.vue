@@ -1,23 +1,24 @@
 <script setup lang="ts">
+import { getTemplate } from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { complementaryTextColor, showError } from '@/helpers';
-import type { Deployment, Error, TemplateSanitized } from '@/models';
+import { complementaryTextColor } from '@/helpers';
+import type { Deployment, Error, Template } from '@/models';
 import { mdiPencil, mdiPlay } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
 import ProgressBar from 'primevue/progressbar';
-import { computed, reactive, ref } from 'vue';
+import { computed, onMounted, reactive, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 
 const route = useRoute();
 
-const templateID = route.params.id;
-const deploymentID = ref<number>();
+const templateId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
+const deploymentId = ref<number>();
 
-const template = ref<TemplateSanitized>();
+const template = ref<Template | null>(null);
 const textColor = computed(() => complementaryTextColor(template.value?.color));
 
 const deploying = reactive({
@@ -25,7 +26,7 @@ const deploying = reactive({
 	completed: false,
 	status: "Deploying...",
 	successful: false,
-	template: undefined as TemplateSanitized | undefined
+	template: undefined as Template | undefined
 })
 
 let deployCheckInterval: number | undefined = undefined;
@@ -49,11 +50,11 @@ async function parseDeployResponse(resp: Response): Promise<number | false> {
 		return false;
 	}
 
-	deploymentID.value = deployment.id;
+	deploymentId.value = deployment.id;
 	return deployment.id;
 }
 
-async function deploy(template: TemplateSanitized) {
+async function deploy(template: Template) {
 	deploying.template = template;
 	deploying.completed = false;
 	deploying.dialogVisible = true;
@@ -68,16 +69,9 @@ async function deploy(template: TemplateSanitized) {
 	}
 }
 
-async function getTemplates() {
-	let resp = await fetch(`/api/v1/templates/${templateID}`);
-	if (resp.ok) {
-		template.value = await resp.json();
-	} else {
-		showError("Failed to get template", resp);
-	}
-}
-
-getTemplates();
+onMounted(async () => {
+	template.value = await getTemplate(templateId);
+});
 
 </script>
 
@@ -145,7 +139,7 @@ getTemplates();
 			<ProgressBar v-if="!deploying.completed" mode="indeterminate"></ProgressBar>
 
 			<div class="text-center">
-				<Button v-if="deploying.completed && deploying.successful" label="Connect" type="button" @click="$router.push(`/deployments/${deploymentID || ''}`)" class="text-xl"></Button>
+				<Button v-if="deploying.completed && deploying.successful" label="Connect" type="button" @click="$router.push(`/deployments/${deploymentId || ''}`)" class="text-xl"></Button>
 			</div>
 		</Dialog>
 	</div>

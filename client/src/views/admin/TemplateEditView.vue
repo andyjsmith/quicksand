@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import { getTemplateAdmin } from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import TemplateTile from '@/components/TemplateTile.vue';
 import TooltipChip from '@/components/TooltipChip.vue';
 import { showError } from '@/helpers';
-import type { Template } from '@/models';
+import type { TemplateAdmin } from '@/models';
 import { globalMessage } from '@/store';
 import { mdiClose, mdiPlus } from '@mdi/js';
 import Button from 'primevue/button';
@@ -12,16 +13,16 @@ import ColorPicker from 'primevue/colorpicker';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { nextTick, ref } from 'vue';
+import { nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 
 
-const template = ref<Template>();
+const template = ref<TemplateAdmin | null>(null);
 
 const route = useRoute();
 const router = useRouter();
 
-const templateID = route.params.id;
+const templateId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
 
 const addSoftware = () => {
 	template.value?.software.push('');
@@ -35,32 +36,24 @@ const addSoftware = () => {
 
 async function saveTemplate(e: Event) {
 	e.preventDefault();
-	const resp = await fetch(`/api/v1/admin/templates/${templateID}`, { method: 'PUT', body: JSON.stringify(template.value) });
+	const resp = await fetch(`/api/v1/admin/templates/${templateId}`, { method: 'PUT', body: JSON.stringify(template.value) });
 	if (!resp.ok) {
 		showError("Failed to save template", resp);
 		window.scrollTo(0, 0);
 	} else {
-		await router.push(`/templates/${templateID}`);
+		await router.push(`/templates/${templateId}`);
 		globalMessage.value = { severity: 'success', message: 'Template saved' };
 	}
 }
 
-async function getTemplates() {
-	let resp = await fetch(`/api/v1/admin/templates/${templateID}`);
-	if (!resp.ok) {
-		showError("Failed to get template", resp);
-		return;
-	}
-
-	template.value = await resp.json();
-}
-
-getTemplates();
+onMounted(async () => {
+	template.value = await getTemplateAdmin(templateId);
+});
 
 </script>
 
 <template>
-	<PageHeader title="Edit Template" :back-link="`/templates/${templateID}`" />
+	<PageHeader title="Edit Template" :back-link="`/templates/${templateId}`" />
 	<div v-if="template" class="form">
 		<h2 class="text-2xl">Template Info</h2>
 		<div class="field">
