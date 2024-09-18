@@ -2,7 +2,7 @@
 
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
-import { mdiAccountMultiple, mdiBackupRestore, mdiChartDonut, mdiHome, mdiLock, mdiMonitor, mdiNetwork, mdiNote } from '@mdi/js';
+import { mdiAccountMultiple, mdiBackupRestore, mdiBellAlert, mdiChartDonut, mdiHome, mdiLock, mdiMonitor, mdiNetwork, mdiNote, mdiTextBoxEditOutline } from '@mdi/js';
 import Menu from 'primevue/menu';
 import type { MenuItem } from 'primevue/menuitem';
 import { computed, ref } from 'vue';
@@ -62,8 +62,23 @@ const items = ref<MenuItem[]>([
 		items: [
 			{
 				label: 'Backup & Restore',
-				route: "/admin/backuprestore",
+				route: "/admin/backup",
 				icon: mdiBackupRestore
+			}
+		]
+	},
+	{
+		label: "Monitoring",
+		items: [
+			{
+				label: 'Activity',
+				route: "/admin/activity",
+				icon: mdiBellAlert
+			},
+			{
+				label: 'Logs',
+				route: "/admin/logs",
+				icon: mdiTextBoxEditOutline
 			}
 		]
 	}
