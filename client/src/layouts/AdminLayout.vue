@@ -14,7 +14,7 @@ const route = useRoute();
 const items = ref<MenuItem[]>([
 	{
 		label: 'Dashboard',
-		route: "/admin",
+		route: "/admin/dashboard",
 		icon: mdiHome
 	},
 	{
@@ -116,7 +116,7 @@ const pageTitle = computed(() => {
 </template>
 
 <style>
-.admin-menu .p-menu-item:not(.p-highlight):not(.p-disabled)>.p-menu-item-content:has(a.router-link-exact-active) {
+.admin-menu .p-menu-item:not(.p-highlight):not(.p-disabled)>.p-menu-item-content:has(a.router-link-active) {
 	color: var(--p-menu-item-focus-color);
 	background: var(--p-menu-item-focus-background);
 }
