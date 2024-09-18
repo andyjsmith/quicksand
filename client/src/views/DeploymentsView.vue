@@ -5,19 +5,14 @@ import { showError } from '@/helpers';
 import type { Deployment } from '@/models';
 import { mdiTrashCanOutline } from '@mdi/js';
 import Button from 'primevue/button';
-import Card from 'primevue/card';
 import Skeleton from 'primevue/skeleton';
 import { useConfirm } from "primevue/useconfirm";
-import { onMounted, ref } from 'vue';
+import { ref } from 'vue';
 import { RouterLink } from 'vue-router';
 
 const confirm = useConfirm();
 
 const deployments = ref<Deployment[]>();
-
-onMounted(async () => {
-	await getDeployments();
-});
 
 /**
  * Converts a time delta in milliseconds to a human-readable string.
@@ -101,33 +96,84 @@ async function destroy(event: MouseEvent, deployment: Deployment) {
 		}
 	});
 }
+
+getDeployments();
+
 </script>
 
 <template>
 	<PageHeader title="Deployments" :search="true" />
 
-	<div class="flex gap-5 flex-wrap">
+	<div class="flex gap-5 flex-col">
 		<Skeleton v-if="!deployments" width="10rem" height="4rem" />
 		<div v-else-if="deployments.length === 0">You don't have any deployments. <RouterLink to="/templates">Deploy a template</RouterLink>.</div>
-		<Card v-else v-for="deployment in deployments" :key="deployment.id" class="w-80">
-			<template #title>
-				<RouterLink :to="`/templates/${deployment.template_id}`" v-tooltip="'Go to template'">{{ deployment.template_name || "[Unknown]" }}</RouterLink>
-			</template>
-			<template #subtitle>{{ deploymentStatusString(deployment) }}</template>
-			<template #content>
-				<div v-tooltip.top="(new Date(deployment.created_at)).toLocaleString()">Created {{ timeAgo((new Date()).getTime() - (new Date(deployment.created_at)).getTime()) }}</div>
-				<div>ID: {{ deployment.id }}</div>
-			</template>
-			<template #footer>
-				<div class="flex gap-3 mt-1">
-					<RouterLink :to="`/deployments/${deployment.id}`" class="w-full">
-						<Button label="Connect" class="w-full"></Button>
-					</RouterLink>
-					<Button label="Destroy" severity="danger" @click="destroy($event, deployment)" text>
-						<MdIcon :i="mdiTrashCanOutline" width="2em" height="100%" class="py-0" />
-					</Button>
+
+		<!-- TODO: should? use CSS grid to align items in the cards -->
+		<div v-for="deployment in deployments" :key="deployment.id" class="deployment-card flex justify-between">
+			<div class="h-4/5 aspect-square">
+				<img v-if="deployment.template_icon" :src="deployment.template_icon" class="min-h-full min-w-full" />
+			</div>
+			<RouterLink :to="`/templates/${deployment.template_id}`" v-tooltip="'Go to template'" class="flex-1">{{ deployment.template_name || "[Unknown]" }}</RouterLink>
+
+			<div class="list-properties">
+				<div>
+					<div class="property-key">Status</div>
+					<div class="property-value">{{ deploymentStatusString(deployment) }}</div>
 				</div>
-			</template>
-		</Card>
+				<div>
+					<div class="property-key">Created</div>
+					<div class="property-value" v-tooltip.top="(new Date(deployment.created_at)).toLocaleString()">
+						{{ timeAgo((new Date()).getTime() - (new Date(deployment.created_at)).getTime()) }}
+					</div>
+				</div>
+				<div>
+					<div class="property-key">ID</div>
+					<div class="property-value">{{ deployment.id }}</div>
+				</div>
+			</div>
+			<div class="flex gap-3 mt-1 flex-1 justify-end items-center">
+				<Button label="Destroy" severity="danger" @click="destroy($event, deployment)" text>
+					<MdIcon :i="mdiTrashCanOutline" width="2em" height="100%" class="py-0" />
+				</Button>
+				<RouterLink :to="`/deployments/${deployment.id}`">
+					<Button label="Connect"></Button>
+				</RouterLink>
+			</div>
+		</div>
 	</div>
 </template>
+
+<style scoped>
+.deployment-card {
+	padding: 1.25rem;
+	border: 1px solid var(--p-menu-border-color);
+	border-radius: 12px;
+}
+
+
+
+
+.list-properties {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	flex-wrap: wrap;
+
+	&>div {
+		margin-left: 1rem;
+		margin-right: 1rem;
+		text-align: center;
+	}
+}
+
+.property-key {
+	font-size: 12px;
+	color: #b5b5b5;
+}
+
+.property-value::after {
+	/* Extra space added so that element still takes up space, otherwise header jumps down */
+	content: "\200b";
+	visibility: hidden;
+}
+</style>
