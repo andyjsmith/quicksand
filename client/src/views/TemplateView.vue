@@ -4,14 +4,14 @@ import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { complementaryTextColor } from '@/helpers';
 import type { Deployment, Error, Template } from '@/models';
-import { mdiPencil, mdiPlay } from '@mdi/js';
+import { mdiPlay } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
 import ProgressBar from 'primevue/progressbar';
 import { computed, onMounted, reactive, ref } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { useRoute } from 'vue-router';
 
 const route = useRoute();
 
@@ -92,13 +92,6 @@ onMounted(async () => {
 						<MdIcon :i="mdiPlay" /> Deploy
 					</div>
 				</Button>
-				<RouterLink :to="`/templates/${template.id}`" v-tooltip="'Edit template'">
-					<Button class="text-2xl template-btn" severity="contrast" :style="{ backgroundColor: '#' + template.color, color: complementaryTextColor(template.color) }">
-						<div class="flex items-center gap-2">
-							<MdIcon :i="mdiPencil" />
-						</div>
-					</Button>
-				</RouterLink>
 			</div>
 		</div>
 		<div class="text-center p-4">
