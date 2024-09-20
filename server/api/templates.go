@@ -10,11 +10,12 @@ import (
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type TemplateSanitized struct {
-	ID          int64            `json:"id"`
+	ID          uuid.UUID        `json:"id"`
 	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"-"`
 	Name        string           `json:"name"`
@@ -26,7 +27,7 @@ type TemplateSanitized struct {
 	Username    string           `json:"-"`
 	Password    string           `json:"-"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
-	CreatedBy   int64            `json:"created_by"`
+	CreatedBy   uuid.UUID        `json:"created_by"`
 }
 
 func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
@@ -47,9 +48,9 @@ func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
 		return
 	}
 
@@ -64,9 +65,9 @@ func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
 		return
 	}
 
@@ -82,9 +83,9 @@ func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 
 func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	// Parse template id
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
 		return
 	}
 
@@ -121,7 +122,7 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 
 	// Add deployment to DB
 	deployment, err := api.DB.CreateDeployment(r.Context(), db.CreateDeploymentParams{
-		UserID:     1,
+		UserID:     uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa"), // TODO
 		TemplateID: template.ID,
 		Vmid:       int32(newVmid),
 		// TaskID:     string(task.UPID),
@@ -181,9 +182,9 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 
 func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	// Parse template id
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be an integer")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
 		return
 	}
 

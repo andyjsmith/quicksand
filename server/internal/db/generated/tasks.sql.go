@@ -7,6 +7,8 @@ package db
 
 import (
 	"context"
+
+	"github.com/google/uuid"
 )
 
 const createTask = `-- name: CreateTask :one
@@ -21,10 +23,10 @@ INSERT INTO "tasks" (
 `
 
 type CreateTaskParams struct {
-	DeploymentID int64    `json:"deployment_id"`
-	Upid         string   `json:"upid"`
-	Vmid         int32    `json:"vmid"`
-	Type         TaskType `json:"type"`
+	DeploymentID uuid.UUID `json:"deployment_id"`
+	Upid         string    `json:"upid"`
+	Vmid         int32     `json:"vmid"`
+	Type         TaskType  `json:"type"`
 }
 
 func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
@@ -51,7 +53,7 @@ DELETE FROM "tasks"
 WHERE id = $1
 `
 
-func (q *Queries) DeleteTask(ctx context.Context, id int64) error {
+func (q *Queries) DeleteTask(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteTask, id)
 	return err
 }
@@ -62,7 +64,7 @@ WHERE id = $1
 LIMIT 1
 `
 
-func (q *Queries) GetTask(ctx context.Context, id int64) (Task, error) {
+func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 	row := q.db.QueryRow(ctx, getTask, id)
 	var i Task
 	err := row.Scan(
@@ -116,8 +118,8 @@ RETURNING id, deployment_id, upid, vmid, type, start_time
 `
 
 type UpdateTaskParams struct {
-	ID   int64  `json:"id"`
-	Upid string `json:"upid"`
+	ID   uuid.UUID `json:"id"`
+	Upid string    `json:"upid"`
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error) {

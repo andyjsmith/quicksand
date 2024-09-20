@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -25,8 +26,8 @@ INSERT INTO "deployments" (
 `
 
 type CreateDeploymentParams struct {
-	UserID     int64            `json:"user_id"`
-	TemplateID int64            `json:"template_id"`
+	UserID     uuid.UUID        `json:"user_id"`
+	TemplateID uuid.UUID        `json:"template_id"`
 	Vmid       int32            `json:"vmid"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
@@ -61,7 +62,7 @@ DELETE FROM deployments
 WHERE id = $1
 `
 
-func (q *Queries) DeleteDeployment(ctx context.Context, id int64) error {
+func (q *Queries) DeleteDeployment(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteDeployment, id)
 	return err
 }
@@ -73,8 +74,8 @@ AND user_id = $2
 `
 
 type DeleteUserDeploymentParams struct {
-	ID     int64 `json:"id"`
-	UserID int64 `json:"user_id"`
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
 }
 
 func (q *Queries) DeleteUserDeployment(ctx context.Context, arg DeleteUserDeploymentParams) error {
@@ -88,7 +89,7 @@ WHERE id = $1
 LIMIT 1
 `
 
-func (q *Queries) GetDeployment(ctx context.Context, id int64) (Deployment, error) {
+func (q *Queries) GetDeployment(ctx context.Context, id uuid.UUID) (Deployment, error) {
 	row := q.db.QueryRow(ctx, getDeployment, id)
 	var i Deployment
 	err := row.Scan(
@@ -112,8 +113,8 @@ LIMIT 1
 `
 
 type GetUserDeploymentParams struct {
-	ID     int64 `json:"id"`
-	UserID int64 `json:"user_id"`
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
 }
 
 func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentParams) (Deployment, error) {
@@ -174,9 +175,9 @@ WHERE d.user_id = $1
 `
 
 type ListUserDeploymentsRow struct {
-	ID            int64            `json:"id"`
-	UserID        int64            `json:"user_id"`
-	TemplateID    int64            `json:"template_id"`
+	ID            uuid.UUID        `json:"id"`
+	UserID        uuid.UUID        `json:"user_id"`
+	TemplateID    uuid.UUID        `json:"template_id"`
 	Vmid          int32            `json:"vmid"`
 	Successful    bool             `json:"successful"`
 	Completed     bool             `json:"completed"`
@@ -187,7 +188,7 @@ type ListUserDeploymentsRow struct {
 	TemplateColor pgtype.Text      `json:"template_color"`
 }
 
-func (q *Queries) ListUserDeployments(ctx context.Context, userID int64) ([]ListUserDeploymentsRow, error) {
+func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]ListUserDeploymentsRow, error) {
 	rows, err := q.db.Query(ctx, listUserDeployments, userID)
 	if err != nil {
 		return nil, err
@@ -230,7 +231,7 @@ RETURNING id, user_id, template_id, vmid, successful, completed, status, created
 `
 
 type UpdateDeploymentParams struct {
-	ID         int64            `json:"id"`
+	ID         uuid.UUID        `json:"id"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
 	Status     DeploymentStatus `json:"status"`

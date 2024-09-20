@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -36,7 +37,7 @@ type CreateTemplateParams struct {
 	Color       string           `json:"color"`
 	Iface       string           `json:"iface"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
-	CreatedBy   int64            `json:"created_by"`
+	CreatedBy   uuid.UUID        `json:"created_by"`
 }
 
 func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) (Template, error) {
@@ -75,7 +76,7 @@ DELETE FROM templates
 WHERE id = $1
 `
 
-func (q *Queries) DeleteTemplate(ctx context.Context, id int64) error {
+func (q *Queries) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteTemplate, id)
 	return err
 }
@@ -86,7 +87,7 @@ WHERE id = $1
 LIMIT 1
 `
 
-func (q *Queries) GetTemplate(ctx context.Context, id int64) (Template, error) {
+func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (Template, error) {
 	row := q.db.QueryRow(ctx, getTemplate, id)
 	var i Template
 	err := row.Scan(
@@ -163,17 +164,17 @@ RETURNING id, enabled, vmid, name, description, software, icon, color, iface, us
 `
 
 type UpdateTemplateParams struct {
-	ID          int64    `json:"id"`
-	Vmid        int32    `json:"vmid"`
-	Name        string   `json:"name"`
-	Description string   `json:"description"`
-	Software    []string `json:"software"`
-	Icon        string   `json:"icon"`
-	Color       string   `json:"color"`
-	Iface       string   `json:"iface"`
-	Username    string   `json:"username"`
-	Password    string   `json:"password"`
-	Enabled     bool     `json:"enabled"`
+	ID          uuid.UUID `json:"id"`
+	Vmid        int32     `json:"vmid"`
+	Name        string    `json:"name"`
+	Description string    `json:"description"`
+	Software    []string  `json:"software"`
+	Icon        string    `json:"icon"`
+	Color       string    `json:"color"`
+	Iface       string    `json:"iface"`
+	Username    string    `json:"username"`
+	Password    string    `json:"password"`
+	Enabled     bool      `json:"enabled"`
 }
 
 func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) (Template, error) {

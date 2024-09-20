@@ -8,6 +8,7 @@ import (
 	"database/sql/driver"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
@@ -152,9 +153,9 @@ type Config struct {
 }
 
 type Deployment struct {
-	ID         int64            `json:"id"`
-	UserID     int64            `json:"user_id"`
-	TemplateID int64            `json:"template_id"`
+	ID         uuid.UUID        `json:"id"`
+	UserID     uuid.UUID        `json:"user_id"`
+	TemplateID uuid.UUID        `json:"template_id"`
 	Vmid       int32            `json:"vmid"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
@@ -163,8 +164,8 @@ type Deployment struct {
 }
 
 type Task struct {
-	ID           int64            `json:"id"`
-	DeploymentID int64            `json:"deployment_id"`
+	ID           uuid.UUID        `json:"id"`
+	DeploymentID uuid.UUID        `json:"deployment_id"`
 	Upid         string           `json:"upid"`
 	Vmid         int32            `json:"vmid"`
 	Type         TaskType         `json:"type"`
@@ -172,7 +173,7 @@ type Task struct {
 }
 
 type Template struct {
-	ID          int64            `json:"id"`
+	ID          uuid.UUID        `json:"id"`
 	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"vmid"`
 	Name        string           `json:"name"`
@@ -184,11 +185,11 @@ type Template struct {
 	Username    string           `json:"username"`
 	Password    string           `json:"password"`
 	CreatedAt   pgtype.Timestamp `json:"created_at"`
-	CreatedBy   int64            `json:"created_by"`
+	CreatedBy   uuid.UUID        `json:"created_by"`
 }
 
 type User struct {
-	ID        int64            `json:"id"`
+	ID        uuid.UUID        `json:"id"`
 	Username  string           `json:"username"`
 	Password  string           `json:"password"`
 	Email     string           `json:"email"`

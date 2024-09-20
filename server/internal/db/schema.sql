@@ -22,7 +22,7 @@ CREATE TYPE "config_type" AS ENUM (
 );
 
 CREATE TABLE "templates" (
-	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"enabled" boolean NOT NULL,
 	"vmid" integer NOT NULL,
 	"name" text NOT NULL,
@@ -34,12 +34,12 @@ CREATE TABLE "templates" (
 	"username" text NOT NULL,
 	"password" text NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
-	"created_by" int8 NOT NULL,
+	"created_by" uuid NOT NULL,
 	CONSTRAINT "templates_pk" PRIMARY KEY ("id")
 );
 
 CREATE TABLE "users" (
-	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"username" text NOT NULL,
 	"password" text NOT NULL,
 	"email" text NOT NULL,
@@ -51,9 +51,9 @@ CREATE TABLE "users" (
 );
 
 CREATE TABLE "deployments" (
-	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
-	"user_id" int8 NOT NULL,
-	"template_id" int8 NOT NULL,
+	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"template_id" uuid NOT NULL,
 	"vmid" integer NOT NULL,
 	"successful" bool NOT NULL,
 	"completed" bool NOT NULL,
@@ -64,8 +64,8 @@ CREATE TABLE "deployments" (
 );
 
 CREATE TABLE "tasks" (
-	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
-	"deployment_id" int8 NOT NULL,
+	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
+	"deployment_id" uuid NOT NULL,
 	"upid" text NOT NULL,
 	"vmid" integer NOT NULL,
 	"type" task_type NOT NULL,

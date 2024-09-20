@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/wwt/guac"
 )
 
@@ -50,7 +51,7 @@ func (gs *GuacServer) guacConnect(request *http.Request) (guac.Tunnel, error) {
 	}
 
 	// Convert deployment ID to int
-	deploymentIdNum, err := strconv.ParseInt(deploymentId, 10, 64)
+	deploymentIdNum, err := uuid.Parse(deploymentId)
 	if err != nil {
 		slog.Error("Failed to parse deployment ID, " + err.Error())
 		return nil, errors.New("failed to parse deployment ID")

@@ -2,18 +2,18 @@ package api
 
 import (
 	"net/http"
-	"strconv"
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type DeploymentResponse struct {
-	ID         int64               `json:"id"`
-	UserID     int64               `json:"user_id"`
-	TemplateID int64               `json:"template_id"`
+	ID         uuid.UUID           `json:"id"`
+	UserID     uuid.UUID           `json:"user_id"`
+	TemplateID uuid.UUID           `json:"template_id"`
 	Vmid       int32               `json:"-"`
 	Successful bool                `json:"successful"`
 	Completed  bool                `json:"completed"`
@@ -22,9 +22,9 @@ type DeploymentResponse struct {
 }
 
 type UserDeploymentResponse struct {
-	ID            int64               `json:"id"`
-	UserID        int64               `json:"user_id"`
-	TemplateID    int64               `json:"template_id"`
+	ID            uuid.UUID           `json:"id"`
+	UserID        uuid.UUID           `json:"user_id"`
+	TemplateID    uuid.UUID           `json:"template_id"`
 	Vmid          int32               `json:"-"`
 	Successful    bool                `json:"successful"`
 	Completed     bool                `json:"completed"`
@@ -36,13 +36,13 @@ type UserDeploymentResponse struct {
 }
 
 func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse deployment id")
 		return
 	}
 
-	deployment, err := api.DB.GetUserDeployment(r.Context(), db.GetUserDeploymentParams{ID: id, UserID: 1}) // TODO: get user id from auth
+	deployment, err := api.DB.GetUserDeployment(r.Context(), db.GetUserDeploymentParams{ID: id, UserID: uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa")}) // TODO: get user id from auth
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusNotFound, "Failed to get deployment")
 		return
@@ -52,7 +52,7 @@ func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
 }
 
 func (api *API) ListDeployments(w http.ResponseWriter, r *http.Request) {
-	deployments, err := api.DB.ListUserDeployments(r.Context(), 1)
+	deployments, err := api.DB.ListUserDeployments(r.Context(), uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa")) // TODO
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get deployments")
 		return
@@ -69,7 +69,7 @@ func (api *API) ListDeployments(w http.ResponseWriter, r *http.Request) {
 
 func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 	// Get ID
-	id, err := strconv.ParseInt(chi.URLParam(r, "id"), 10, 64)
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse deployment id")
 		return
