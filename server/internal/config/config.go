@@ -2,19 +2,21 @@ package config
 
 import (
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
+	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type AppConfig struct {
-	ListenAddr  string
-	ProxmoxAPI  string
-	ProxmoxNode string
-	TokenID     string
-	Secret      string
-	GuacdAddr   string
-	PostgresUri string
-	DBPool      *pgxpool.Pool
-	DB          *db.Queries
-	ProxClient  *proxmox.Client
+	ListenAddr   string
+	ProxmoxAPI   string
+	ProxmoxNode  string
+	TokenID      string
+	Secret       string
+	GuacdAddr    string
+	PostgresUri  string
+	DBPool       *pgxpool.Pool
+	DB           *db.Queries
+	ProxClient   *proxmox.Client
+	EventManager *events.EventManager
 }

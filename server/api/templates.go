@@ -2,12 +2,14 @@ package api
 
 import (
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
+	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
@@ -135,6 +137,12 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	api.EventManager.Create(
+		events.EventTypeDeploymentCreated,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO created deployment %s (VMID %d)", deployment.ID, newVmid),
+	)
+
 	// If deploy has finished, start the VM
 	if deployment.Successful && deployment.Completed {
 		// Get the new VM from Proxmox
@@ -221,6 +229,12 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to update template in database")
 		return
 	}
+
+	api.EventManager.Create(
+		events.EventTypeTemplateModified,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO updated template %s (VMID %d)", template.ID, template.Vmid),
+	)
 
 	render.JSON(w, r, TemplateSanitized(template))
 }

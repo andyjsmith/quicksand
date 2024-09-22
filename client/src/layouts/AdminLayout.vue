@@ -71,8 +71,8 @@ const items = ref<MenuItem[]>([
 		label: "Monitoring",
 		items: [
 			{
-				label: 'Activity',
-				route: "/admin/activity",
+				label: 'Events',
+				route: "/admin/events",
 				icon: mdiBellAlert
 			},
 			{

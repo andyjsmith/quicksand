@@ -10,6 +10,7 @@ import (
 	"github.com/andyjsmith/quicksand/api/router"
 	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
+	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
 	"github.com/andyjsmith/quicksand/internal/scheduler"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -80,6 +81,9 @@ func main() {
 
 	appConf.DBPool = pool
 	appConf.DB = db.New(appConf.DBPool)
+
+	// Start event manager
+	appConf.EventManager = events.NewManager(appConf.DB)
 
 	// Test DB connection
 	err = pool.Ping(context.Background())

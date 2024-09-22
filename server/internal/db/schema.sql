@@ -80,3 +80,12 @@ CREATE TABLE "config" (
 	"value" text NULL,
 	CONSTRAINT "config_pk" PRIMARY KEY ("key")
 );
+
+CREATE TABLE "events" (
+	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
+	"timestamp" timestamp DEFAULT now() NOT NULL,
+	"type" int2 NOT NULL,
+	"user_id" uuid NOT NULL,
+	"message" text NOT NULL,
+	CONSTRAINT "events_pk" PRIMARY KEY ("id")
+);

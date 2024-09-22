@@ -1,9 +1,11 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
+	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
@@ -107,6 +109,12 @@ func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to delete deployment")
 		return
 	}
+
+	api.EventManager.Create(
+		events.EventTypeDeploymentDeleted,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO deleted deployment %s (VMID %d)", deployment.ID, deployment.Vmid),
+	)
 
 	w.WriteHeader(http.StatusNoContent)
 }

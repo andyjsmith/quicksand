@@ -163,6 +163,14 @@ type Deployment struct {
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
 }
 
+type Event struct {
+	ID        int64            `json:"id"`
+	Timestamp pgtype.Timestamp `json:"timestamp"`
+	Type      int16            `json:"type"`
+	UserID    uuid.UUID        `json:"user_id"`
+	Message   string           `json:"message"`
+}
+
 type Task struct {
 	ID           uuid.UUID        `json:"id"`
 	DeploymentID uuid.UUID        `json:"deployment_id"`
