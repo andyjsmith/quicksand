@@ -23,7 +23,7 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 			<RouterLink v-if="props.backLink" :to="props.backLink">
 				<Button severity="secondary" rounded aria-label="Back">
 					<div class="flex items-center gap-2">
-						<MdIcon :i="mdiArrowLeft" />
+						<MdIcon :i="mdiArrowLeft" size="0.9lh" />
 					</div>
 				</Button>
 			</RouterLink>

@@ -52,7 +52,7 @@ const router = createRouter({
 			meta: { layout: AdminLayout },
 			children: [
 				{
-					path: "dashboard",
+					path: "",
 					name: "admin",
 					component: () => import("@/views/admin/AdminDashboardView.vue"),
 				},
@@ -62,7 +62,7 @@ const router = createRouter({
 					component: () => import("@/views/admin/AdminNetworksView.vue"),
 					meta: {
 						title: "Networks",
-						backLink: "/admin/dashboard"
+						backLink: "/admin"
 					}
 				},
 				{
@@ -74,7 +74,7 @@ const router = createRouter({
 							component: () => import("@/views/admin/AdminTemplatesView.vue"),
 							meta: {
 								title: "Templates",
-								backLink: "/admin/dashboard"
+								backLink: "/admin"
 							}
 						},
 						{
@@ -87,6 +87,15 @@ const router = createRouter({
 							}
 						},
 					]
+				},
+				{
+					path: "events",
+					name: "admin-events",
+					component: () => import("@/views/admin/AdminEventsView.vue"),
+					meta: {
+						title: "Events",
+						backLink: "/admin"
+					}
 				}
 			]
 		}

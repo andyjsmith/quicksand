@@ -29,7 +29,7 @@ const items = ref<MenuItem[]>([
 	{
 		label: 'Administration',
 		icon: mdiShield,
-		route: "/admin/dashboard"
+		route: "/admin"
 	},
 	{
 		separator: true,
