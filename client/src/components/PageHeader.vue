@@ -32,7 +32,7 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 		</div>
 	</div>
 
-	<Message closable="true" :severity="globalMessage.severity" class="mb-4" v-if="globalMessage" @close="globalMessage = null">{{ globalMessage.message }}</Message>
+	<Message :closable="true" :severity="globalMessage.severity" class="mb-4" v-if="globalMessage" @close="globalMessage = null">{{ globalMessage.message }}</Message>
 </template>
 
 <style scoped>
