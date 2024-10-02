@@ -1,10 +1,21 @@
 <script setup lang="ts">
+import InterfaceSelector from '@/components/InterfaceSelector.vue';
+import MdIcon from '@/components/MdIcon.vue';
+import type { ProxmoxInterface } from '@/models';
+import { mdiClose } from '@mdi/js';
+import Button from 'primevue/button';
+import Card from 'primevue/card';
+import Column from 'primevue/column';
+import DataTable from 'primevue/datatable';
 import InputText from 'primevue/inputtext';
-import Select from 'primevue/select';
 import ToggleSwitch from 'primevue/toggleswitch';
+import { useToast } from 'primevue/usetoast';
 import { ref } from 'vue';
 
 type NetworkConfig = {
+	management: {
+		bridge: string;
+	}
 	isolated: {
 		enabled: boolean;
 	},
@@ -25,6 +36,9 @@ type NetworkConfig = {
 }
 
 const networkConfig = ref<NetworkConfig>({
+	management: {
+		bridge: "vmbr0",
+	},
 	isolated: {
 		enabled: true,
 	},
@@ -38,18 +52,11 @@ const networkConfig = ref<NetworkConfig>({
 	custom: [
 		{
 			name: "custom",
-			enabled: false,
-			bridge: "vmbr0"
+			bridge: "vmbr0",
+			enabled: false
 		}
 	]
 });
-
-type ProxmoxInterface = {
-	iface: string
-	type: string
-	active: boolean
-	comments: string
-}
 
 const availableInterfaces = ref<ProxmoxInterface[] | null>(null);
 
@@ -59,46 +66,117 @@ async function getBridgeInterfaces() {
 	availableInterfaces.value = await response.json();
 }
 
+function addNetwork() {
+	networkConfig.value.custom.push({
+		name: "",
+		bridge: "",
+		enabled: true
+	})
+}
+
 getBridgeInterfaces();
+
+const toast = useToast();
+toast.add({
+	severity: "success",
+	summary: "Saved",
+	detail: "Network configuration saved",
+	life: 3000,
+	closable: false
+})
 
 </script>
 
 <template>
-	<p>Manage network settings and which network options are available for VMs to use.</p>
-	<p>Disabling a network will not remove it from any existing deployments.</p>
+	<Card>
+		<template #title>Management Network</template>
+		<template #content>
+			<p>The network that VMs will use to communicate with the controller. This includes remote desktop traffic (i.e. RDP) and Quicksand agent communications.</p>
+			<div class="input-group">
+				<label for="management-interface">Interface</label>
+				<InterfaceSelector v-model="networkConfig.management.bridge" :options="availableInterfaces" id="management-interface" />
+			</div>
+		</template>
+		<template #footer>
+			<Button label="Save"></Button>
+		</template>
+	</Card>
 
-	<h2>Isolated</h2>
-	<p>This network only allows the VM to communicate with the controller. In most cases, there should be no need to disable this option.</p>
-	<div class="input-inline">
-		<ToggleSwitch v-model="networkConfig.isolated.enabled" aria-labelledby="isolated-switch" />
-		<span id="isolated-switch">{{ networkConfig.isolated.enabled ? "Enabled" : "Disabled" }}</span>
-	</div>
+	<Card>
+		<template #title>Egress Networks</template>
+		<template #content>
+			<p>These networks are where regular (non-management) traffic will egress from deployed VMs.</p>
+			<p>Each enabled network will be available as an option when deploying a template. Disabling a network will not remove it from any existing deployments.</p>
 
-	<h2>Internet</h2>
-	<p>This network allows the VM to access the internet directly.</p>
-	<div class="input-inline">
-		<ToggleSwitch v-model="networkConfig.internet.enabled" aria-labelledby="internet-switch" />
-		<span id="internet-switch">{{ networkConfig.internet.enabled ? "Enabled" : "Disabled" }}</span>
-	</div>
-	<div class="input-group">
-		<label for="internet-interface">Interface</label>
-		<Select id="internet-interface" v-model="networkConfig.internet.bridge" :options="availableInterfaces" option-label="iface" option-value="iface" placeholder="Select an interface" editable :loading="availableInterfaces === null" empty-message="No interfaces found" />
-	</div>
+			<h3>Isolated</h3>
+			<p>This network only allows the VM to communicate with the controller. In most cases, there should be no need to disable this option.</p>
+			<div class="input-inline">
+				<ToggleSwitch v-model="networkConfig.isolated.enabled" aria-labelledby="isolated-switch" />
+				<span id="isolated-switch">{{ networkConfig.isolated.enabled ? "Enabled" : "Disabled" }}</span>
+			</div>
 
+			<h3>Internet</h3>
+			<p>This network allows the VM to access the internet directly.</p>
+			<div class="input-inline">
+				<ToggleSwitch v-model="networkConfig.internet.enabled" aria-labelledby="internet-switch" />
+				<span id="internet-switch">{{ networkConfig.internet.enabled ? "Enabled" : "Disabled" }}</span>
+			</div>
+			<div class="input-group">
+				<label for="internet-interface">Interface</label>
+				<InterfaceSelector v-model="networkConfig.internet.bridge" :options="availableInterfaces" id="internet-interface" />
+			</div>
 
-	<h2>Cloudflare WARP</h2>
-	<p>This network redirects all traffic through Cloudflare WARP. An account is required.</p>
-	<div class="input-inline">
-		<ToggleSwitch v-model="networkConfig.cloudflare.enabled" aria-labelledby="cloudflare-switch" />
-		<span id="cloudflare-switch">{{ networkConfig.cloudflare.enabled ? "Enabled" : "Disabled" }}</span>
-	</div>
-	<div class="input-group">
-		<label for="cloudflare-token">Token</label>
-		<InputText type="password" id="cloudflare-token" />
-	</div>
+			<h3>Cloudflare WARP</h3>
+			<p>This network redirects all traffic through Cloudflare WARP. An account is required.</p>
+			<div class="input-inline">
+				<ToggleSwitch v-model="networkConfig.cloudflare.enabled" aria-labelledby="cloudflare-switch" />
+				<span id="cloudflare-switch">{{ networkConfig.cloudflare.enabled ? "Enabled" : "Disabled" }}</span>
+			</div>
+			<div class="input-group">
+				<label for="cloudflare-token">Token</label>
+				<InputText type="password" id="cloudflare-token" />
+			</div>
+		</template>
+		<template #footer>
+			<Button label="Save"></Button>
+		</template>
+	</Card>
 
-	<h2>Custom Networks</h2>
-	<p>You can specify additional custom networks here. Each network should be available as a bridge in Proxmox. See the <a>documentation</a> for more information.</p>
+	<Card>
+		<template #title>Custom Networks</template>
+		<template #content>
+			<p>You can specify additional custom egress networks here. Each network should be available as a bridge in Proxmox. See the <a>documentation</a> for more information.</p>
+			<DataTable :value="networkConfig.custom" v-if="networkConfig.custom.length > 0">
+				<Column field="name" header="Name">
+					<template #body="{ data }">
+						<InputText v-model="data.name" class="w-full" placeholder="Name" />
+					</template>
+				</Column>
+				<Column field="bridge" header="Bridge">
+					<template #body="{ data }">
+						<InterfaceSelector v-model="data.bridge" :options="availableInterfaces" class="w-full" />
+					</template>
+				</Column>
+				<Column field="enabled" header="Enabled">
+					<template #body="{ data }">
+						<ToggleSwitch v-model="data.enabled" aria-labelledby="custom-switch" />
+					</template>
+				</Column>
+				<Column header="Delete">
+					<template #body="{ index }">
+						<Button aria-label="Delete" severity="secondary" size="small" @click="networkConfig.custom.splice(index, 1)">
+							<MdIcon :i="mdiClose" size="16" />
+						</Button>
+					</template>
+				</Column>
+			</DataTable>
+
+			<Button label="Add" @click="addNetwork"></Button>
+		</template>
+		<template #footer>
+			<Button label="Save"></Button>
+		</template>
+	</Card>
 </template>
 
 <style>
@@ -115,5 +193,19 @@ getBridgeInterfaces();
 	align-items: center;
 	gap: 0.75rem;
 	margin-top: 1rem;
+}
+</style>
+
+<style scoped>
+.network-table {
+	width: 100%;
+	border: 1px solid var(--p-menu-border-color);
+	border-collapse: collapse;
+
+	& td,
+	th {
+		border: 1px solid var(--p-menu-border-color);
+		padding: 0.5rem;
+	}
 }
 </style>

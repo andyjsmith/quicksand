@@ -1,42 +1,42 @@
 @layer tailwind-base, primeui, primevue, tailwind-utilities;
 
 @layer tailwind-base {
-	@tailwind base;
+  @tailwind base;
 }
 
 @layer tailwind-utilities {
-	@tailwind components;
-	@tailwind utilities;
+  @tailwind components;
+  @tailwind utilities;
 }
 
 /* Add default styles to elements after being reset by Tailwind */
 @layer tailwind-base {
-	h1 {
-		@apply text-3xl;
-	}
-	h2 {
-		@apply text-2xl;
-	}
-	h3 {
-		@apply text-xl;
-	}
+  h1 {
+    @apply text-3xl;
+  }
+  h2 {
+    @apply text-2xl;
+  }
+  h3 {
+    @apply text-xl;
+  }
 
-	h1,
-	h2,
-	h3 {
-		@apply font-bold;
-	}
+  h1,
+  h2,
+  h3 {
+    @apply font-bold;
+  }
 
-	h1:not(:first-child),
-	h2:not(:first-child),
-	h3:not(:first-child) {
-		@apply mt-12;
-		@apply mb-2;
-	}
+  h1:not(:first-child),
+  h2:not(:first-child),
+  h3:not(:first-child) {
+    @apply mt-12;
+    @apply mb-2;
+  }
 
-	p {
-		@apply mb-2;
-	}
+  p {
+    @apply mb-2;
+  }
 }
 
 /*
@@ -44,55 +44,64 @@
  * This is for overriding default browser styles without overriding Tailwind
  */
 @layer base {
-	/* Theme links to use primary color */
-	.content a {
-		color: var(--p-primary-color);
-	}
+  /* Theme links to use primary color */
+  .content a {
+    color: var(--p-primary-color);
+  }
 
-	.content a:hover {
-		text-decoration: underline;
-	}
+  .content a:hover {
+    text-decoration: underline;
+  }
 }
 
 :root {
-	font-family: "InterVariable", sans-serif;
-	font-size: 0.85rem;
-	background-color: var(--p-content-background);
-	--p-card-border-radius: 0.5rem;
-	--p-card-title-font-size: 1.5rem;
-	--p-card-title-font-weight: 600;
+  font-family: "InterVariable", sans-serif;
+  font-size: 0.85rem;
+  background-color: var(--p-content-background);
+  --p-card-border-radius: 0.5rem;
+  --p-card-title-font-size: 1.5rem;
+  --p-card-title-font-weight: 600;
+  --p-card-body-gap: 0.7rem;
 }
 
 .content {
-	width: 100%;
+  width: 100%;
 }
 
 /* PrimeVue */
 .p-button,
 .p-inputtext {
-	padding: 0.3em 0.7em;
+  padding: 0.3em 0.7em;
 }
 
 /* Remove margin from confirm popup when no icon is present */
 .p-confirm-popup-content > .p-confirm-popup-message:first-child {
-	margin-left: 0;
+  margin-left: 0;
 }
 
 .p-card {
-	border: 1px solid var(--p-menu-border-color);
-	box-shadow: none;
+  border: 1px solid var(--p-menu-border-color);
+  box-shadow: none;
+  margin-bottom: 2rem;
+}
+
+.p-card-footer {
+  margin-top: 1rem;
 }
 
 @media (prefers-color-scheme: dark) {
-	:root {
-		--p-form-field-border-color: var(--p-surface-800);
-		--p-content-background: var(--p-surface-925);
-	}
+  :root {
+    --p-form-field-border-color: var(--p-surface-800);
+    --p-content-background: #040404;
+    --p-text-color: rgb(240, 245, 250);
+
+    color: var(--p-text-color);
+  }
 }
 
 /* Specific styles if app is installed as a PWA */
 @media (display-mode: standalone) {
-	:root {
-		user-select: none;
-	}
+  :root {
+    user-select: none;
+  }
 }

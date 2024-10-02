@@ -65,8 +65,4 @@ const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(
 	</Card>
 </template>
 
-<style>
-.p-card {
-	margin-bottom: 2rem;
-}
-</style>
+<style></style>

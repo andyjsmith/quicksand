@@ -41,3 +41,10 @@ export type Deployment = {
 export type Error = {
 	error: string
 }
+
+export type ProxmoxInterface = {
+	iface: string
+	type: string
+	active: boolean
+	comments: string
+}
