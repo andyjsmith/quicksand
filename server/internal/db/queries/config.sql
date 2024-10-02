@@ -30,3 +30,9 @@ LIMIT 1;
 -- name: ListConfig :many
 SELECT * FROM config
 ORDER BY key;
+
+-- name: UpdateConfig :exec
+INSERT INTO config (key, type, value)
+VALUES ($1, $2, $3)
+ON CONFLICT (key) DO UPDATE
+SET type = $2, value = $3;

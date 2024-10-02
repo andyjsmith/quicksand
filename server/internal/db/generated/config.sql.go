@@ -104,3 +104,21 @@ func (q *Queries) ListConfig(ctx context.Context) ([]Config, error) {
 	}
 	return items, nil
 }
+
+const updateConfig = `-- name: UpdateConfig :exec
+INSERT INTO config (key, type, value)
+VALUES ($1, $2, $3)
+ON CONFLICT (key) DO UPDATE
+SET type = $2, value = $3
+`
+
+type UpdateConfigParams struct {
+	Key   string      `json:"key"`
+	Type  ConfigType  `json:"type"`
+	Value pgtype.Text `json:"value"`
+}
+
+func (q *Queries) UpdateConfig(ctx context.Context, arg UpdateConfigParams) error {
+	_, err := q.db.Exec(ctx, updateConfig, arg.Key, arg.Type, arg.Value)
+	return err
+}
