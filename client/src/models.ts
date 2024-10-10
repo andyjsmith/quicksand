@@ -47,4 +47,6 @@ export type ProxmoxInterface = {
 	type: string
 	active: boolean
 	comments: string
+	ipv4: string
+	ipv6: string
 }

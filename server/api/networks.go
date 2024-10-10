@@ -12,6 +12,8 @@ type ProxmoxInterface struct {
 	Type     string `json:"type"`
 	Active   bool   `json:"active"`
 	Comments string `json:"comments"`
+	Ipv4     string `json:"ipv4"`
+	Ipv6     string `json:"ipv6"`
 }
 
 func (api *API) GetAvailableInterfaces(w http.ResponseWriter, r *http.Request) {
@@ -32,6 +34,8 @@ func (api *API) GetAvailableInterfaces(w http.ResponseWriter, r *http.Request) {
 			Type:     network.Type,
 			Active:   network.Active == 1,
 			Comments: network.Comments,
+			Ipv4:     network.CIDR,
+			Ipv6:     network.CIDR6,
 		})
 	}
 

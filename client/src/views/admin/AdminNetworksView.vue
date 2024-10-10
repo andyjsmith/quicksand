@@ -15,6 +15,7 @@ import { ref } from 'vue';
 type NetworkConfig = {
 	management: {
 		bridge: string;
+		ip: string;
 	}
 	isolated: {
 		enabled: boolean;
@@ -37,7 +38,8 @@ type NetworkConfig = {
 
 const networkConfig = ref<NetworkConfig>({
 	management: {
-		bridge: "vmbr0",
+		bridge: "",
+		ip: ""
 	},
 	isolated: {
 		enabled: true,
@@ -95,6 +97,10 @@ toast.add({
 			<div class="input-group">
 				<label for="management-interface">Interface</label>
 				<InterfaceSelector v-model="networkConfig.management.bridge" :options="availableInterfaces" id="management-interface" />
+			</div>
+			<div class="input-group">
+				<label for="management-ip">IP Address</label>
+				<InputText type="text" id="management-ip" v-model="networkConfig.management.ip" />
 			</div>
 		</template>
 		<template #footer>
@@ -179,22 +185,7 @@ toast.add({
 	</Card>
 </template>
 
-<style>
-.input-group {
-	margin-top: 1rem;
-	display: flex;
-	flex-direction: column;
-	gap: 0.5rem;
-	align-items: start;
-}
-
-.input-inline {
-	display: flex;
-	align-items: center;
-	gap: 0.75rem;
-	margin-top: 1rem;
-}
-</style>
+<style></style>
 
 <style scoped>
 .network-table {
