@@ -58,6 +58,10 @@ func New(app *config.AppConfig) *chi.Mux {
 			r.Route("/networks", func(r chi.Router) {
 				r.Get("/interfaces", a.GetAvailableInterfaces)
 			})
+
+			r.Route("/events", func(r chi.Router) {
+				r.Get("/", a.GetEvents)
+			})
 		})
 	})
 
