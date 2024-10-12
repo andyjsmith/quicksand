@@ -3,34 +3,39 @@ package config
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"strconv"
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
+	"github.com/andyjsmith/quicksand/internal/tasks"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type AppConfig struct {
-	ListenAddr   string
-	ProxmoxAPI   string
-	ProxmoxNode  string
-	TokenID      string
-	Secret       string
-	GuacdAddr    string
-	PostgresUri  string
-	DBPool       *pgxpool.Pool
-	DB           *db.Queries
-	ProxClient   *proxmox.Client
-	EventManager *events.EventManager
-	Config       map[string]interface{}
+	ListenAddr     string
+	ProxmoxAPI     string
+	ProxmoxNode    string
+	TokenID        string
+	Secret         string
+	GuacdAddr      string
+	PostgresUri    string
+	DBPool         *pgxpool.Pool
+	DB             *db.Queries
+	ProxClient     *proxmox.Client
+	EventManager   *events.EventManager
+	Config         map[string]interface{}
+	CustomNetworks []db.Network
+	TaskManager    *tasks.Manager
 }
 
 // Load config from database
-func (app *AppConfig) LoadConfig(q *db.Queries) error {
-	config, err := q.ListConfig(context.Background())
+func (app *AppConfig) LoadConfig() error {
+	// Load key-value config
+	config, err := app.DB.ListConfig(context.Background())
 	if err != nil {
 		return err
 	}
@@ -41,14 +46,25 @@ func (app *AppConfig) LoadConfig(q *db.Queries) error {
 	}
 
 	app.Config = configMap
+
+	// Load custom networks
+	networks, err := app.DB.GetNetworks(context.Background())
+	if err != nil {
+		return err
+	}
+
+	app.CustomNetworks = networks
+
 	return nil
 }
 
 // Parse database config into a map of string to {nil, string, int, float, bool}
 func parseConfig(d []db.Config) (map[string]interface{}, error) {
+	slog.Debug("parsing config")
 	config := make(map[string]interface{})
 
 	for _, c := range d {
+		slog.Debug("parsing config key: " + c.Key)
 		if !c.Value.Valid {
 			config[c.Key] = nil
 			continue
@@ -60,19 +76,19 @@ func parseConfig(d []db.Config) (map[string]interface{}, error) {
 		case db.ConfigTypeInteger:
 			i, err := strconv.Atoi(c.Value.String)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("could not parse key '%s' as integer: %v", c.Key, err)
 			}
 			config[c.Key] = i
 		case db.ConfigTypeBoolean:
 			b, err := strconv.ParseBool(c.Value.String)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("could not parse key '%s' as boolean: %v", c.Key, err)
 			}
 			config[c.Key] = b
 		case db.ConfigTypeFloat:
 			f, err := strconv.ParseFloat(c.Value.String, 64)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("could not parse key '%s' as float: %v", c.Key, err)
 			}
 			config[c.Key] = f
 		default:

@@ -103,49 +103,6 @@ func (ns NullDeploymentStatus) Value() (driver.Value, error) {
 	return string(ns.DeploymentStatus), nil
 }
 
-type TaskType string
-
-const (
-	TaskTypeUnknown TaskType = "unknown"
-	TaskTypeDeploy  TaskType = "deploy"
-	TaskTypeDestroy TaskType = "destroy"
-)
-
-func (e *TaskType) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = TaskType(s)
-	case string:
-		*e = TaskType(s)
-	default:
-		return fmt.Errorf("unsupported scan type for TaskType: %T", src)
-	}
-	return nil
-}
-
-type NullTaskType struct {
-	TaskType TaskType `json:"task_type"`
-	Valid    bool     `json:"valid"` // Valid is true if TaskType is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullTaskType) Scan(value interface{}) error {
-	if value == nil {
-		ns.TaskType, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.TaskType.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullTaskType) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.TaskType), nil
-}
-
 type Config struct {
 	Key   string      `json:"key"`
 	Type  ConfigType  `json:"type"`
@@ -160,6 +117,7 @@ type Deployment struct {
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
 	Status     DeploymentStatus `json:"status"`
+	Network    string           `json:"network"`
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
 }
 
@@ -171,12 +129,20 @@ type Event struct {
 	Message   string           `json:"message"`
 }
 
+type Network struct {
+	ID        uuid.UUID        `json:"id"`
+	Name      string           `json:"name"`
+	Bridge    string           `json:"bridge"`
+	CreatedAt pgtype.Timestamp `json:"created_at"`
+}
+
 type Task struct {
 	ID           uuid.UUID        `json:"id"`
 	DeploymentID uuid.UUID        `json:"deployment_id"`
 	Upid         string           `json:"upid"`
 	Vmid         int32            `json:"vmid"`
-	Type         TaskType         `json:"type"`
+	Type         string           `json:"type"`
+	Stage        string           `json:"stage"`
 	StartTime    pgtype.Timestamp `json:"start_time"`
 }
 

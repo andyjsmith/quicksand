@@ -19,10 +19,11 @@ INSERT INTO "deployments" (
 	"vmid",
 	"successful",
 	"completed",
-	"status"
+	"status",
+	"network"
 ) VALUES (
-	$1, $2, $3, $4, $5, $6
-) RETURNING id, user_id, template_id, vmid, successful, completed, status, created_at
+	$1, $2, $3, $4, $5, $6, $7
+) RETURNING id, user_id, template_id, vmid, successful, completed, status, network, created_at
 `
 
 type CreateDeploymentParams struct {
@@ -32,6 +33,7 @@ type CreateDeploymentParams struct {
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
 	Status     DeploymentStatus `json:"status"`
+	Network    string           `json:"network"`
 }
 
 func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentParams) (Deployment, error) {
@@ -42,6 +44,7 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		arg.Successful,
 		arg.Completed,
 		arg.Status,
+		arg.Network,
 	)
 	var i Deployment
 	err := row.Scan(
@@ -52,6 +55,7 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
+		&i.Network,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -84,7 +88,7 @@ func (q *Queries) DeleteUserDeployment(ctx context.Context, arg DeleteUserDeploy
 }
 
 const getDeployment = `-- name: GetDeployment :one
-SELECT id, user_id, template_id, vmid, successful, completed, status, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, successful, completed, status, network, created_at FROM deployments
 WHERE id = $1
 LIMIT 1
 `
@@ -100,13 +104,14 @@ func (q *Queries) GetDeployment(ctx context.Context, id uuid.UUID) (Deployment, 
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
+		&i.Network,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const getUserDeployment = `-- name: GetUserDeployment :one
-SELECT id, user_id, template_id, vmid, successful, completed, status, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, successful, completed, status, network, created_at FROM deployments
 WHERE id = $1
 AND user_id = $2
 LIMIT 1
@@ -128,13 +133,14 @@ func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentPa
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
+		&i.Network,
 		&i.CreatedAt,
 	)
 	return i, err
 }
 
 const listDeployments = `-- name: ListDeployments :many
-SELECT id, user_id, template_id, vmid, successful, completed, status, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, successful, completed, status, network, created_at FROM deployments
 `
 
 func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
@@ -154,6 +160,7 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 			&i.Successful,
 			&i.Completed,
 			&i.Status,
+			&i.Network,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -167,7 +174,7 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 }
 
 const listUserDeployments = `-- name: ListUserDeployments :many
-SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, d.network, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
 FROM deployments d
 LEFT JOIN templates t
 ON d.template_id = t.id
@@ -183,6 +190,7 @@ type ListUserDeploymentsRow struct {
 	Completed     bool             `json:"completed"`
 	CreatedAt     pgtype.Timestamp `json:"created_at"`
 	Status        DeploymentStatus `json:"status"`
+	Network       string           `json:"network"`
 	TemplateName  pgtype.Text      `json:"template_name"`
 	TemplateIcon  pgtype.Text      `json:"template_icon"`
 	TemplateColor pgtype.Text      `json:"template_color"`
@@ -206,6 +214,7 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]
 			&i.Completed,
 			&i.CreatedAt,
 			&i.Status,
+			&i.Network,
 			&i.TemplateName,
 			&i.TemplateIcon,
 			&i.TemplateColor,
@@ -227,7 +236,7 @@ SET
 	"completed" = $3,
 	"status" = $4
 WHERE "id" = $1
-RETURNING id, user_id, template_id, vmid, successful, completed, status, created_at
+RETURNING id, user_id, template_id, vmid, successful, completed, status, network, created_at
 `
 
 type UpdateDeploymentParams struct {
@@ -253,6 +262,7 @@ func (q *Queries) UpdateDeployment(ctx context.Context, arg UpdateDeploymentPara
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
+		&i.Network,
 		&i.CreatedAt,
 	)
 	return i, err

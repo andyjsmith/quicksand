@@ -8,12 +8,6 @@ CREATE TYPE "deployment_status" AS ENUM (
 	'stopping'
 );
 
-CREATE TYPE "task_type" AS ENUM (
-	'unknown',
-	'deploy',
-	'destroy'
-);
-
 CREATE TYPE "config_type" AS ENUM (
 	'integer',
 	'float',
@@ -58,6 +52,7 @@ CREATE TABLE "deployments" (
 	"successful" bool NOT NULL,
 	"completed" bool NOT NULL,
 	"status" deployment_status NOT NULL,
+	"network" text NOT NULL,
 	"created_at" timestamp DEFAULT NOW() NOT NULL,
 	CONSTRAINT "deployments_pk" PRIMARY KEY ("id"),
 	CONSTRAINT "deployments_vmid_unique" UNIQUE ("vmid")
@@ -68,7 +63,8 @@ CREATE TABLE "tasks" (
 	"deployment_id" uuid NOT NULL,
 	"upid" text NOT NULL,
 	"vmid" integer NOT NULL,
-	"type" task_type NOT NULL,
+	"type" text NOT NULL,
+	"stage" text NOT NULL,
 	"start_time" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "tasks_pk" PRIMARY KEY ("id"),
 	CONSTRAINT "tasks_unique_upid" UNIQUE ("upid")
@@ -89,3 +85,11 @@ CREATE TABLE "events" (
 	"message" text NOT NULL,
 	CONSTRAINT "events_pk" PRIMARY KEY ("id")
 );
+
+CREATE TABLE "networks" (
+	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
+	"name" text NOT NULL,
+	"bridge" text NOT NULL,
+	"created_at" timestamp DEFAULT now() NOT NULL,
+	CONSTRAINT "networks_pk" PRIMARY KEY ("id")
+)

@@ -43,3 +43,49 @@ func (api *API) GetAvailableInterfaces(w http.ResponseWriter, r *http.Request) {
 
 	render.JSON(w, r, d)
 }
+
+type CustomNetwork struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+type Networks struct {
+	Internet bool            `json:"internet"`
+	Isolated bool            `json:"isolated"`
+	Warp     bool            `json:"warp"`
+	Custom   []CustomNetwork `json:"custom"`
+}
+
+func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
+	customNetworks := make([]CustomNetwork, len(api.CustomNetworks))
+	for i, v := range api.CustomNetworks {
+		customNetworks[i] = CustomNetwork{
+			ID:   v.ID.String(),
+			Name: v.Name,
+		}
+	}
+
+	networks := Networks{
+		Internet: true,
+		Isolated: true,
+		Warp:     true,
+		Custom:   customNetworks,
+	}
+
+	render.JSON(w, r, networks)
+}
+
+// Possible values for network are "internet", "isolated", "warp", or a UUID corresponding to a custom network
+func (api *API) ValidateNetwork(id string) bool {
+	if (id == "internet") || (id == "isolated") || (id == "warp") {
+		return true
+	}
+
+	for _, v := range api.CustomNetworks {
+		if v.ID.String() == id {
+			return true
+		}
+	}
+
+	return false
+}

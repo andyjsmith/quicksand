@@ -14,9 +14,9 @@ func New(app *config.AppConfig) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Default middleware
+	r.Use(middleware.Logger)
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
-	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -47,6 +47,10 @@ func New(app *config.AppConfig) *chi.Mux {
 			r.Get("/", a.ListDeployments)
 			r.Get("/{id}", a.GetDeployment)
 			r.Delete("/{id}", a.DeleteDeployment)
+		})
+
+		r.Route("/networks", func(r chi.Router) {
+			r.Get("/", a.GetNetworks)
 		})
 
 		r.Route("/admin", func(r chi.Router) {

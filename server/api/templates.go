@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
-	"time"
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/events"
+	"github.com/andyjsmith/quicksand/internal/tasks"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
@@ -52,7 +52,7 @@ func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
 func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
 		return
 	}
 
@@ -69,7 +69,7 @@ func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
 func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
 		return
 	}
 
@@ -87,7 +87,18 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	// Parse template id
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
+		return
+	}
+
+	network := r.FormValue("network")
+	if network == "" {
+		// Internet is the default
+		network = "internet"
+	}
+
+	if !api.ValidateNetwork(network) {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Invalid network")
 		return
 	}
 
@@ -106,17 +117,9 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Clone VM
-	newVmid, task, err := api.ProxClient.Clone(vm)
+	newVmid, proxTask, err := api.ProxClient.Clone(vm)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to clone template VM")
-		return
-	}
-
-	// Wait a second for clone to complete, saves a client request if clone is fast
-	time.Sleep(time.Second)
-	err = task.Ping(r.Context())
-	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get clone task status")
 		return
 	}
 
@@ -128,62 +131,35 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		TemplateID: template.ID,
 		Vmid:       int32(newVmid),
 		// TaskID:     string(task.UPID),
-		Successful: task.IsSuccessful,
-		Completed:  task.IsCompleted,
+		Successful: false,
+		Completed:  false,
 		Status:     db.DeploymentStatusDeploying,
+		Network:    network,
 	})
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to commit deployment to database")
 		return
 	}
 
-	api.EventManager.Create(
-		events.EventTypeDeploymentCreated,
-		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
-		fmt.Sprintf("User TODO created deployment %s (VMID %d)", deployment.ID, newVmid),
-	)
-
-	// If deploy has finished, start the VM
-	if deployment.Successful && deployment.Completed {
-		// Get the new VM from Proxmox
-		newvm, err := api.ProxClient.Node.VirtualMachine(r.Context(), newVmid)
-		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get the cloned VM")
-			return
-		}
-
-		// Start the new VM
-		task, err = newvm.Start(r.Context())
-		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start the cloned VM")
-			return
-		}
-
-		// Update deployment in DB
-		deployment, err = api.DB.UpdateDeployment(r.Context(), db.UpdateDeploymentParams{
-			ID:         deployment.ID,
-			Status:     db.DeploymentStatusStarting,
-			Successful: false,
-			Completed:  false,
-		})
-
-		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to update deployment in database")
-			return
-		}
-	}
-
 	// Add task to DB (task.UPID is deployment task or start task depending on deployment status from above)
 	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
 		DeploymentID: deployment.ID,
-		Upid:         string(task.UPID),
+		Upid:         string(proxTask.UPID),
 		Vmid:         int32(newVmid),
-		Type:         db.TaskTypeDeploy,
+		Type:         string(tasks.TaskTypeDeploy),
+		Stage:        string(tasks.TaskStageClone),
 	})
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to commit task to database")
 		return
 	}
+
+	// TODO
+	api.EventManager.Create(
+		events.EventTypeDeploymentCreated,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO created deployment %s (VMID %d)", deployment.ID, newVmid),
+	)
 
 	render.JSON(w, r, DeploymentResponse(deployment))
 }
@@ -192,7 +168,7 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	// Parse template id
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse template id, it must be a uuid")
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
 		return
 	}
 
@@ -230,6 +206,7 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// TODO
 	api.EventManager.Create(
 		events.EventTypeTemplateModified,
 		uuid.MustParse("00000000-0000-4000-0000-000000000000"),

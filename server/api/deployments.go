@@ -6,6 +6,7 @@ import (
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/events"
+	"github.com/andyjsmith/quicksand/internal/tasks"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
@@ -20,6 +21,7 @@ type DeploymentResponse struct {
 	Successful bool                `json:"successful"`
 	Completed  bool                `json:"completed"`
 	Status     db.DeploymentStatus `json:"status"`
+	Network    string              `json:"network"`
 	CreatedAt  pgtype.Timestamp    `json:"created_at"`
 }
 
@@ -32,6 +34,7 @@ type UserDeploymentResponse struct {
 	Completed     bool                `json:"completed"`
 	CreatedAt     pgtype.Timestamp    `json:"created_at"`
 	Status        db.DeploymentStatus `json:"status"`
+	Network       string              `json:"network"`
 	TemplateName  pgtype.Text         `json:"template_name"`
 	TemplateIcon  pgtype.Text         `json:"template_icon"`
 	TemplateColor pgtype.Text         `json:"template_color"`
@@ -96,7 +99,8 @@ func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 		DeploymentID: id,
 		Upid:         string(stopTask.UPID),
 		Vmid:         int32(deployment.Vmid),
-		Type:         db.TaskTypeDestroy,
+		Type:         string(tasks.TaskTypeDestroy),
+		Stage:        string(tasks.TaskStageStop),
 	})
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create destroy task")

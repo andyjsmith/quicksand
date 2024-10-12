@@ -109,7 +109,7 @@ func New(opts ClientOptions) (*Client, error) {
 		return nil, err
 	}
 
-	slog.Info("Connected to proxmox " + version.Version)
+	slog.Debug("Connected to proxmox " + version.Version)
 
 	cluster, err := proxClient.Cluster(context.Background())
 	if err != nil {
@@ -279,4 +279,21 @@ func (c *Client) GetIPAddress(vmid int, iface string) (string, error) {
 	}
 
 	return "", errors.New("interface not found")
+}
+
+func (c *Client) UpdateVMConfig(vmid int, name string, value interface{}) error {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return err
+	}
+
+	_, err = vm.Config(context.Background(), proxmox.VirtualMachineOption{
+		Name:  name,
+		Value: value,
+	})
+	if err != nil {
+		return err
+	}
+
+	return nil
 }

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -12,20 +11,22 @@ import (
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
-	"github.com/andyjsmith/quicksand/internal/scheduler"
+	"github.com/andyjsmith/quicksand/internal/tasks"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/sirupsen/logrus"
 )
 
+// getEnv gets a requested environment variable or kills the program
 func getEnv(key string) string {
 	if value, ok := os.LookupEnv(key); ok {
 		return value
 	}
-	fmt.Println("Missing environment variable: " + key)
+	slog.Error("Missing environment variable: " + key)
 	os.Exit(1)
 	return ""
 }
 
+// getEnvDefault gets a requested environment variable or uses a fallback if not set
 func getEnvDefault(key string, fallback string) string {
 	if value, ok := os.LookupEnv(key); ok {
 		return value
@@ -34,10 +35,17 @@ func getEnvDefault(key string, fallback string) string {
 }
 
 func main() {
-	slog.SetLogLoggerLevel(slog.LevelDebug)
+	var logLevel slog.Level
+	requestedLogLevel := getEnvDefault("LOG_LEVEL", "INFO")
+	err := logLevel.UnmarshalText([]byte(requestedLogLevel))
+	if err != nil {
+		slog.Error("Failed to parse log level: " + err.Error() + ", using default of INFO")
+		logLevel = slog.LevelInfo
+	}
+	slog.SetLogLoggerLevel(logLevel)
 	logrus.SetLevel(logrus.TraceLevel)
 
-	appConf := &config.AppConfig{
+	app := &config.AppConfig{
 		ListenAddr:  getEnv("LISTEN"),
 		ProxmoxAPI:  getEnv("PROXMOX_API"),
 		ProxmoxNode: getEnv("PROXMOX_NODE"),
@@ -48,11 +56,11 @@ func main() {
 	}
 
 	proxClient, err := proxmox.New(proxmox.ClientOptions{
-		APIAddr:    appConf.ProxmoxAPI,
-		APITokenID: appConf.TokenID,
-		APISecret:  appConf.Secret,
+		APIAddr:    app.ProxmoxAPI,
+		APITokenID: app.TokenID,
+		APISecret:  app.Secret,
 		IgnoreTLS:  true,
-		Node:       appConf.ProxmoxNode,
+		Node:       app.ProxmoxNode,
 	})
 
 	if err != nil {
@@ -60,51 +68,60 @@ func main() {
 		return
 	}
 
-	tasks, err := proxClient.Tasks(1000)
+	proxmoxTasks, err := proxClient.Tasks(1000)
 	if err != nil {
 		slog.Error("Failed to get tasks: " + err.Error())
 		return
 	}
-	slog.Info("TASKS:")
-	for _, task := range tasks {
-		slog.Info("\t", "status", task.Status, "UPID", task.UPID, "Type", slog.StringValue(task.Type))
+	slog.Debug("TASKS:")
+	for _, task := range proxmoxTasks {
+		slog.Debug("\t", "status", task.Status, "UPID", task.UPID, "Type", slog.StringValue(task.Type))
 	}
 
-	appConf.ProxClient = proxClient
+	app.ProxClient = proxClient
 
 	// Connect to DB
-	pool, err := pgxpool.New(context.Background(), appConf.PostgresUri)
+	pool, err := pgxpool.New(context.Background(), app.PostgresUri)
 	if err != nil {
 		panic(err)
 	}
 	defer pool.Close()
 
-	appConf.DBPool = pool
-	appConf.DB = db.New(appConf.DBPool)
-
-	// Start event manager
-	appConf.EventManager = events.NewManager(appConf.DB)
+	app.DBPool = pool
+	app.DB = db.New(app.DBPool)
 
 	// Test DB connection
 	err = pool.Ping(context.Background())
 	if err != nil {
 		panic(err)
 	}
+	slog.Debug("Connected to DB")
 
-	r := router.New(appConf)
+	// Start event manager
+	app.EventManager = events.NewManager(app.DB)
+
+	// Load config
+	err = app.LoadConfig()
+	if err != nil {
+		slog.Error("Failed to load config: " + err.Error())
+		os.Exit(1)
+	}
+	slog.Debug("Loaded config")
+
+	r := router.New(app)
 
 	s := &http.Server{
-		Addr:           appConf.ListenAddr,
+		Addr:           app.ListenAddr,
 		Handler:        r,
 		MaxHeaderBytes: 1 << 20,
 	}
 
 	// Starting scheduler
-	slog.Info("Starting scheduler")
-	sched := scheduler.New(appConf)
-	sched.Start()
+	slog.Debug("Starting scheduler")
+	app.TaskManager = tasks.NewManager(app.DB, app.ProxClient)
+	app.TaskManager.Scheduler.Start()
 
-	slog.Info("Listening on " + appConf.ListenAddr)
+	slog.Info("Listening on " + app.ListenAddr)
 	err = s.ListenAndServe()
 	if err != nil {
 		panic(err)

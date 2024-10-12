@@ -11,9 +11,10 @@ INSERT INTO "tasks" (
 	"deployment_id",
 	"upid",
 	"vmid",
-	"type"
+	"type",
+	"stage"
 ) VALUES (
-	$1, $2, $3, $4
+	$1, $2, $3, $4, $5
 ) RETURNING *;
 
 -- name: DeleteTask :exec
@@ -23,6 +24,7 @@ WHERE id = $1;
 -- name: UpdateTask :one
 UPDATE "tasks"
 SET
-	"upid" = $2
+	"upid" = $2, 
+	"stage" = $3
 WHERE "id" = $1
 RETURNING *;
