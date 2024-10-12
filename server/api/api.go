@@ -1,9 +1,9 @@
 package api
 
 import (
-	"github.com/andyjsmith/quicksand/internal/config"
+	"github.com/andyjsmith/quicksand/internal/app"
 )
 
 type API struct {
-	*config.AppConfig
+	*app.Server
 }

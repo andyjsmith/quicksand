@@ -57,8 +57,8 @@ type Networks struct {
 }
 
 func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
-	customNetworks := make([]CustomNetwork, len(api.CustomNetworks))
-	for i, v := range api.CustomNetworks {
+	customNetworks := make([]CustomNetwork, len(api.ConfigManager.CustomNetworks))
+	for i, v := range api.ConfigManager.CustomNetworks {
 		customNetworks[i] = CustomNetwork{
 			ID:   v.ID.String(),
 			Name: v.Name,
@@ -81,7 +81,7 @@ func (api *API) ValidateNetwork(id string) bool {
 		return true
 	}
 
-	for _, v := range api.CustomNetworks {
+	for _, v := range api.ConfigManager.CustomNetworks {
 		if v.ID.String() == id {
 			return true
 		}

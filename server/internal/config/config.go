@@ -8,34 +8,30 @@ import (
 	"strconv"
 
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
-	"github.com/andyjsmith/quicksand/internal/events"
-	"github.com/andyjsmith/quicksand/internal/proxmox"
-	"github.com/andyjsmith/quicksand/internal/tasks"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type AppConfig struct {
-	ListenAddr     string
-	ProxmoxAPI     string
-	ProxmoxNode    string
-	TokenID        string
-	Secret         string
-	GuacdAddr      string
-	PostgresUri    string
-	DBPool         *pgxpool.Pool
+type Manager struct {
 	DB             *db.Queries
-	ProxClient     *proxmox.Client
-	EventManager   *events.EventManager
+	DBPool         *pgxpool.Pool
 	Config         map[string]interface{}
 	CustomNetworks []db.Network
-	TaskManager    *tasks.Manager
+}
+
+func NewManager(database *db.Queries, pool *pgxpool.Pool) *Manager {
+	return &Manager{
+		DB:             database,
+		DBPool:         pool,
+		Config:         make(map[string]interface{}),
+		CustomNetworks: make([]db.Network, 0),
+	}
 }
 
 // Load config from database
-func (app *AppConfig) LoadConfig() error {
+func (m *Manager) LoadConfig() error {
 	// Load key-value config
-	config, err := app.DB.ListConfig(context.Background())
+	config, err := m.DB.ListConfig(context.Background())
 	if err != nil {
 		return err
 	}
@@ -45,15 +41,15 @@ func (app *AppConfig) LoadConfig() error {
 		return err
 	}
 
-	app.Config = configMap
+	m.Config = configMap
 
 	// Load custom networks
-	networks, err := app.DB.GetNetworks(context.Background())
+	networks, err := m.DB.GetNetworks(context.Background())
 	if err != nil {
 		return err
 	}
 
-	app.CustomNetworks = networks
+	m.CustomNetworks = networks
 
 	return nil
 }
@@ -99,8 +95,8 @@ func parseConfig(d []db.Config) (map[string]interface{}, error) {
 	return config, nil
 }
 
-func getValue[T int | string | bool | float64](app *AppConfig, key string) (T, error) {
-	val, ok := app.Config[key]
+func getValue[T int | string | bool | float64](m *Manager, key string) (T, error) {
+	val, ok := m.Config[key]
 	if !ok {
 		return *new(T), errors.New("key not found: " + key)
 	}
@@ -116,45 +112,45 @@ func getValue[T int | string | bool | float64](app *AppConfig, key string) (T, e
 	return t, nil
 }
 
-func (app *AppConfig) GetInt(key string) (int, error) {
-	return getValue[int](app, key)
+func (m *Manager) GetInt(key string) (int, error) {
+	return getValue[int](m, key)
 }
 
-func (app *AppConfig) GetString(key string) (string, error) {
-	return getValue[string](app, key)
+func (m *Manager) GetString(key string) (string, error) {
+	return getValue[string](m, key)
 }
 
-func (app *AppConfig) GetBool(key string) (bool, error) {
-	return getValue[bool](app, key)
+func (m *Manager) GetBool(key string) (bool, error) {
+	return getValue[bool](m, key)
 }
 
-func (app *AppConfig) GetFloat(key string) (float64, error) {
-	return getValue[float64](app, key)
+func (m *Manager) GetFloat(key string) (float64, error) {
+	return getValue[float64](m, key)
 }
 
-func setValue(app *AppConfig, key string, value interface{}) {
-	app.Config[key] = value
+func setValue(m *Manager, key string, value interface{}) {
+	m.Config[key] = value
 }
 
-func (app *AppConfig) SetInt(key string, value int) {
-	setValue(app, key, value)
+func (m *Manager) SetInt(key string, value int) {
+	setValue(m, key, value)
 }
 
-func (app *AppConfig) SetString(key string, value string) {
-	setValue(app, key, value)
+func (m *Manager) SetString(key string, value string) {
+	setValue(m, key, value)
 }
 
-func (app *AppConfig) SetBool(key string, value bool) {
-	setValue(app, key, value)
+func (m *Manager) SetBool(key string, value bool) {
+	setValue(m, key, value)
 }
 
-func (app *AppConfig) SetFloat(key string, value float64) {
-	setValue(app, key, value)
+func (m *Manager) SetFloat(key string, value float64) {
+	setValue(m, key, value)
 }
 
-func (app *AppConfig) SaveConfig(q *db.Queries) error {
+func (m *Manager) SaveConfig(q *db.Queries) error {
 	// Begin transaction
-	tx, err := app.DBPool.Begin(context.Background())
+	tx, err := m.DBPool.Begin(context.Background())
 	if err != nil {
 		return err
 	}
@@ -163,7 +159,7 @@ func (app *AppConfig) SaveConfig(q *db.Queries) error {
 	qtx := q.WithTx(tx)
 
 	// Parse and save each config option
-	for k, v := range app.Config {
+	for k, v := range m.Config {
 		value := pgtype.Text{String: "", Valid: true}
 		if v == nil {
 			value.Valid = false

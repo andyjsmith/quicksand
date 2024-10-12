@@ -5,12 +5,12 @@ import (
 	"net/http"
 
 	"github.com/andyjsmith/quicksand/api"
-	"github.com/andyjsmith/quicksand/internal/config"
+	"github.com/andyjsmith/quicksand/internal/app"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-func New(app *config.AppConfig) *chi.Mux {
+func New(server *app.Server) *chi.Mux {
 	r := chi.NewRouter()
 
 	// Default middleware
@@ -20,7 +20,7 @@ func New(app *config.AppConfig) *chi.Mux {
 	r.Use(middleware.Recoverer)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		a := api.API{AppConfig: app}
+		a := api.API{Server: server}
 
 		r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 			_, err := w.Write([]byte("ok"))

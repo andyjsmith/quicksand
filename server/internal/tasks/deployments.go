@@ -9,6 +9,8 @@ import (
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 )
 
+const NetworkInterface = "net9"
+
 func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) error {
 	if successful {
 		// If finished, check what stage it just completed (clone, start)
@@ -16,7 +18,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 			// Finished cloning the VM
 
 			// Configure the new VM
-			err := m.ProxClient.UpdateVMConfig(int(task.Vmid), "net9", "e1000,bridge=vmbr1,firewall=1")
+			err := m.ProxClient.UpdateVMConfig(int(task.Vmid), NetworkInterface, "e1000,bridge=vmbr1,firewall=1")
 			if err != nil {
 				return fmt.Errorf("Could not configure the VM: %w", err)
 			}

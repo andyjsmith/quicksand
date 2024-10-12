@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/andyjsmith/quicksand/api/router"
+	"github.com/andyjsmith/quicksand/internal/app"
 	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/events"
@@ -45,7 +46,7 @@ func main() {
 	slog.SetLogLoggerLevel(logLevel)
 	logrus.SetLevel(logrus.TraceLevel)
 
-	app := &config.AppConfig{
+	server := &app.Server{
 		ListenAddr:  getEnv("LISTEN"),
 		ProxmoxAPI:  getEnv("PROXMOX_API"),
 		ProxmoxNode: getEnv("PROXMOX_NODE"),
@@ -56,11 +57,11 @@ func main() {
 	}
 
 	proxClient, err := proxmox.New(proxmox.ClientOptions{
-		APIAddr:    app.ProxmoxAPI,
-		APITokenID: app.TokenID,
-		APISecret:  app.Secret,
+		APIAddr:    server.ProxmoxAPI,
+		APITokenID: server.TokenID,
+		APISecret:  server.Secret,
 		IgnoreTLS:  true,
-		Node:       app.ProxmoxNode,
+		Node:       server.ProxmoxNode,
 	})
 
 	if err != nil {
@@ -78,17 +79,17 @@ func main() {
 		slog.Debug("\t", "status", task.Status, "UPID", task.UPID, "Type", slog.StringValue(task.Type))
 	}
 
-	app.ProxClient = proxClient
+	server.ProxClient = proxClient
 
 	// Connect to DB
-	pool, err := pgxpool.New(context.Background(), app.PostgresUri)
+	pool, err := pgxpool.New(context.Background(), server.PostgresUri)
 	if err != nil {
 		panic(err)
 	}
 	defer pool.Close()
 
-	app.DBPool = pool
-	app.DB = db.New(app.DBPool)
+	server.DBPool = pool
+	server.DB = db.New(server.DBPool)
 
 	// Test DB connection
 	err = pool.Ping(context.Background())
@@ -98,30 +99,31 @@ func main() {
 	slog.Debug("Connected to DB")
 
 	// Start event manager
-	app.EventManager = events.NewManager(app.DB)
+	server.EventManager = events.NewManager(server.DB)
 
 	// Load config
-	err = app.LoadConfig()
+	server.ConfigManager = config.NewManager(server.DB, server.DBPool)
+	err = server.ConfigManager.LoadConfig()
 	if err != nil {
 		slog.Error("Failed to load config: " + err.Error())
 		os.Exit(1)
 	}
 	slog.Debug("Loaded config")
 
-	r := router.New(app)
+	r := router.New(server)
 
 	s := &http.Server{
-		Addr:           app.ListenAddr,
+		Addr:           server.ListenAddr,
 		Handler:        r,
 		MaxHeaderBytes: 1 << 20,
 	}
 
 	// Starting scheduler
 	slog.Debug("Starting scheduler")
-	app.TaskManager = tasks.NewManager(app.DB, app.ProxClient)
-	app.TaskManager.Scheduler.Start()
+	server.TaskManager = tasks.NewManager(server.DB, server.ProxClient)
+	server.TaskManager.Scheduler.Start()
 
-	slog.Info("Listening on " + app.ListenAddr)
+	slog.Info("Listening on " + server.ListenAddr)
 	err = s.ListenAndServe()
 	if err != nil {
 		panic(err)
