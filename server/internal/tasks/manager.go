@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"strconv"
 
+	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
 	"github.com/go-co-op/gocron/v2"
@@ -14,9 +15,10 @@ type Manager struct {
 	ProxClient *proxmox.Client
 	DB         *db.Queries
 	Scheduler  gocron.Scheduler
+	Config     *config.Manager
 }
 
-func NewManager(database *db.Queries, proxClient *proxmox.Client) *Manager {
+func NewManager(database *db.Queries, proxClient *proxmox.Client, configManager *config.Manager) *Manager {
 	scheduler, err := gocron.NewScheduler()
 	if err != nil {
 		panic(err)
@@ -26,6 +28,7 @@ func NewManager(database *db.Queries, proxClient *proxmox.Client) *Manager {
 		ProxClient: proxClient,
 		DB:         database,
 		Scheduler:  scheduler,
+		Config:     configManager,
 	}
 
 	// Run sync job every 5 seconds
@@ -73,6 +76,7 @@ func syncTasks(m *Manager) {
 			err := m.UpdateDeploy(task, TaskStage(task.Stage), taskStatus.IsSuccessful)
 			if err != nil {
 				slog.Error("Failed to update deploy task, " + err.Error())
+				// TODO: need to track number of errors and cancel/delete deployment if it reaches threshold
 				continue
 			}
 

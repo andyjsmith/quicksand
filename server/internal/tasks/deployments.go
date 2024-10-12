@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strconv"
 
+	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 )
 
@@ -17,16 +18,40 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 		if stage == TaskStageClone {
 			// Finished cloning the VM
 
-			// Configure the new VM
-			err := m.ProxClient.UpdateVMConfig(int(task.Vmid), NetworkInterface, "e1000,bridge=vmbr1,firewall=1")
+			// Configure the network
+			deployment, err := m.DB.GetDeployment(context.Background(), task.DeploymentID)
 			if err != nil {
-				return fmt.Errorf("Could not configure the VM: %w", err)
+				return fmt.Errorf("failed to get deployment: %w", err)
+			}
+
+			bridge := ""
+			if deployment.Network == "internet" {
+				bridge, err = m.Config.GetString(config.KeyNetworkInternetBridge)
+				if err != nil {
+					return fmt.Errorf("failed to get config: %w", err)
+				}
+			} else if deployment.Network == "isolated" {
+				// No bridge for isolated
+			} else {
+				network, err := m.Config.GetCustomNetwork(deployment.Network)
+				if err != nil {
+					return fmt.Errorf("failed to get custom network: %w", err)
+				}
+				bridge = network.Bridge
+			}
+
+			// Configure the new VM
+			if bridge != "" {
+				err = m.ProxClient.UpdateVMConfig(int(task.Vmid), NetworkInterface, "e1000,bridge="+bridge+",firewall=1")
+				if err != nil {
+					return fmt.Errorf("could not configure the VM: %w", err)
+				}
 			}
 
 			// Start the start task and update this DB task Upid
 			startTask, err := m.ProxClient.StartVM(int(task.Vmid))
 			if err != nil {
-				return fmt.Errorf("Failed to start VM: %w", err)
+				return fmt.Errorf("failed to start VM: %w", err)
 			}
 
 			// Set new UPID in DB
@@ -37,7 +62,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 			})
 
 			if err != nil {
-				return fmt.Errorf("Failed to update task in DB: %w", err)
+				return fmt.Errorf("failed to update task in DB: %w", err)
 			}
 
 			// Set deployment status
@@ -49,7 +74,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 			})
 
 			if err != nil {
-				return fmt.Errorf("Failed to update deployment in DB: %w", err)
+				return fmt.Errorf("failed to update deployment in DB: %w", err)
 			}
 		} else if stage == TaskStageStart {
 			// Finished starting the VM
@@ -57,7 +82,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 			// Start is successful, delete task from DB and update deployment status
 			err := m.DB.DeleteTask(context.Background(), task.ID)
 			if err != nil {
-				return fmt.Errorf("Failed to delete task from DB: %w", err)
+				return fmt.Errorf("failed to delete task from DB: %w", err)
 			}
 
 			// Set deployment status
@@ -69,7 +94,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 			})
 
 			if err != nil {
-				return fmt.Errorf("Failed to update deployment in DB: %w", err)
+				return fmt.Errorf("failed to update deployment in DB: %w", err)
 			}
 		}
 	} else {
@@ -79,7 +104,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 		// Delete task from DB
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {
-			return fmt.Errorf("Failed to delete task from DB: %w", err)
+			return fmt.Errorf("failed to delete task from DB: %w", err)
 		}
 		// Set deployment status to failure
 		_, err = m.DB.UpdateDeployment(context.Background(), db.UpdateDeploymentParams{
@@ -90,7 +115,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 		})
 
 		if err != nil {
-			return fmt.Errorf("Failed to update deployment in DB: %w", err)
+			return fmt.Errorf("failed to update deployment in DB: %w", err)
 		}
 	}
 
@@ -104,7 +129,7 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 			// Start new delete task
 			deleteTask, err := m.ProxClient.DeleteVM(int(task.Vmid))
 			if err != nil {
-				return fmt.Errorf("Failed to delete VM: %w", err)
+				return fmt.Errorf("failed to delete VM: %w", err)
 			}
 
 			// Set new UPID in DB
@@ -115,7 +140,7 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 			})
 
 			if err != nil {
-				return fmt.Errorf("Failed to update task in DB: %w", err)
+				return fmt.Errorf("failed to update task in DB: %w", err)
 			}
 
 		} else if stage == TaskStageDestroy {
@@ -123,7 +148,7 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 			// Delete task from DB
 			err := m.DB.DeleteTask(context.Background(), task.ID)
 			if err != nil {
-				return fmt.Errorf("Failed to delete task from DB: %w", err)
+				return fmt.Errorf("failed to delete task from DB: %w", err)
 			}
 		}
 	} else {
@@ -133,7 +158,7 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {
-			return fmt.Errorf("Failed to delete task from DB: %w", err)
+			return fmt.Errorf("failed to delete task from DB: %w", err)
 		}
 	}
 

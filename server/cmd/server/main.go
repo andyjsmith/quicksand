@@ -120,7 +120,7 @@ func main() {
 
 	// Starting scheduler
 	slog.Debug("Starting scheduler")
-	server.TaskManager = tasks.NewManager(server.DB, server.ProxClient)
+	server.TaskManager = tasks.NewManager(server.DB, server.ProxClient, server.ConfigManager)
 	server.TaskManager.Scheduler.Start()
 
 	slog.Info("Listening on " + server.ListenAddr)

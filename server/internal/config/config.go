@@ -192,3 +192,13 @@ func (m *Manager) SaveConfig(q *db.Queries) error {
 
 	return tx.Commit(context.Background())
 }
+
+func (m *Manager) GetCustomNetwork(id string) (*db.Network, error) {
+	for _, network := range m.CustomNetworks {
+		if network.ID.String() == id {
+			return &network, nil
+		}
+	}
+
+	return nil, errors.New("custom network not found")
+}
