@@ -46,6 +46,21 @@ func main() {
 	slog.SetLogLoggerLevel(logLevel)
 	logrus.SetLevel(logrus.TraceLevel)
 
+	err = config.Load("/workspace/config.json")
+	if err != nil {
+		slog.Error("Failed to load config: " + err.Error())
+		return
+	}
+	err = config.Save("/workspace/config.json")
+	if err != nil {
+		slog.Error("Failed to save config: " + err.Error())
+		return
+	}
+
+	config.Update(func(c *config.Config) {
+		c.Deployments.Cleanup.SuspendAfter = 10
+	})
+
 	server := &app.Server{
 		ListenAddr:  getEnv("LISTEN"),
 		ProxmoxAPI:  getEnv("PROXMOX_API"),
@@ -101,15 +116,6 @@ func main() {
 	// Start event manager
 	server.EventManager = events.NewManager(server.DB)
 
-	// Load config
-	server.ConfigManager = config.NewManager(server.DB, server.DBPool)
-	err = server.ConfigManager.LoadConfig()
-	if err != nil {
-		slog.Error("Failed to load config: " + err.Error())
-		os.Exit(1)
-	}
-	slog.Debug("Loaded config")
-
 	r := router.New(server)
 
 	s := &http.Server{
@@ -120,7 +126,7 @@ func main() {
 
 	// Starting scheduler
 	slog.Debug("Starting scheduler")
-	server.TaskManager = tasks.NewManager(server.DB, server.ProxClient, server.ConfigManager)
+	server.TaskManager = tasks.NewManager(server.DB, server.ProxClient)
 	server.TaskManager.Scheduler.Start()
 
 	slog.Info("Listening on " + server.ListenAddr)

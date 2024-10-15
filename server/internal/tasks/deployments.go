@@ -26,14 +26,11 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 
 			bridge := ""
 			if deployment.Network == "internet" {
-				bridge, err = m.Config.GetString(config.KeyNetworkInternetBridge)
-				if err != nil {
-					return fmt.Errorf("failed to get config: %w", err)
-				}
+				bridge = config.Get().Networks.Internet.Bridge
 			} else if deployment.Network == "isolated" {
 				// No bridge for isolated
 			} else {
-				network, err := m.Config.GetCustomNetwork(deployment.Network)
+				network, err := config.GetCustomNetwork(deployment.Network)
 				if err != nil {
 					return fmt.Errorf("failed to get custom network: %w", err)
 				}

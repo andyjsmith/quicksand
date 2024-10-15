@@ -1,0 +1,136 @@
+{
+	"$schema": "https://json-schema.org/draft/2020-12/schema",
+	"$id": "https://ajsmith.org/quicksand/config.schema.json",
+	"title": "Quicksand Configuration",
+	"description": "Configuration file for Quicksand",
+	"type": "object",
+	"properties": {
+		"networks": {
+			"description": "Network configuration",
+			"type": "object",
+			"properties": {
+				"management": {
+					"description": "Management network configuration",
+					"type": "object",
+					"properties": {
+						"bridge": {
+							"description": "Proxmox Bridge name (e.g. vmbr0)",
+							"type": "string"
+						},
+						"ip": {
+							"description": "IP address of the Quicksand server on the bridge network",
+							"type": "string"
+						}
+					},
+					"required": [
+						"bridge",
+						"ip"
+					]
+				},
+				"isolated": {
+					"description": "Isolated network configuration",
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"description": "Enable isolated network",
+							"type": "boolean"
+						}
+					},
+					"required": [
+						"enabled"
+					]
+				},
+				"internet": {
+					"description": "Internet network configuration",
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"description": "Enable internet network",
+							"type": "boolean"
+						},
+						"bridge": {
+							"description": "Proxmox Bridge name (e.g. vmbr0)",
+							"type": "string"
+						}
+					},
+					"required": [
+						"enabled",
+						"bridge"
+					]
+				},
+				"cfwarp": {
+					"description": "Cloudflare WARP network configuration",
+					"type": "object",
+					"properties": {
+						"enabled": {
+							"description": "Enable Cloudflare WARP network",
+							"type": "boolean"
+						},
+						"token": {
+							"description": "Cloudflare token",
+							"type": "string"
+						}
+					},
+					"required": [
+						"enabled",
+						"token"
+					]
+				},
+				"custom": {
+					"description": "Custom network configurations",
+					"type": "array",
+					"items": {
+						"type": "object",
+						"properties": {
+							"id": {
+								"description": "Network UUID",
+								"type": "string"
+							},
+							"name": {
+								"description": "Network friendly name",
+								"type": "string"
+							},
+							"bridge": {
+								"description": "Proxmox Bridge name (e.g. vmbr0)",
+								"type": "string"
+							},
+							"enabled": {
+								"description": "Enable network",
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"id",
+							"name",
+							"bridge",
+							"enabled"
+						]
+					}
+				}
+			},
+			"required": [
+				"management"
+			]
+		},
+		"deployments": {
+			"description": "Deployment configuration",
+			"type": "object",
+			"properties": {
+				"cleanup": {
+					"description": "Automatic cleanup configuration",
+					"type": "object",
+					"properties": {
+						"suspendAfter": {
+							"description": "Automatically suspend deployments after this many seconds. 0 = disabled",
+							"type": "integer"
+						},
+						"destroyAfter": {
+							"description": "Automatically destroy deployments after this many seconds. 0 = disabled",
+							"type": "integer"
+						}
+					}
+				}
+			}
+		}
+	}
+}

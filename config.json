@@ -1,0 +1,40 @@
+{
+  "$schema": "config.schema.json",
+  "networks": {
+    "management": {
+      "bridge": "",
+      "ip": ""
+    },
+    "isolated": {
+      "enabled": false
+    },
+    "internet": {
+      "enabled": false,
+      "bridge": ""
+    },
+    "cfwarp": {
+      "enabled": false,
+      "token": ""
+    },
+    "custom": [
+      {
+        "id": "1234asda",
+        "name": "HAZARD",
+        "bridge": "vmbr1",
+        "enabled": true
+      },
+      {
+        "id": "",
+        "name": "",
+        "bridge": "",
+        "enabled": false
+      }
+    ]
+  },
+  "deployments": {
+    "cleanup": {
+      "suspendAfter": 0,
+      "destroyAfter": 0
+    }
+  }
+}

@@ -8,13 +8,6 @@ CREATE TYPE "deployment_status" AS ENUM (
 	'stopping'
 );
 
-CREATE TYPE "config_type" AS ENUM (
-	'integer',
-	'float',
-	'boolean',
-	'string'
-);
-
 CREATE TABLE "templates" (
 	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"enabled" boolean NOT NULL,
@@ -70,13 +63,6 @@ CREATE TABLE "tasks" (
 	CONSTRAINT "tasks_unique_upid" UNIQUE ("upid")
 );
 
-CREATE TABLE "config" (
-	"key" text NOT NULL,
-	"type" config_type NOT NULL,
-	"value" text NULL,
-	CONSTRAINT "config_pk" PRIMARY KEY ("key")
-);
-
 CREATE TABLE "events" (
 	"id" int8 GENERATED ALWAYS AS IDENTITY NOT NULL,
 	"timestamp" timestamp DEFAULT now() NOT NULL,
@@ -85,11 +71,3 @@ CREATE TABLE "events" (
 	"message" text NOT NULL,
 	CONSTRAINT "events_pk" PRIMARY KEY ("id")
 );
-
-CREATE TABLE "networks" (
-	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
-	"name" text NOT NULL,
-	"bridge" text NOT NULL,
-	"created_at" timestamp DEFAULT now() NOT NULL,
-	CONSTRAINT "networks_pk" PRIMARY KEY ("id")
-)

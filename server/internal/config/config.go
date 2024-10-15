@@ -1,204 +1,127 @@
 package config
 
 import (
-	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
-	"strconv"
-
-	db "github.com/andyjsmith/quicksand/internal/db/generated"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
+	"os"
+	"sync"
 )
 
-type Manager struct {
-	DB             *db.Queries
-	DBPool         *pgxpool.Pool
-	Config         map[string]interface{}
-	CustomNetworks []db.Network
+const configSchema = "config.schema.json"
+
+var (
+	configuration     *Config
+	configurationLock sync.RWMutex
+)
+
+type CustomNetwork struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Bridge  string `json:"bridge"`
+	Enabled bool   `json:"enabled"`
 }
 
-func NewManager(database *db.Queries, pool *pgxpool.Pool) *Manager {
-	return &Manager{
-		DB:             database,
-		DBPool:         pool,
-		Config:         make(map[string]interface{}),
-		CustomNetworks: make([]db.Network, 0),
-	}
+type Config struct {
+	Networks struct {
+		Management struct {
+			Bridge string `json:"bridge"`
+			IP     string `json:"ip"`
+		} `json:"management"`
+		Isolated struct {
+			Enabled bool `json:"enabled"`
+		} `json:"isolated"`
+		Internet struct {
+			Enabled bool   `json:"enabled"`
+			Bridge  string `json:"bridge"`
+		} `json:"internet"`
+		CFWarp struct {
+			Enabled bool   `json:"enabled"`
+			Token   string `json:"token"`
+		} `json:"cfwarp"`
+		Custom []CustomNetwork `json:"custom"`
+	} `json:"networks"`
+	Deployments struct {
+		Cleanup struct {
+			SuspendAfter uint `json:"suspendAfter"`
+			DestroyAfter uint `json:"destroyAfter"`
+		} `json:"cleanup"`
+	} `json:"deployments"`
 }
 
-// Load config from database
-func (m *Manager) LoadConfig() error {
-	// Load key-value config
-	config, err := m.DB.ListConfig(context.Background())
-	if err != nil {
-		return err
+type ConfigWithSchema struct {
+	Schema string `json:"$schema"`
+
+	Config
+}
+
+func Get() *Config {
+	configurationLock.RLock()
+	defer configurationLock.RUnlock()
+
+	if configuration == nil {
+		panic("Configuration is not loaded")
 	}
 
-	configMap, err := parseConfig(config)
+	return configuration
+}
+
+func Update(setter func(*Config)) {
+	if configuration == nil {
+		panic("Configuration is not loaded")
+	}
+	configurationLock.Lock()
+	defer configurationLock.Unlock()
+	setter(configuration)
+}
+
+func Set(config *Config) {
+	configurationLock.Lock()
+	defer configurationLock.Unlock()
+	configuration = config
+}
+
+func Load(filename string) error {
+	rawConfig, err := os.ReadFile(filename)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	m.Config = configMap
-
-	// Load custom networks
-	networks, err := m.DB.GetNetworks(context.Background())
-	if err != nil {
-		return err
+	if len(rawConfig) == 0 {
+		return fmt.Errorf("config file is empty")
 	}
 
-	m.CustomNetworks = networks
+	config := &Config{}
+	if err = json.Unmarshal(rawConfig, config); err != nil {
+		return fmt.Errorf("failed to parse config file: %w", err)
+	}
+
+	configurationLock.Lock()
+	configuration = config
+	configurationLock.Unlock()
 
 	return nil
 }
 
-// Parse database config into a map of string to {nil, string, int, float, bool}
-func parseConfig(d []db.Config) (map[string]interface{}, error) {
-	slog.Debug("parsing config")
-	config := make(map[string]interface{})
-
-	for _, c := range d {
-		slog.Debug("parsing config key: " + c.Key)
-		if !c.Value.Valid {
-			config[c.Key] = nil
-			continue
-		}
-
-		switch c.Type {
-		case db.ConfigTypeString:
-			config[c.Key] = c.Value.String
-		case db.ConfigTypeInteger:
-			i, err := strconv.Atoi(c.Value.String)
-			if err != nil {
-				return nil, fmt.Errorf("could not parse key '%s' as integer: %v", c.Key, err)
-			}
-			config[c.Key] = i
-		case db.ConfigTypeBoolean:
-			b, err := strconv.ParseBool(c.Value.String)
-			if err != nil {
-				return nil, fmt.Errorf("could not parse key '%s' as boolean: %v", c.Key, err)
-			}
-			config[c.Key] = b
-		case db.ConfigTypeFloat:
-			f, err := strconv.ParseFloat(c.Value.String, 64)
-			if err != nil {
-				return nil, fmt.Errorf("could not parse key '%s' as float: %v", c.Key, err)
-			}
-			config[c.Key] = f
-		default:
-			slog.Error("Unknown config type: " + string(c.Type))
-		}
+func Save(filename string) error {
+	configurationLock.RLock()
+	defer configurationLock.RUnlock()
+	configWithSchema := ConfigWithSchema{
+		Schema: configSchema,
+		Config: *configuration,
 	}
-
-	return config, nil
-}
-
-func getValue[T int | string | bool | float64](m *Manager, key string) (T, error) {
-	val, ok := m.Config[key]
-	if !ok {
-		return *new(T), errors.New("key not found: " + key)
-	}
-
-	if val == nil {
-		return *new(T), errors.New("value is nil")
-	}
-
-	t, ok := val.(T)
-	if !ok {
-		return *new(T), errors.New("value does not match requested type")
-	}
-	return t, nil
-}
-
-func (m *Manager) GetInt(key string) (int, error) {
-	return getValue[int](m, key)
-}
-
-func (m *Manager) GetString(key string) (string, error) {
-	return getValue[string](m, key)
-}
-
-func (m *Manager) GetBool(key string) (bool, error) {
-	return getValue[bool](m, key)
-}
-
-func (m *Manager) GetFloat(key string) (float64, error) {
-	return getValue[float64](m, key)
-}
-
-func setValue(m *Manager, key string, value interface{}) {
-	m.Config[key] = value
-}
-
-func (m *Manager) SetInt(key string, value int) {
-	setValue(m, key, value)
-}
-
-func (m *Manager) SetString(key string, value string) {
-	setValue(m, key, value)
-}
-
-func (m *Manager) SetBool(key string, value bool) {
-	setValue(m, key, value)
-}
-
-func (m *Manager) SetFloat(key string, value float64) {
-	setValue(m, key, value)
-}
-
-func (m *Manager) SaveConfig(q *db.Queries) error {
-	// Begin transaction
-	tx, err := m.DBPool.Begin(context.Background())
+	rawConfig, err := json.MarshalIndent(configWithSchema, "", "  ")
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to parse config file: %w", err)
 	}
-
-	defer tx.Rollback(context.Background()) //nolint:errcheck
-	qtx := q.WithTx(tx)
-
-	// Parse and save each config option
-	for k, v := range m.Config {
-		value := pgtype.Text{String: "", Valid: true}
-		if v == nil {
-			value.Valid = false
-		}
-
-		// Convert to string
-		switch t := v.(type) {
-		case int:
-			value.String = strconv.Itoa(t)
-		case string:
-			value.String = t
-		case bool:
-			value.String = strconv.FormatBool(t)
-		case float64:
-			value.String = strconv.FormatFloat(t, 'f', -1, 64)
-		default:
-			return errors.New("encountered unknown type for key '" + k + "' while saving config")
-		}
-
-		// Save to DB
-		err := qtx.UpdateConfig(context.Background(), db.UpdateConfigParams{
-			Key:   k,
-			Value: value,
-			Type:  db.ConfigTypeString,
-		})
-		if err != nil {
-			return err
-		}
-	}
-
-	return tx.Commit(context.Background())
+	return os.WriteFile(filename, rawConfig, 0o644)
 }
 
-func (m *Manager) GetCustomNetwork(id string) (*db.Network, error) {
-	for _, network := range m.CustomNetworks {
-		if network.ID.String() == id {
-			return &network, nil
+func GetCustomNetwork(id string) (CustomNetwork, error) {
+	for _, network := range Get().Networks.Custom {
+		if network.ID == id {
+			return network, nil
 		}
 	}
-
-	return nil, errors.New("custom network not found")
+	return CustomNetwork{}, errors.New("custom network not found")
 }

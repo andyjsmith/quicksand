@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"sort"
 
+	"github.com/andyjsmith/quicksand/internal/config"
 	"github.com/go-chi/render"
 )
 
@@ -44,32 +45,32 @@ func (api *API) GetAvailableInterfaces(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, d)
 }
 
-type CustomNetwork struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
+type CustomNetworkResp struct {
+	ID      string `json:"id"`
+	Name    string `json:"name"`
+	Bridge  string `json:"-"`
+	Enabled bool   `json:"enabled"`
 }
 
-type Networks struct {
-	Internet bool            `json:"internet"`
-	Isolated bool            `json:"isolated"`
-	Warp     bool            `json:"warp"`
-	Custom   []CustomNetwork `json:"custom"`
+type NetworksResp struct {
+	Internet bool                `json:"internet"`
+	Isolated bool                `json:"isolated"`
+	Warp     bool                `json:"warp"`
+	Custom   []CustomNetworkResp `json:"custom"`
 }
 
 func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
-	customNetworks := make([]CustomNetwork, len(api.ConfigManager.CustomNetworks))
-	for i, v := range api.ConfigManager.CustomNetworks {
-		customNetworks[i] = CustomNetwork{
-			ID:   v.ID.String(),
-			Name: v.Name,
-		}
+	customNetworks := config.Get().Networks.Custom
+	customNetworksResp := make([]CustomNetworkResp, len(customNetworks))
+	for i := range customNetworks {
+		customNetworksResp[i] = CustomNetworkResp(customNetworks[i])
 	}
 
-	networks := Networks{
+	networks := NetworksResp{
 		Internet: true,
 		Isolated: true,
 		Warp:     true,
-		Custom:   customNetworks,
+		Custom:   customNetworksResp,
 	}
 
 	render.JSON(w, r, networks)
@@ -81,8 +82,8 @@ func (api *API) ValidateNetwork(id string) bool {
 		return true
 	}
 
-	for _, v := range api.ConfigManager.CustomNetworks {
-		if v.ID.String() == id {
+	for _, v := range config.Get().Networks.Custom {
+		if v.ID == id {
 			return true
 		}
 	}

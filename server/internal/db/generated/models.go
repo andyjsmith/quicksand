@@ -12,50 +12,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-type ConfigType string
-
-const (
-	ConfigTypeInteger ConfigType = "integer"
-	ConfigTypeFloat   ConfigType = "float"
-	ConfigTypeBoolean ConfigType = "boolean"
-	ConfigTypeString  ConfigType = "string"
-)
-
-func (e *ConfigType) Scan(src interface{}) error {
-	switch s := src.(type) {
-	case []byte:
-		*e = ConfigType(s)
-	case string:
-		*e = ConfigType(s)
-	default:
-		return fmt.Errorf("unsupported scan type for ConfigType: %T", src)
-	}
-	return nil
-}
-
-type NullConfigType struct {
-	ConfigType ConfigType `json:"config_type"`
-	Valid      bool       `json:"valid"` // Valid is true if ConfigType is not NULL
-}
-
-// Scan implements the Scanner interface.
-func (ns *NullConfigType) Scan(value interface{}) error {
-	if value == nil {
-		ns.ConfigType, ns.Valid = "", false
-		return nil
-	}
-	ns.Valid = true
-	return ns.ConfigType.Scan(value)
-}
-
-// Value implements the driver Valuer interface.
-func (ns NullConfigType) Value() (driver.Value, error) {
-	if !ns.Valid {
-		return nil, nil
-	}
-	return string(ns.ConfigType), nil
-}
-
 type DeploymentStatus string
 
 const (
@@ -101,12 +57,6 @@ func (ns NullDeploymentStatus) Value() (driver.Value, error) {
 		return nil, nil
 	}
 	return string(ns.DeploymentStatus), nil
-}
-
-type Config struct {
-	Key   string      `json:"key"`
-	Type  ConfigType  `json:"type"`
-	Value pgtype.Text `json:"value"`
 }
 
 type Deployment struct {
