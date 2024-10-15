@@ -50,3 +50,16 @@ export type ProxmoxInterface = {
 	ipv4: string
 	ipv6: string
 }
+
+export type CustomNetwork = {
+	id: string
+	name: string
+	enabled: boolean
+}
+
+export type Networks = {
+	internet: boolean
+	isolated: boolean
+	warp: boolean
+	custom: CustomNetwork[]
+}

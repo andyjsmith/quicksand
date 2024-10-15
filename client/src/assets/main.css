@@ -113,6 +113,9 @@
   gap: 0.5rem;
   align-items: start;
 }
+.input-group:first-child {
+  margin-top: initial;
+}
 
 .input-inline {
   display: flex;

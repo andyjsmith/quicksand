@@ -1,15 +1,17 @@
 <script setup lang="ts">
+import { getNetworks } from '@/api/networks';
 import { getTemplate } from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { complementaryTextColor } from '@/helpers';
-import type { Deployment, Error, Template } from '@/models';
-import { mdiPlay } from '@mdi/js';
+import type { Deployment, Error, Networks, Template } from '@/models';
+import { mdiCloud, mdiPlay, mdiShield, mdiWeb } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Dialog from 'primevue/dialog';
 import Message from 'primevue/message';
 import ProgressBar from 'primevue/progressbar';
+import Select from 'primevue/select';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
@@ -19,14 +21,54 @@ const templateId = Array.isArray(route.params.id) ? route.params.id[0] : route.p
 const deploymentId = ref<number>();
 
 const template = ref<Template | null>(null);
+const networks = ref<Networks | null>(null);
 const textColor = computed(() => complementaryTextColor(template.value?.color));
 
-const deploying = reactive({
+type NetworkOption = {
+	label: string;
+	value: string;
+	icon?: string;
+}
+
+const networkOptions = computed<NetworkOption[]>(() => {
+	if (!networks.value) {
+		return [];
+	}
+
+	const availableNetworks = [];
+
+	if (networks.value.internet) {
+		availableNetworks.push({ label: 'Internet', value: 'internet', icon: mdiWeb });
+	}
+	if (networks.value.isolated) {
+		availableNetworks.push({ label: 'Isolated', value: 'isolated', icon: mdiShield });
+	}
+	if (networks.value.warp) {
+		availableNetworks.push({ label: 'Cloudflare WARP', value: 'warp', icon: mdiCloud });
+	}
+
+	for (const customNetwork of networks.value.custom) {
+		if (customNetwork.enabled) {
+			availableNetworks.push({ label: customNetwork.name, value: customNetwork.id });
+		}
+	}
+
+	return availableNetworks;
+});
+
+enum DeployStatus {
+	NotDeployed = 0,
+	Deploying = 1,
+	Deployed = 2,
+	Failed = 3
+}
+
+const deployAction = reactive({
 	dialogVisible: false,
-	completed: false,
-	status: "Deploying...",
-	successful: false,
-	template: undefined as Template | undefined
+	message: "Deploying...",
+	template: undefined as Template | undefined,
+	network: null as NetworkOption | null,
+	status: DeployStatus.NotDeployed
 })
 
 let deployCheckInterval: number | undefined = undefined;
@@ -34,18 +76,20 @@ let deployCheckInterval: number | undefined = undefined;
 async function parseDeployResponse(resp: Response): Promise<number | false> {
 	const respJSON = await resp.json();
 	if (!resp.ok) {
-		deploying.completed = true;
-		deploying.successful = false;
-		deploying.status = (respJSON as Error).error;
+		deployAction.status = DeployStatus.Failed;
+		deployAction.message = (respJSON as Error).error;
 		clearInterval(deployCheckInterval);
 		return false;
 	}
 
 	const deployment = (respJSON as Deployment);
-	deploying.completed = deployment.completed;
-	deploying.successful = deployment.successful;
+	if (deployment.completed) {
+		if (deployment.successful) {
+			deployAction.status = DeployStatus.Deployed;
+		} else {
+			deployAction.status = DeployStatus.Failed;
+		}
 
-	if (deploying.completed) {
 		clearInterval(deployCheckInterval);
 		return false;
 	}
@@ -54,12 +98,29 @@ async function parseDeployResponse(resp: Response): Promise<number | false> {
 	return deployment.id;
 }
 
-async function deploy(template: Template) {
-	deploying.template = template;
-	deploying.completed = false;
-	deploying.dialogVisible = true;
+function openDeployDialog(template: Template) {
+	deployAction.dialogVisible = true;
+	deployAction.template = template;
+	deployAction.status = DeployStatus.NotDeployed;
+}
 
-	const resp = await fetch(`/api/v1/templates/${template.id}/deploy`, { method: 'POST' });
+async function deploy() {
+	if (!deployAction || !deployAction.template || !deployAction.network) {
+		return;
+	}
+
+	deployAction.status = DeployStatus.Deploying;
+
+	const resp = await fetch(
+		`/api/v1/templates/${deployAction.template.id}/deploy`,
+		{
+			method: 'POST',
+			body: new URLSearchParams({
+				network: deployAction.network.value
+			})
+		}
+	);
+
 	let id = await parseDeployResponse(resp);
 	if (id) {
 		deployCheckInterval = setInterval(async () => {
@@ -71,6 +132,11 @@ async function deploy(template: Template) {
 
 onMounted(async () => {
 	template.value = await getTemplate(templateId);
+	networks.value = await getNetworks();
+	if (networkOptions.value.length > 0) {
+		deployAction.network = networkOptions.value[0]
+	}
+	deployAction.network = networkOptions.value[0];
 });
 
 </script>
@@ -87,7 +153,7 @@ onMounted(async () => {
 				<h1 class="text-3xl font-medium">{{ template.name }}</h1>
 			</div>
 			<div>
-				<Button class="text-2xl template-btn" severity="contrast" :style="{ color: '#' + template.color, backgroundColor: complementaryTextColor(template.color) }" @click="deploy(template)">
+				<Button class="text-2xl template-btn" severity="contrast" :style="{ color: '#' + template.color, backgroundColor: complementaryTextColor(template.color) }" @click="openDeployDialog(template)">
 					<div class="flex items-center gap-2">
 						<MdIcon :i="mdiPlay" /> Deploy
 					</div>
@@ -121,18 +187,48 @@ onMounted(async () => {
 			</template>
 		</Card>
 
-		<Dialog v-model:visible="deploying.dialogVisible" modal header="Deploying Template">
-			<div class="mb-4" v-if="deploying.completed && deploying.successful">Deployment of <strong>{{ deploying.template?.name }}</strong> succeeded</div>
-			<div class="mb-4" v-else-if="deploying.completed && !deploying.successful">
-				Deployment of <strong>{{ deploying.template?.name }}</strong> failed.
-				<Message severity="error" :closable="false">{{ deploying.status }}</Message>
+		<Dialog v-model:visible="deployAction.dialogVisible" modal :header="'Deploy ' + deployAction.template?.name" :draggable="false">
+			<div v-if="deployAction.status === DeployStatus.NotDeployed">
+				<div class="input-group mb-5">
+					<label for="network">Network</label>
+					<Select id="network" v-model="deployAction.network" :options="networkOptions" option-label="label" v-if="deployAction.status === DeployStatus.NotDeployed" placeholder="Select a network" class="w-full">
+						<template #option="{ option }">
+							<div class="flex gap-2  w-full">
+								<MdIcon :i="option.icon" size="1lh" />
+								{{ option.label }}
+							</div>
+						</template>
+						<template #value="{ value }">
+							<div v-if="value" class="flex gap-2  w-full">
+								<MdIcon :i="value.icon" size="1lh" />
+								{{ value.label }}
+							</div>
+						</template>
+					</Select>
+				</div>
+
+				<Button @click="deploy" class="w-full text-xl">
+					<div class="flex items-center gap-2">
+						<MdIcon :i="mdiPlay" size="1lh" /> Deploy
+					</div>
+				</Button>
 			</div>
-			<div class="mb-4" v-else>Deploying a copy of <strong>{{ deploying.template?.name }}</strong></div>
 
-			<ProgressBar v-if="!deploying.completed" mode="indeterminate"></ProgressBar>
+			<div v-if="deployAction.status === DeployStatus.Deploying">
+				<div class="mb-4">Deploying a copy of <strong>{{ deployAction.template?.name }}</strong></div>
+				<ProgressBar mode="indeterminate"></ProgressBar>
+			</div>
 
-			<div class="text-center">
-				<Button v-if="deploying.completed && deploying.successful" label="Connect" type="button" @click="$router.push(`/deployments/${deploymentId || ''}`)" class="text-xl"></Button>
+			<div v-if="deployAction.status === DeployStatus.Deployed">
+				<div class="mb-4">Deployment of <strong>{{ deployAction.template?.name }}</strong> succeeded</div>
+				<div class="text-center">
+					<Button v-if="deployAction.status === DeployStatus.Deployed" label="Connect" type="button" @click="$router.push(`/deployments/${deploymentId || ''}`)" class="text-xl"></Button>
+				</div>
+			</div>
+
+			<div v-if="deployAction.status === DeployStatus.Failed">
+				Deployment of <strong>{{ deployAction.template?.name }}</strong> failed.
+				<Message severity="error" :closable="false">{{ deployAction.message }}</Message>
 			</div>
 		</Dialog>
 	</div>
