@@ -21,6 +21,16 @@ export async function getTemplate(id: number | string) {
 	return await resp.json() as Template;
 }
 
+export async function getTemplatesAdmin() {
+	const resp = await fetch('/api/v1/admin/templates');
+	if (!resp.ok) {
+		showError("Failed to get templates", resp);
+		return null;
+	}
+
+	return await resp.json() as TemplateAdmin[];
+}
+
 export async function getTemplateAdmin(id: number | string) {
 	const resp = await fetch(`/api/v1/admin/templates/${id}`);
 	if (!resp.ok) {

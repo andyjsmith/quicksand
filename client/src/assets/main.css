@@ -62,6 +62,7 @@
   --p-card-title-font-size: 1.5rem;
   --p-card-title-font-weight: 600;
   --p-card-body-gap: 0.7rem;
+  --p-tooltip-max-width: 20rem;
 }
 
 .content {
@@ -122,4 +123,19 @@
   align-items: center;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+.input-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-top: 1rem;
+
+  & > .input-group {
+    margin-top: 0;
+  }
+}
+
+.input-columns:first-child {
+  margin-top: initial;
 }

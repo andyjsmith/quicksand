@@ -32,7 +32,7 @@ type TemplateSanitized struct {
 	CreatedBy   uuid.UUID        `json:"created_by"`
 }
 
-func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
+func (api *API) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	templates, err := api.DB.ListTemplates(r.Context())
 
 	if err != nil {
@@ -49,7 +49,7 @@ func (api *API) GetTemplates(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, d)
 }
 
-func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
+func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
@@ -66,7 +66,18 @@ func (api *API) GetTemplateSanitized(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, TemplateSanitized(template))
 }
 
-func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
+func (api *API) ListTemplatesAdmin(w http.ResponseWriter, r *http.Request) {
+	templates, err := api.DB.ListTemplates(r.Context())
+
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get templates from the database")
+		return
+	}
+
+	render.JSON(w, r, templates)
+}
+
+func (api *API) GetTemplateAdmin(w http.ResponseWriter, r *http.Request) {
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
@@ -80,7 +91,7 @@ func (api *API) GetTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	render.JSON(w, r, db.Template(template))
+	render.JSON(w, r, template)
 }
 
 func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {

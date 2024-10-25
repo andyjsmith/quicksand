@@ -38,8 +38,8 @@ func New(server *app.Server) *chi.Mux {
 		})
 
 		r.Route("/templates", func(r chi.Router) {
-			r.Get("/", a.GetTemplates)
-			r.Get("/{id}", a.GetTemplateSanitized)
+			r.Get("/", a.ListTemplates)
+			r.Get("/{id}", a.GetTemplate)
 			r.Post("/{id}/deploy", a.DeployTemplate)
 		})
 
@@ -55,7 +55,8 @@ func New(server *app.Server) *chi.Mux {
 
 		r.Route("/admin", func(r chi.Router) {
 			r.Route("/templates", func(r chi.Router) {
-				r.Get("/{id}", a.GetTemplate)
+				r.Get("/", a.ListTemplatesAdmin)
+				r.Get("/{id}", a.GetTemplateAdmin)
 				r.Put("/{id}", a.UpdateTemplate)
 			})
 
