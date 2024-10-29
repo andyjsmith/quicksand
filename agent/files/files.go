@@ -47,3 +47,19 @@ func List(dir string) ([]Item, error) {
 
 	return result, nil
 }
+
+func ListFiles(dir string) ([]Item, error) {
+	files, err := List(dir)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make([]Item, 0, len(files))
+	for _, file := range files {
+		if file.Type == FileTypeFile {
+			result = append(result, file)
+		}
+	}
+
+	return result, nil
+}
