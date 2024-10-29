@@ -158,3 +158,4 @@ dist
 /guac-vue/
 /env.sh
 *.swp
+*.bin
