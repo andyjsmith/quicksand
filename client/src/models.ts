@@ -63,3 +63,13 @@ export type Networks = {
 	warp: boolean
 	custom: CustomNetwork[]
 }
+
+export type EventInfo = {
+	id: number
+	timestamp: string
+	type: number
+	type_string: string
+	user_id: number
+	username: string
+	message: string
+}

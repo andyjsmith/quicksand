@@ -9,7 +9,26 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const countEvents = `-- name: CountEvents :one
+SELECT COUNT(*) FROM "events"
+WHERE "timestamp" >= to_timestamp($1::bigint)
+AND "timestamp" < to_timestamp($2::bigint)
+`
+
+type CountEventsParams struct {
+	After  int64 `json:"after"`
+	Before int64 `json:"before"`
+}
+
+func (q *Queries) CountEvents(ctx context.Context, arg CountEventsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countEvents, arg.After, arg.Before)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
 
 const createEvent = `-- name: CreateEvent :exec
 INSERT INTO "events" (
@@ -88,6 +107,64 @@ func (q *Queries) GetEvents(ctx context.Context, arg GetEventsParams) ([]Event, 
 			&i.Type,
 			&i.UserID,
 			&i.Message,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const queryEvents = `-- name: QueryEvents :many
+SELECT e.id, e.timestamp, e.type, e.user_id, e.message, u.username FROM "events" e
+LEFT JOIN "users" u ON e.user_id = u.id 
+WHERE "timestamp" >= to_timestamp($3::bigint)
+AND "timestamp" < to_timestamp($4::bigint)
+ORDER BY e.id DESC
+OFFSET $1
+LIMIT $2
+`
+
+type QueryEventsParams struct {
+	Offset int32 `json:"offset"`
+	Limit  int32 `json:"limit"`
+	After  int64 `json:"after"`
+	Before int64 `json:"before"`
+}
+
+type QueryEventsRow struct {
+	ID        int64            `json:"id"`
+	Timestamp pgtype.Timestamp `json:"timestamp"`
+	Type      int16            `json:"type"`
+	UserID    uuid.UUID        `json:"user_id"`
+	Message   string           `json:"message"`
+	Username  pgtype.Text      `json:"username"`
+}
+
+func (q *Queries) QueryEvents(ctx context.Context, arg QueryEventsParams) ([]QueryEventsRow, error) {
+	rows, err := q.db.Query(ctx, queryEvents,
+		arg.Offset,
+		arg.Limit,
+		arg.After,
+		arg.Before,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []QueryEventsRow
+	for rows.Next() {
+		var i QueryEventsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Timestamp,
+			&i.Type,
+			&i.UserID,
+			&i.Message,
+			&i.Username,
 		); err != nil {
 			return nil, err
 		}

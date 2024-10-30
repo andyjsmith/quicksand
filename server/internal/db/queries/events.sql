@@ -14,3 +14,17 @@ INSERT INTO "events" (
 	"user_id",
 	"message"
 ) VALUES ($1, $2, $3);
+
+-- name: QueryEvents :many
+SELECT e.*, u.username FROM "events" e
+LEFT JOIN "users" u ON e.user_id = u.id 
+WHERE "timestamp" >= to_timestamp(sqlc.arg(after)::bigint)
+AND "timestamp" < to_timestamp(sqlc.arg(before)::bigint)
+ORDER BY e.id DESC
+OFFSET $1
+LIMIT $2;
+
+-- name: CountEvents :one
+SELECT COUNT(*) FROM "events"
+WHERE "timestamp" >= to_timestamp(sqlc.arg(after)::bigint)
+AND "timestamp" < to_timestamp(sqlc.arg(before)::bigint);

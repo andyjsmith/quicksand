@@ -79,13 +79,6 @@ type Event struct {
 	Message   string           `json:"message"`
 }
 
-type Network struct {
-	ID        uuid.UUID        `json:"id"`
-	Name      string           `json:"name"`
-	Bridge    string           `json:"bridge"`
-	CreatedAt pgtype.Timestamp `json:"created_at"`
-}
-
 type Task struct {
 	ID           uuid.UUID        `json:"id"`
 	DeploymentID uuid.UUID        `json:"deployment_id"`
