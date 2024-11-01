@@ -1,0 +1,67 @@
+/**
+ * Any CSS included here will be global. The classic template
+ * bundles Infima by default. Infima is a CSS framework designed to
+ * work well for content-centric websites.
+ */
+
+/* You can override the default Infima variables here. */
+
+@import url("../../static/inter/inter.css");
+
+:root {
+  --ifm-color-primary: #b68a07;
+  --ifm-color-primary-dark: #a47c06;
+  --ifm-color-primary-darker: #9b7506;
+  --ifm-color-primary-darkest: #7f6105;
+  --ifm-color-primary-light: #c89808;
+  --ifm-color-primary-lighter: #d19f08;
+  --ifm-color-primary-lightest: #edb309;
+  --ifm-code-font-size: 95%;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.1);
+
+  --ifm-font-family-base: "InterVariable", sans-serif;
+}
+
+/* For readability concerns, you should choose a lighter palette in dark mode. */
+:root[data-theme="dark"] {
+  --ifm-color-primary: #eab308;
+  --ifm-color-primary-dark: #d3a107;
+  --ifm-color-primary-darker: #c79807;
+  --ifm-color-primary-darkest: #a47d06;
+  --ifm-color-primary-light: #f7c013;
+  --ifm-color-primary-lighter: #f7c31f;
+  --ifm-color-primary-lightest: #f9cc42;
+  --ifm-background-color: #040404;
+  --docusaurus-highlighted-code-line-bg: rgba(0, 0, 0, 0.3);
+  --ifm-background-surface-color: #040404;
+  --ifm-toc-border-color: #404040;
+
+  .footer--dark {
+    --ifm-footer-background-color: var(--ifm-background-surface-color);
+  }
+}
+
+.main-wrapper,
+.footer > .container,
+.navbar__inner {
+  width: 100rem;
+  max-width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.col {
+  padding: 0 2rem;
+}
+
+.navbar {
+  border-bottom: 1px solid #404040;
+}
+
+.footer {
+  border-top: 1px solid #404040;
+}
+
+aside.theme-doc-sidebar-container {
+  clip-path: unset;
+}

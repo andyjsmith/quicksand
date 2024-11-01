@@ -16,13 +16,27 @@
 			"mode": "debug",
 			"program": "${workspaceFolder}/server/cmd/server/main.go",
 			"envFile": "${workspaceFolder}/.env"
+		},
+		{
+			"name": "Docs",
+			"request": "launch",
+			"runtimeArgs": ["run", "start", "--", "--host", "0.0.0.0", "--no-open"],
+			"runtimeExecutable": "npm",
+			"skipFiles": ["<node_internals>/**"],
+			"type": "node",
+			"cwd": "${workspaceFolder}/docs"
 		}
 	],
 	"compounds": [
 		{
-			"name": "Client + Server",
+			"name": "Client/Server",
 			"configurations": ["Client", "Server"],
-			"stopAll": true
+			"stopAll": true,
+		},
+		{
+			"name": "All",
+			"configurations": ["Client", "Server", "Docs"],
+			"stopAll": true,
 		}
 	]
 }
