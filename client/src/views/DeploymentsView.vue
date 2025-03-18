@@ -4,7 +4,7 @@ import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { timeAgo } from '@/helpers';
 import type { Deployment } from '@/models';
-import { mdiTrashCanOutline } from '@mdi/js';
+import { mdiPause, mdiRefresh, mdiStop, mdiTrashCanOutline } from '@mdi/js';
 import Button from 'primevue/button';
 import Skeleton from 'primevue/skeleton';
 import { useConfirm } from "primevue/useconfirm";
@@ -81,9 +81,18 @@ onMounted(async () => {
 					<div class="property-value">{{ deployment.id }}</div>
 				</div>
 			</div>
-			<div class="flex gap-3 mt-1 flex-1 justify-end items-center">
-				<Button label="Destroy" severity="danger" @click="destroy($event, deployment)" text>
-					<MdIcon :i="mdiTrashCanOutline" width="2em" height="100%" class="py-0" />
+			<div class="flex gap-3 mt-1 flex-1 justify-end items-center deployment-controls">
+				<Button label="Destroy" severity="danger" @click="destroy($event, deployment)" text v-tooltip.top="'Destroy'">
+					<MdIcon :i="mdiTrashCanOutline" width="1.1lh" height="1.1lh" class="py-0" />
+				</Button>
+				<Button label="Stop" text v-tooltip.top="'Stop'">
+					<MdIcon :i="mdiStop" width="1.1lh" height="1.1lh" class="py-0" />
+				</Button>
+				<Button label="Reboot" text v-tooltip.top="'Reboot'">
+					<MdIcon :i="mdiRefresh" width="1.1lh" height="1.1lh" class="py-0" />
+				</Button>
+				<Button label="Pause" text v-tooltip.top="'Suspend'">
+					<MdIcon :i="mdiPause" width="1.1lh" height="1.1lh" class="py-0" />
 				</Button>
 				<RouterLink :to="`/deployments/${deployment.id}`">
 					<Button label="Connect"></Button>
@@ -125,5 +134,9 @@ onMounted(async () => {
 	/* Extra space added so that element still takes up space, otherwise header jumps down */
 	content: "\200b";
 	visibility: hidden;
+}
+
+.deployment-controls>button {
+	padding: 0.3rem;
 }
 </style>
