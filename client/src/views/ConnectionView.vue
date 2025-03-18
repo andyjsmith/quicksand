@@ -5,7 +5,7 @@ import Clipboard from '@/guac/clipboard';
 import states from '@/guac/states';
 import type { Deployment } from '@/models';
 import { globalMessage } from '@/store';
-import { mdiArrowLeft, mdiCamera, mdiChevronLeft, mdiChevronRight, mdiClipboardOutline, mdiDrag, mdiFullscreen, mdiTrashCan, mdiVolumeHigh } from '@mdi/js';
+import { mdiArrowLeft, mdiCamera, mdiChevronLeft, mdiChevronRight, mdiClipboardOutline, mdiDrag, mdiFullscreen, mdiTrashCan, mdiVolumeHigh, mdiVolumeOff } from '@mdi/js';
 import Guacamole from 'guacamole-common-js';
 import Accordion from 'primevue/accordion';
 import AccordionTab from 'primevue/accordiontab';
@@ -44,6 +44,8 @@ const expanderOffset = ref(200);
 const expanderMoving = ref(false);
 const sidebarExpanded = ref(false);
 const currentlyTyping = ref(false);
+
+const volumeMuted = ref(false);
 
 type Keys = (number | string)[] | string;
 
@@ -368,6 +370,12 @@ function toggleFullscreen() {
 	}
 }
 
+function toggleVolumeMuted() {
+	volumeMuted.value = !volumeMuted.value;
+	console.log(volumeMuted.value);
+	// TODO
+}
+
 async function sendKeyCombo(keys: Keys) {
 	if (!client.value) return;
 
@@ -457,8 +465,9 @@ async function destroy(event: MouseEvent) {
 				<Button label="Take Screenshot" @click="downloadScreenshot" v-tooltip.bottom="'Take Screenshot'">
 					<MdIcon :i="mdiCamera" />
 				</Button>
-				<Button label="Mute Volume" v-tooltip.bottom="'Mute Volume'">
-					<MdIcon :i="mdiVolumeHigh" />
+				<Button label="Mute Volume" @click="toggleVolumeMuted" v-tooltip.bottom="'Mute Volume'">
+					<MdIcon v-if="volumeMuted" :i="mdiVolumeHigh" />
+					<MdIcon v-else :i="mdiVolumeOff" />
 				</Button>
 				<Button label="Clipboard Sharing" v-tooltip.bottom="'Clipboard Sharing'">
 					<MdIcon :i="mdiClipboardOutline" />
