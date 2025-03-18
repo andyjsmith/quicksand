@@ -6,6 +6,7 @@ import type { TemplateAdmin } from '@/models';
 import { mdiDownload } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
+import InputText from 'primevue/inputtext';
 import RadioButton from 'primevue/radiobutton';
 import Select from 'primevue/select';
 import Tag from 'primevue/tag';
@@ -176,9 +177,15 @@ const selectedTemplate = ref<TemplateAdmin | null>(null);
 const selectedPlatform = ref<string | null>(null);
 const selectedArchitecture = ref<Architecture | null>(null);
 const showUnofficialOptions = ref(false);
+const sharedFilesPath = ref("");
 
 const isAgentFormValid = computed(() => {
-	if (!selectedPlatform.value || !selectedTemplate.value || !selectedArchitecture.value) {
+	if (
+		!selectedPlatform.value ||
+		!selectedTemplate.value ||
+		!selectedArchitecture.value ||
+		!sharedFilesPath.value
+	) {
 		return false;
 	}
 
@@ -194,13 +201,6 @@ const isAgentFormValid = computed(() => {
 
 	return true;
 })
-
-const downloadAgentLabel = computed(() => {
-	if (!isAgentFormValid.value) {
-		return "Generate Agent";
-	}
-	return `Generate Agent (${selectedPlatform.value}/${selectedArchitecture.value?.value})`;
-});
 
 </script>
 
@@ -242,11 +242,16 @@ const downloadAgentLabel = computed(() => {
 
 			<div class="input-inline">
 				<ToggleSwitch inputId="show-unofficial-opts" v-model="showUnofficialOptions" />
-				<label for="show-unofficial-opts">Include unofficial</label>
+				<label for="show-unofficial-opts">Show unofficial platforms</label>
+			</div>
+
+			<div class="input-group">
+				<label for="shared-files-path">Shared files directory <TooltipChip text="Absolute path to the directory where files are uploaded to and downloaded from. E.g. /mnt/shared or C:\shared"></TooltipChip></label>
+				<InputText id="shared-files-path" class="w-full max-w-lg" v-model="sharedFilesPath" />
 			</div>
 
 			<Button :disabled="!isAgentFormValid" class="mt-6">
-				<MdIcon :i="mdiDownload" size="1lh" />{{ downloadAgentLabel }}
+				<MdIcon :i="mdiDownload" size="1lh" />Generate Agent
 			</Button>
 		</template>
 	</Card>
