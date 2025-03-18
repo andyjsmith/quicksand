@@ -66,6 +66,15 @@ const router = createRouter({
 					}
 				},
 				{
+					path: "deployments",
+					name: "admin-deployments",
+					component: () => import("@/views/admin/AdminDeploymentsView.vue"),
+					meta: {
+						title: "Deployments",
+						backLink: "/admin"
+					}
+				},
+				{
 					path: "agent",
 					name: "admin-agent",
 					component: () => import("@/views/admin/AdminAgentView.vue"),
