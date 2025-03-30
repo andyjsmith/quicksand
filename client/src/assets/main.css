@@ -1,3 +1,5 @@
+@import "tailwindcss";
+
 @layer tailwind-base, primeui, primevue, tailwind-utilities;
 
 @layer tailwind-base {
