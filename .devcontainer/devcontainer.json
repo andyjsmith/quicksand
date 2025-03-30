@@ -1,5 +1,4 @@
 {
-	"name": "Quicksand",
 	"service": "workspace",
 	"dockerComposeFile": ["docker-compose.yml"],
 	"workspaceFolder": "/workspace",
