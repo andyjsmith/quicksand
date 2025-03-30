@@ -62,6 +62,7 @@ func main() {
 	})
 
 	server := &app.Server{
+		Environment: app.Environment(getEnvDefault("ENVIRONMENT", string(app.Production))),
 		ListenAddr:  getEnv("LISTEN"),
 		ProxmoxAPI:  getEnv("PROXMOX_API"),
 		ProxmoxNode: getEnv("PROXMOX_NODE"),

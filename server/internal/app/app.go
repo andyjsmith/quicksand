@@ -8,7 +8,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+type Environment string
+
+const (
+	Production  Environment = "production"
+	Development Environment = "development"
+)
+
 type Server struct {
+	Environment  Environment
 	ListenAddr   string
 	ProxmoxAPI   string
 	ProxmoxNode  string

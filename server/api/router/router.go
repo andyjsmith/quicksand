@@ -8,6 +8,7 @@ import (
 	"github.com/andyjsmith/quicksand/internal/app"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/go-chi/cors"
 )
 
 func New(server *app.Server) *chi.Mux {
@@ -18,6 +19,14 @@ func New(server *app.Server) *chi.Mux {
 	r.Use(middleware.RequestID)
 	r.Use(middleware.RealIP)
 	r.Use(middleware.Recoverer)
+	if server.Environment == app.Development {
+		r.Use(cors.Handler(cors.Options{
+			AllowedOrigins:   []string{"https://*", "http://*"},
+			AllowedMethods:   []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
+			AllowedHeaders:   []string{"Accept", "Authorization", "Content-Type", "X-CSRF-Token"},
+			AllowCredentials: true,
+		}))
+	}
 
 	r.Route("/api/v1", func(r chi.Router) {
 		a := api.API{Server: server}
