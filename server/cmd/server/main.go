@@ -46,12 +46,12 @@ func main() {
 	slog.SetLogLoggerLevel(logLevel)
 	logrus.SetLevel(logrus.TraceLevel)
 
-	err = config.Load("/workspace/config.json")
+	err = config.Load("config.json")
 	if err != nil {
 		slog.Error("Failed to load config: " + err.Error())
 		return
 	}
-	err = config.Save("/workspace/config.json")
+	err = config.Save("config.json")
 	if err != nil {
 		slog.Error("Failed to save config: " + err.Error())
 		return
@@ -113,6 +113,30 @@ func main() {
 		panic(err)
 	}
 	slog.Debug("Connected to DB")
+
+	// TODO: Use tern to do actual migrations
+	// Check if we have tables
+	const numTablesQuery = "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
+	var numTables int
+	err = pool.QueryRow(context.Background(), numTablesQuery).Scan(&numTables)
+	if err != nil {
+		slog.Error("Failed to get number of tables: " + err.Error())
+		return
+	}
+
+	if numTables == 0 {
+		// Create tables
+		dbSchema, err := os.ReadFile("server/internal/db/schema.sql")
+		if err != nil {
+			slog.Error("Failed to read db schema: " + err.Error())
+			return
+		}
+		_, err = pool.Exec(context.Background(), string(dbSchema))
+		if err != nil {
+			slog.Error("Failed to create DB: " + err.Error())
+			return
+		}
+	}
 
 	// Start event manager
 	server.EventManager = events.NewManager(server.DB)
