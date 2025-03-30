@@ -12,6 +12,8 @@ services:
   guacd:
     image: guacamole/guacd:1.5.5
     restart: unless-stopped
+    ports:
+      - "4822:4822"
 
   redis:
     image: redis:7
