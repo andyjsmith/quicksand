@@ -24,9 +24,5 @@
 		"ghcr.io/devcontainers/features/go:1": {},
 		"ghcr.io/devcontainers/features/node:1": {},
 		"ghcr.io/nucleuscloud/devcontainer-features/sqlc:1": {}
-	},
-	"mounts": [
-		"target=${containerWorkspaceFolder}/client/node_modules,type=volume"
-	],
-	"postCreateCommand": "sudo chown vscode /workspace/client/node_modules && (cd client && npm install)"
+	}
 }

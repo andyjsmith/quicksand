@@ -1,1 +1,0 @@
-sudo chown -R $(id -u vscode):$(id -g vscode) /workspace/client/node_modules
