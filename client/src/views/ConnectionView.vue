@@ -16,6 +16,7 @@ import Textarea from 'primevue/textarea';
 import { useConfirm } from 'primevue/useconfirm';
 import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import {API_HOST, API_PATH} from "@/api/api.ts";
 
 const route = useRoute();
 const router = useRouter();
@@ -24,7 +25,7 @@ const confirm = useConfirm();
 const deploymentId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
 const deployment = ref<Deployment | null>(null);
 
-const wsUrl = `ws://${location.host}/api/v1/guac/tunnel`
+const wsUrl = `ws://${API_HOST}/${API_PATH}/guac/tunnel`
 
 const clipboardText = ref("");
 const display = ref<Guacamole.Display | null>(null);

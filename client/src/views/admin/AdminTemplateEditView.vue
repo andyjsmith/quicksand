@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getTemplateAdmin } from '@/api/templates';
+import {getTemplateAdmin, updateTemplate} from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import TemplateTile from '@/components/TemplateTile.vue';
 import TooltipChip from '@/components/TooltipChip.vue';
@@ -36,9 +36,11 @@ const addSoftware = () => {
 
 async function saveTemplate(e: Event) {
 	e.preventDefault();
-	const resp = await fetch(`/api/v1/admin/templates/${templateId}`, { method: 'PUT', body: JSON.stringify(template.value) });
-	if (!resp.ok) {
-		showError("Failed to save template", resp);
+  if (!template.value) {
+    return;
+  }
+  const resp = await updateTemplate(templateId, template.value);
+	if (resp === null) {
 		window.scrollTo(0, 0);
 	} else {
 		await router.push(`/templates/${templateId}`);

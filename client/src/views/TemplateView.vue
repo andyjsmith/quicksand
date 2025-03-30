@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { getNetworks } from '@/api/networks';
-import { getTemplate } from '@/api/templates';
+import {deployTemplate, getTemplate} from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import PageHeader from '@/components/PageHeader.vue';
 import { complementaryTextColor } from '@/helpers';
@@ -14,6 +14,7 @@ import ProgressBar from 'primevue/progressbar';
 import Select from 'primevue/select';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRoute } from 'vue-router';
+import {getDeployment} from "@/api/deployments.ts";
 
 const route = useRoute();
 
@@ -111,20 +112,12 @@ async function deploy() {
 
 	deployAction.status = DeployStatus.Deploying;
 
-	const resp = await fetch(
-		`/api/v1/templates/${deployAction.template.id}/deploy`,
-		{
-			method: 'POST',
-			body: new URLSearchParams({
-				network: deployAction.network.value
-			})
-		}
-	);
+  const resp = await deployTemplate(deployAction.template.id, deployAction.network.value);
 
 	let id = await parseDeployResponse(resp);
 	if (id) {
 		deployCheckInterval = setInterval(async () => {
-			const resp = await fetch(`/api/v1/deployments/${id}`);
+			const deployment = await getDeployment(id);
 			await parseDeployResponse(resp);
 		}, 2000);
 	}

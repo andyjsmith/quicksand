@@ -1,16 +1,17 @@
 <script setup lang="ts">
 import InterfaceSelector from '@/components/InterfaceSelector.vue';
 import MdIcon from '@/components/MdIcon.vue';
-import type { ProxmoxInterface } from '@/models';
-import { mdiClose } from '@mdi/js';
+import type {ProxmoxInterface} from '@/models';
+import {mdiClose} from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
 import Column from 'primevue/column';
 import DataTable from 'primevue/datatable';
 import InputText from 'primevue/inputtext';
 import ToggleSwitch from 'primevue/toggleswitch';
-import { useToast } from 'primevue/usetoast';
-import { ref } from 'vue';
+import {useToast} from 'primevue/usetoast';
+import {ref} from 'vue';
+import {getInterfaces} from "@/api/networks.ts";
 
 type NetworkConfig = {
 	management: {
@@ -64,8 +65,7 @@ const availableInterfaces = ref<ProxmoxInterface[] | null>(null);
 
 async function getBridgeInterfaces() {
 	availableInterfaces.value = null;
-	const response = await fetch("/api/v1/admin/networks/interfaces?type=bridge");
-	availableInterfaces.value = await response.json();
+  availableInterfaces.value = await getInterfaces();
 }
 
 function addNetwork() {
