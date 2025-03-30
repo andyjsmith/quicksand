@@ -1,15 +1,7 @@
 @import "tailwindcss";
+@import "tailwindcss-primeui";
 
 @layer tailwind-base, primeui, primevue, tailwind-utilities;
-
-@layer tailwind-base {
-  @tailwind base;
-}
-
-@layer tailwind-utilities {
-  @tailwind components;
-  @tailwind utilities;
-}
 
 /* Add default styles to elements after being reset by Tailwind */
 @layer tailwind-base {

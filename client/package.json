@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@rushstack/eslint-patch": "^1.10.4",
+    "@tailwindcss/vite": "^4.0.17",
     "@tsconfig/node22": "^22.0.1",
     "@types/guacamole-common-js": "^1.5.2",
     "@types/node": "^22.13.14",
@@ -31,8 +32,8 @@
     "eslint": "^9.23.0",
     "eslint-plugin-vue": "^10.0.0",
     "postcss": "^8.4.47",
-    "@tailwindcss/postcss": "^4.0.17",
     "tailwindcss": "^4.0.17",
+    "tailwindcss-primeui": "^0.6.1",
     "typescript": "^5.4.5",
     "vite": "^6.2.3",
     "vue-tsc": "^2.2.8"
