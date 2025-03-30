@@ -1,8 +1,9 @@
 import { showError } from "@/helpers";
 import type { Template, TemplateAdmin } from "@/models";
+import {API_BASE} from "@/api/api.ts";
 
 export async function getTemplates() {
-	const resp = await fetch('/api/v1/templates');
+	const resp = await fetch(`${API_BASE}/templates`);
 	if (!resp.ok) {
 		showError("Failed to get templates", resp);
 		return null;
@@ -12,7 +13,7 @@ export async function getTemplates() {
 }
 
 export async function getTemplate(id: number | string) {
-	const resp = await fetch(`/api/v1/templates/${id}`);
+	const resp = await fetch(`${API_BASE}/templates/${id}`);
 	if (!resp.ok) {
 		showError("Failed to get template", resp);
 		return null;
@@ -22,7 +23,7 @@ export async function getTemplate(id: number | string) {
 }
 
 export async function getTemplatesAdmin() {
-	const resp = await fetch('/api/v1/admin/templates');
+	const resp = await fetch(`${API_BASE}/admin/templates`);
 	if (!resp.ok) {
 		showError("Failed to get templates", resp);
 		return null;
@@ -32,7 +33,7 @@ export async function getTemplatesAdmin() {
 }
 
 export async function getTemplateAdmin(id: number | string) {
-	const resp = await fetch(`/api/v1/admin/templates/${id}`);
+	const resp = await fetch(`${API_BASE}/admin/templates/${id}`);
 	if (!resp.ok) {
 		showError("Failed to get template", resp);
 		return null;

@@ -1,5 +1,6 @@
 import { showError } from "@/helpers";
 import type { EventInfo } from "@/models";
+import {API_BASE} from "@/api/api.ts";
 
 type EventQuery = {
 	limit?: number;
@@ -19,7 +20,7 @@ type EventsResponse = {
  * @returns Array of deployments
  */
 export async function getEvents(query?: EventQuery): Promise<EventsResponse | null> {
-	const url = new URL('/api/v1/admin/events', location.href);
+	const url = new URL(`${API_BASE}/admin/events`, location.href);
 
 	if (query) {
 		for (const [key, value] of Object.entries(query)) {
