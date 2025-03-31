@@ -98,7 +98,7 @@ func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
 		DeploymentID: id,
 		Upid:         string(stopTask.UPID),
-		Vmid:         int32(deployment.Vmid),
+		Vmid:         deployment.Vmid,
 		Type:         string(tasks.TaskTypeDestroy),
 		Stage:        string(tasks.TaskStageStop),
 	})

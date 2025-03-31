@@ -16,13 +16,13 @@ func main() {
 	output := flag.String("o", "", "output file, or empty for hex to stdout")
 	flag.Parse()
 
-	config := &config.Config{
+	cfg := &config.Config{
 		Version:          uint8(*version),
 		NetworkInterface: *iface,
 		SharedFilesDir:   *sharedDir,
 	}
 
-	confBytes, err := config.Marshal()
+	confBytes, err := cfg.Marshal()
 	if err != nil {
 		panic(err)
 	}

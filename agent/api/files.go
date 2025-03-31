@@ -20,13 +20,13 @@ func ListFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	files, err := files.ListFiles(config.Get().SharedFilesDir)
+	filesList, err := files.ListFiles(config.Get().SharedFilesDir)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to list files")
 		return
 	}
 
-	render.JSON(w, r, files)
+	render.JSON(w, r, filesList)
 }
 
 func GetFile(w http.ResponseWriter, r *http.Request) {

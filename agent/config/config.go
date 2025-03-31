@@ -253,7 +253,7 @@ func searchBackwards(file *os.File, sequence []byte) (int64, error) {
 	buffer := make([]byte, bufferSize)
 
 	// Start from the end of the file
-	var position int64 = fileSize
+	var position = fileSize
 
 	for position > 0 {
 		// Calculate read size and position
@@ -271,7 +271,7 @@ func searchBackwards(file *os.File, sequence []byte) (int64, error) {
 
 		// Read chunk
 		n, err := io.ReadFull(file, buffer[:readSize])
-		if err != nil && err != io.ErrUnexpectedEOF {
+		if err != nil && !errors.Is(err, io.ErrUnexpectedEOF) {
 			return -1, err
 		}
 

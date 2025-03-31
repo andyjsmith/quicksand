@@ -16,7 +16,7 @@ func (c *Client) Templates() error {
 
 	slog.Info("Found " + strconv.Itoa(len(vms)) + " VMs")
 
-	templates := []*proxmox.VirtualMachine{}
+	var templates []*proxmox.VirtualMachine
 	for _, vm := range vms {
 		if vm.Template {
 			// if vm.Tags

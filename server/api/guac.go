@@ -20,11 +20,11 @@ type GuacServer struct {
 	Api       *API
 }
 
-func (a *API) NewGuacServer() *GuacServer {
+func (api *API) NewGuacServer() *GuacServer {
 	gs := GuacServer{
 		Sessions:  guac.NewMemorySessionStore(),
-		GuacdAddr: a.GuacdAddr,
-		Api:       a,
+		GuacdAddr: api.GuacdAddr,
+		Api:       api,
 	}
 
 	gs.Server = guac.NewServer(func(r *http.Request) (guac.Tunnel, error) {

@@ -42,7 +42,7 @@ const (
 )
 
 /*
-Proxmox task UPID
+Upid is the Proxmox task UPID
 
 Example: UPID:violet:0010CB15:01AA47C8:66400F20:vncproxy:101:root@pam:
 */

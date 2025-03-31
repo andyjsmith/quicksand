@@ -1,71 +1,70 @@
-import { showError } from "@/helpers";
-import type { Template, TemplateAdmin } from "@/models";
+import {showError} from "@/helpers";
+import type {Template, TemplateAdmin} from "@/models";
 import {API_BASE} from "@/api/api.ts";
-import {globalMessage} from "@/store.ts";
 
 export async function getTemplates() {
-	const resp = await fetch(`${API_BASE}/templates`);
-	if (!resp.ok) {
-		showError("Failed to get templates", resp);
-		return null;
-	}
+    const resp = await fetch(`${API_BASE}/templates`);
+    if (!resp.ok) {
+        showError("Failed to get templates", resp);
+        return null;
+    }
 
-	return await resp.json() as Template[];
+    return await resp.json() as Template[];
 }
 
 export async function getTemplate(id: number | string) {
-	const resp = await fetch(`${API_BASE}/templates/${id}`);
-	if (!resp.ok) {
-		showError("Failed to get template", resp);
-		return null;
-	}
+    const resp = await fetch(`${API_BASE}/templates/${id}`);
+    if (!resp.ok) {
+        showError("Failed to get template", resp);
+        return null;
+    }
 
-	return await resp.json() as Template;
+    return await resp.json() as Template;
 }
 
 export async function getTemplatesAdmin() {
-	const resp = await fetch(`${API_BASE}/admin/templates`);
-	if (!resp.ok) {
-		showError("Failed to get templates", resp);
-		return null;
-	}
+    const resp = await fetch(`${API_BASE}/admin/templates`);
+    if (!resp.ok) {
+        showError("Failed to get templates", resp);
+        return null;
+    }
 
-	return await resp.json() as TemplateAdmin[];
+    return await resp.json() as TemplateAdmin[];
 }
 
 export async function getTemplateAdmin(id: number | string) {
-	const resp = await fetch(`${API_BASE}/admin/templates/${id}`);
-	if (!resp.ok) {
-		showError("Failed to get template", resp);
-		return null;
-	}
+    const resp = await fetch(`${API_BASE}/admin/templates/${id}`);
+    if (!resp.ok) {
+        showError("Failed to get template", resp);
+        return null;
+    }
 
-	return await resp.json() as TemplateAdmin;
+    return await resp.json() as TemplateAdmin;
 }
 
 export async function deployTemplate(id: number | string, network: string) {
-	const resp = await fetch(
-		`${API_BASE}/templates/${id}/deploy`,
-		{
-			method: 'POST',
-			body: new URLSearchParams({
-				network: network
-			})
-		}
-	);
+    const resp = await fetch(
+        `${API_BASE}/templates/${id}/deploy`,
+        {
+            method: 'POST',
+            body: new URLSearchParams({
+                network: network
+            })
+        }
+    );
 
-	if (!resp.ok) {
-		showError("Failed to deploy template", resp);
-		return null;
-	}
-	return resp;
+    if (!resp.ok) {
+        showError("Failed to deploy template", resp);
+        return null;
+    }
+    return resp;
 }
 
 export async function updateTemplate(id: number | string, template: Template) {
-	const resp = await fetch(`${API_BASE}/admin/templates/${id}`, { method: 'PUT', body: JSON.stringify(template) });
-	if (!resp.ok) {
-		showError("Failed to save template", resp);
-		return null;
-	}
-	return resp;
+    const resp = await fetch(`${API_BASE}/admin/templates/${id}`, {method: 'PUT', body: JSON.stringify(template)});
+    if (!resp.ok) {
+        showError("Failed to save template", resp);
+        return null;
+    }
+    return resp;
 }

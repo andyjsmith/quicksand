@@ -25,7 +25,7 @@ func (api *API) GetAvailableInterfaces(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	d := []ProxmoxInterface{}
+	var d []ProxmoxInterface
 	for _, network := range networks {
 		if r.URL.Query().Has("type") && network.Type != r.URL.Query().Get("type") {
 			continue
@@ -76,6 +76,7 @@ func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, networks)
 }
 
+// ValidateNetwork ensures a network name is valid.
 // Possible values for network are "internet", "isolated", "warp", or a UUID corresponding to a custom network
 func (api *API) ValidateNetwork(id string) bool {
 	if (id == "internet") || (id == "isolated") || (id == "warp") {
