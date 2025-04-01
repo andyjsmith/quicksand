@@ -33,11 +33,11 @@ async function loadLazy(event?: DataTablePageEvent) {
 </script>
 
 <template>
-	<p>View high level events performed by users. For full logging, see <RouterLink to="/admin/logs">Logs</RouterLink>.</p>
-
 	<Card>
 		<template #title>Event History</template>
 		<template #content>
+      <p>View high level events performed by users. For full logging, see <RouterLink to="/admin/logs">Logs</RouterLink>.</p>
+
 			<DataTable :value="virtualEvents" :paginator="true" @page="loadLazy" :rows="limit" :rowsPerPageOptions="[10, 50, 100, 500]" @update:rows="limit = $event" :loading="loading">
 				<Column field="id" header="ID"></Column>
 				<Column field="type_string" header="Type"></Column>
