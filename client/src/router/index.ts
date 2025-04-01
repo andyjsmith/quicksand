@@ -114,6 +114,15 @@ const router = createRouter({
 						title: "Events",
 						backLink: "/admin"
 					}
+				},
+				{
+					path: "backup",
+					name: "admin-backup",
+					component: () => import("@/views/admin/AdminBackupView.vue"),
+					meta: {
+						title: "Backup & Restore",
+						backLink: "/admin"
+					}
 				}
 			]
 		}

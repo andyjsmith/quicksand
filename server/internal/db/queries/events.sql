@@ -28,3 +28,6 @@ LIMIT $2;
 SELECT COUNT(*) FROM "events"
 WHERE "timestamp" >= to_timestamp(sqlc.arg(after)::bigint)
 AND "timestamp" < to_timestamp(sqlc.arg(before)::bigint);
+
+-- name: DeleteAllEvents :exec
+DELETE FROM "events";

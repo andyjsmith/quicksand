@@ -76,6 +76,11 @@ func New(server *app.Server) *chi.Mux {
 			r.Route("/events", func(r chi.Router) {
 				r.Get("/", a.GetEvents)
 			})
+
+			r.Route("/config", func(r chi.Router) {
+				r.Post("/backup", a.BackupConfiguration)
+				r.Post("/restore", a.RestoreConfiguration)
+			})
 		})
 	})
 

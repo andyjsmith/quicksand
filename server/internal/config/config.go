@@ -55,7 +55,7 @@ type ConfigWithSchema struct {
 	Config
 }
 
-func Get() *Config {
+func Get() Config {
 	configurationLock.RLock()
 	defer configurationLock.RUnlock()
 
@@ -63,7 +63,7 @@ func Get() *Config {
 		panic("Configuration is not loaded")
 	}
 
-	return configuration
+	return *configuration
 }
 
 func Update(setter func(*Config)) {

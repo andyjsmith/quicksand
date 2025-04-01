@@ -15,7 +15,8 @@ const layout = computed(() => {
 
 <template>
   <Toast />
-  <ConfirmPopup></ConfirmPopup>
+  <ConfirmPopup />
+  <ConfirmDialog group="dialog" />
 
   <component :is="layout">
     <RouterView />

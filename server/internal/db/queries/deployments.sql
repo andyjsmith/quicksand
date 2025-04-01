@@ -19,7 +19,6 @@ LEFT JOIN templates t
 ON d.template_id = t.id
 WHERE d.user_id = $1;
 
-
 -- name: CreateDeployment :one
 INSERT INTO "deployments" (
 	"user_id",
@@ -41,6 +40,9 @@ WHERE id = $1;
 DELETE FROM deployments
 WHERE id = $1
 AND user_id = $2;
+
+-- name: DeleteAllDeployments :exec
+DELETE FROM deployments;
 
 -- name: UpdateDeployment :one
 UPDATE "deployments"
