@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/go-chi/render"
@@ -44,6 +45,11 @@ func (api *API) RestoreConfiguration(w http.ResponseWriter, r *http.Request) {
 
 	if err := json.NewDecoder(r.Body).Decode(&b); err != nil {
 		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse backup")
+		return
+	}
+
+	if b.Config == nil && b.Users == nil && b.Templates == nil {
+		ErrorResponse(w, r, errors.New("backup missing required fields"), http.StatusBadRequest, "Backup missing required fields")
 		return
 	}
 
