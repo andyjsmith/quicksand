@@ -1,5 +1,5 @@
 import {showError} from "@/helpers";
-import type {Template, TemplateAdmin} from "@/models";
+import type { Deployment, Template, TemplateAdmin } from "@/models";
 import {API_BASE} from "@/api/api.ts";
 
 export async function getTemplates() {
@@ -57,7 +57,7 @@ export async function deployTemplate(id: number | string, network: string) {
         showError("Failed to deploy template", resp);
         return null;
     }
-    return resp;
+    return await resp.json() as Deployment;
 }
 
 export async function updateTemplate(id: number | string, template: Template) {

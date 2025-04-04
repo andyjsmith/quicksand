@@ -74,16 +74,14 @@ const deployAction = reactive({
 
 let deployCheckInterval: number | undefined = undefined;
 
-async function parseDeployResponse(resp: Response): Promise<number | false> {
-  const respJSON = await resp.json();
-  if (!resp.ok) {
+async function parseDeployResponse(deployment: Deployment|null): Promise<number | false> {
+  if (!deployment) {
     deployAction.status = DeployStatus.Failed;
-    deployAction.message = (respJSON as Error).error;
+    // deployAction.message = (respJSON as Error).error;
     clearInterval(deployCheckInterval);
     return false;
   }
 
-  const deployment = (respJSON as Deployment);
   if (deployment.completed) {
     if (deployment.successful) {
       deployAction.status = DeployStatus.Deployed;
@@ -112,13 +110,13 @@ async function deploy() {
 
   deployAction.status = DeployStatus.Deploying;
 
-  const resp = await deployTemplate(deployAction.template.id, deployAction.network.value);
+  const deployment = await deployTemplate(deployAction.template.id, deployAction.network.value);
 
-  let id = await parseDeployResponse(resp);
+  let id = await parseDeployResponse(deployment);
   if (id) {
     deployCheckInterval = setInterval(async () => {
       const deployment = await getDeployment(id);
-      await parseDeployResponse(resp);
+      await parseDeployResponse(deployment);
     }, 2000);
   }
 }
