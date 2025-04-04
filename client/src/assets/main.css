@@ -57,6 +57,16 @@
   --p-card-title-font-weight: 600;
   --p-card-body-gap: 0.7rem;
   --p-tooltip-max-width: 20rem;
+  --p-overlay-modal-background: var(--p-content-background);
+  --p-overlay-select-background: var(--p-content-background);
+  --p-highlight-focus-background: color-mix(in srgb,var(--p-surface-400),transparent 76%);
+  --p-highlight-background: color-mix(in srgb,var(--p-surface-400),transparent 84%);
+  --p-form-field-focus-border-color: var(--p-surface-500);
+}
+
+.p-select:not(.p-disabled).p-focus, .p-select:not(.p-disabled):hover {
+  background-color: var(--p-highlight-background);
+  border-color: transparent;
 }
 
 .content {
@@ -89,6 +99,8 @@
     --p-form-field-border-color: var(--p-surface-800);
     --p-content-background: #040404;
     --p-text-color: rgb(240, 245, 250);
+    --p-dialog-border-color: var(--p-content-border-color);
+    --p-content-border-color: hsl(12 6.5% 15.1%);
 
     color: var(--p-text-color);
   }
