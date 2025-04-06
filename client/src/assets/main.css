@@ -90,6 +90,10 @@
   margin-bottom: 2rem;
 }
 
+a > .p-card {
+  margin-bottom: 0;
+}
+
 .p-card-footer {
   margin-top: 1rem;
 }
