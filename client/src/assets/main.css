@@ -94,6 +94,11 @@
   margin-top: 1rem;
 }
 
+.p-dialog {
+  max-width: 1200px;
+  min-width: min(400px, 100%);
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --p-form-field-border-color: var(--p-surface-800);

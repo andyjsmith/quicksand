@@ -51,8 +51,9 @@ const items = ref<MenuItem[]>([
 		<Menu :model="items" class="sidebar">
 			<template #start>
 				<div class="text-center my-5 flex items-center justify-center">
-					<RouterLink to="/">
+					<RouterLink to="/" class="flex items-center text-xl font-semibold">
 						<MdIcon :i="mdiTimerSand" size="30" />
+            Quicksand
 					</RouterLink>
 				</div>
 			</template>
@@ -80,14 +81,13 @@ const items = ref<MenuItem[]>([
 
 <style>
 .sidebar {
-	flex: 0 0 auto;
 	border-radius: 0;
 	border: none;
 	border-right: 1px solid var(--p-menu-border-color);
 	overflow: auto;
-	font-weight: 300;
-	font-size: 9pt;
-	min-width: 0;
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+  min-width: 16rem;
 }
 
 .sidebar.p-menu .p-menu-item:not(.p-highlight):not(.p-disabled)>.p-menu-item-content:hover,
@@ -97,19 +97,11 @@ const items = ref<MenuItem[]>([
 }
 
 .sidebar .p-menu-list {
-	gap: 0.4rem;
-}
-
-.sidebar .p-menu-item-link {
-	padding: 0.45rem;
+	gap: 0.5rem;
 }
 
 .sidebar .p-menu-item-content {
 	border-radius: 0.7rem;
-
-	& .p-menu-item-link {
-		flex-direction: column;
-	}
 }
 </style>
 
