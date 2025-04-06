@@ -8,17 +8,23 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    Accordion: typeof import('primevue/accordion')['default']
+    AccordionContent: typeof import('primevue/accordioncontent')['default']
+    AccordionHeader: typeof import('primevue/accordionheader')['default']
+    AccordionPanel: typeof import('primevue/accordionpanel')['default']
     Button: typeof import('primevue/button')['default']
     Card: typeof import('primevue/card')['default']
     Column: typeof import('primevue/column')['default']
     ConfirmDialog: typeof import('primevue/confirmdialog')['default']
     FileUpload: typeof import('primevue/fileupload')['default']
+    InputText: typeof import('primevue/inputtext')['default']
     InterfaceSelector: typeof import('./src/components/InterfaceSelector.vue')['default']
     MdIcon: typeof import('./src/components/MdIcon.vue')['default']
     Message: typeof import('primevue/message')['default']
     PageHeader: typeof import('./src/components/PageHeader.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
+    Slider: typeof import('primevue/slider')['default']
     TemplateTile: typeof import('./src/components/TemplateTile.vue')['default']
     TooltipChip: typeof import('./src/components/TooltipChip.vue')['default']
   }

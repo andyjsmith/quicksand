@@ -1,20 +1,20 @@
 <script setup lang="ts">
-import {getNetworks} from '@/api/networks';
-import {deployTemplate, getTemplate} from '@/api/templates';
-import MdIcon from '@/components/MdIcon.vue';
-import PageHeader from '@/components/PageHeader.vue';
-import {complementaryTextColor} from '@/helpers';
-import type {Deployment, Error, Networks, Template} from '@/models';
-import {mdiCloud, mdiPlay, mdiShield, mdiWeb} from '@mdi/js';
-import Button from 'primevue/button';
-import Card from 'primevue/card';
-import Dialog from 'primevue/dialog';
-import Message from 'primevue/message';
-import ProgressBar from 'primevue/progressbar';
-import Select from 'primevue/select';
-import {computed, onMounted, reactive, ref} from 'vue';
-import {useRoute} from 'vue-router';
-import {getDeployment} from "@/api/deployments.ts";
+import { getNetworks } from "@/api/networks";
+import { deployTemplate, getTemplate } from "@/api/templates";
+import MdIcon from "@/components/MdIcon.vue";
+import PageHeader from "@/components/PageHeader.vue";
+import { complementaryTextColor } from "@/helpers";
+import type { Deployment, Networks, Template } from "@/models";
+import { mdiChip, mdiCloud, mdiCpu64Bit, mdiMemory, mdiPlay, mdiShield, mdiWeb } from "@mdi/js";
+import Button from "primevue/button";
+import Card from "primevue/card";
+import Dialog from "primevue/dialog";
+import Message from "primevue/message";
+import ProgressBar from "primevue/progressbar";
+import Select from "primevue/select";
+import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute } from "vue-router";
+import { getDeployment } from "@/api/deployments.ts";
 
 const route = useRoute();
 
@@ -31,6 +31,21 @@ type NetworkOption = {
   icon?: string;
 }
 
+type DeployOptions = {
+  name: string;
+  network: string;
+  cpus: number;
+  memory: number;
+}
+const deployOptions = reactive<DeployOptions>({
+  name: "",
+  network: "",
+  cpus: 2,
+  memory: 4096,
+});
+
+const deployMemoryToGb = computed(() => deployOptions.memory / 1024);
+
 const networkOptions = computed<NetworkOption[]>(() => {
   if (!networks.value) {
     return [];
@@ -39,18 +54,18 @@ const networkOptions = computed<NetworkOption[]>(() => {
   const availableNetworks = [];
 
   if (networks.value.internet) {
-    availableNetworks.push({label: 'Internet', value: 'internet', icon: mdiWeb});
+    availableNetworks.push({ label: "Internet", value: "internet", icon: mdiWeb });
   }
   if (networks.value.isolated) {
-    availableNetworks.push({label: 'Isolated', value: 'isolated', icon: mdiShield});
+    availableNetworks.push({ label: "Isolated", value: "isolated", icon: mdiShield });
   }
   if (networks.value.warp) {
-    availableNetworks.push({label: 'Cloudflare WARP', value: 'warp', icon: mdiCloud});
+    availableNetworks.push({ label: "Cloudflare WARP", value: "warp", icon: mdiCloud });
   }
 
   for (const customNetwork of networks.value.custom) {
     if (customNetwork.enabled) {
-      availableNetworks.push({label: customNetwork.name, value: customNetwork.id});
+      availableNetworks.push({ label: customNetwork.name, value: customNetwork.id });
     }
   }
 
@@ -70,11 +85,11 @@ const deployAction = reactive({
   template: undefined as Template | undefined,
   network: null as NetworkOption | null,
   status: DeployStatus.NotDeployed
-})
+});
 
 let deployCheckInterval: number | undefined = undefined;
 
-async function parseDeployResponse(deployment: Deployment|null): Promise<number | false> {
+async function parseDeployResponse(deployment: Deployment | null): Promise<number | false> {
   if (!deployment) {
     deployAction.status = DeployStatus.Failed;
     // deployAction.message = (respJSON as Error).error;
@@ -125,7 +140,7 @@ onMounted(async () => {
   template.value = await getTemplate(templateId);
   networks.value = await getNetworks();
   if (networkOptions.value.length > 0) {
-    deployAction.network = networkOptions.value[0]
+    deployAction.network = networkOptions.value[0];
   }
   deployAction.network = networkOptions.value[0];
 });
@@ -133,14 +148,14 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageHeader title="Template" back-link="/templates"/>
+  <PageHeader title="Template" back-link="/templates" />
 
   <div v-if="template">
     <div class="rounded-lg p-6 text-center flex flex-col gap-5"
          :style="{ color: textColor, backgroundColor: '#' + template.color }">
       <div class="flex min-h-20 items-center gap-4 mx-auto">
         <div class="aspect-square max-h-14">
-          <img :src="template.icon" class="min-h-full min-w-full h-full w-full"/>
+          <img :src="template.icon" class="min-h-full min-w-full h-full w-full" />
         </div>
         <h1 class="text-3xl font-medium">{{ template.name }}</h1>
       </div>
@@ -149,7 +164,7 @@ onMounted(async () => {
                 :style="{ color: '#' + template.color, backgroundColor: complementaryTextColor(template.color) }"
                 @click="openDeployDialog(template)">
           <div class="flex items-center gap-2">
-            <MdIcon :i="mdiPlay"/>
+            <MdIcon :i="mdiPlay" />
             Deploy
           </div>
         </Button>
@@ -186,27 +201,58 @@ onMounted(async () => {
             :draggable="false">
       <div v-if="deployAction.status === DeployStatus.NotDeployed">
         <div class="input-group mb-5">
+          <label for="name">Name</label>
+          <InputText type="text" placeholder="Optional" v-model="deployOptions.name" class="w-full" />
+        </div>
+        <div class="input-group mb-5">
           <label for="network">Network</label>
           <Select id="network" v-model="deployAction.network" :options="networkOptions" option-label="label"
                   v-if="deployAction.status === DeployStatus.NotDeployed" placeholder="Select a network" class="w-full">
             <template #option="{ option }">
               <div class="flex gap-2  w-full">
-                <MdIcon :i="option.icon" size="1lh"/>
+                <MdIcon :i="option.icon" size="1lh" />
                 {{ option.label }}
               </div>
             </template>
             <template #value="{ value }">
               <div v-if="value" class="flex gap-2  w-full">
-                <MdIcon :i="value.icon" size="1lh"/>
+                <MdIcon :i="value.icon" size="1lh" />
                 {{ value.label }}
               </div>
             </template>
           </Select>
         </div>
 
+        <div class="card">
+          <Accordion value="0">
+            <AccordionPanel value="0">
+              <AccordionHeader>More options</AccordionHeader>
+              <AccordionContent>
+                <div class="flex justify-between gap-2 mb-2">
+                  <label for="cpuCount">CPU Cores</label>
+                  <div>{{deployOptions.cpus}} vCPU</div>
+                </div>
+                <div class="flex gap-4 mb-4 items-center">
+                  <MdIcon :i="mdiMemory" class="shrink" />
+                  <Slider v-model="deployOptions.cpus" name="cpuCount" :step="1" :min="1" :max="8" class="grow" />
+                </div>
+
+                <div class="flex justify-between gap-2 mb-2">
+                  <label for="memory">Memory</label>
+                  <div>{{deployMemoryToGb}} GiB</div>
+                </div>
+                <div class="flex gap-4 mb-4 items-center">
+                  <MdIcon :i="mdiChip" class="shrink" />
+                  <Slider v-model="deployOptions.memory" name="memory" :step="512" :min="512" :max="16 * 1024" class="grow" />
+                </div>
+              </AccordionContent>
+            </AccordionPanel>
+          </Accordion>
+        </div>
+
         <Button @click="deploy" class="w-full text-xl">
           <div class="flex items-center gap-2">
-            <MdIcon :i="mdiPlay" size="1lh"/>
+            <MdIcon :i="mdiPlay" size="1lh" />
             Deploy
           </div>
         </Button>
