@@ -97,7 +97,6 @@ type Template struct {
 	Description string           `json:"description"`
 	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
-	Color       string           `json:"color"`
 	Iface       string           `json:"iface"`
 	Username    string           `json:"username"`
 	Password    string           `json:"password"`

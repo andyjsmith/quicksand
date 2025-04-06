@@ -24,7 +24,6 @@ type TemplateSanitized struct {
 	Description string           `json:"description"`
 	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
-	Color       string           `json:"color"`
 	Iface       string           `json:"-"`
 	Username    string           `json:"-"`
 	Password    string           `json:"-"`
@@ -206,7 +205,6 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		Description: template.Description,
 		Software:    template.Software,
 		Icon:        template.Icon,
-		Color:       template.Color,
 		Iface:       template.Iface,
 		Username:    template.Username,
 		Password:    template.Password,

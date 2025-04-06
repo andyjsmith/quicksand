@@ -183,7 +183,7 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 }
 
 const listUserDeployments = `-- name: ListUserDeployments :many
-SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, d.network, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, d.network, t.name AS template_name, t.icon AS template_icon
 FROM deployments d
 LEFT JOIN templates t
 ON d.template_id = t.id
@@ -191,18 +191,17 @@ WHERE d.user_id = $1
 `
 
 type ListUserDeploymentsRow struct {
-	ID            uuid.UUID        `json:"id"`
-	UserID        uuid.UUID        `json:"user_id"`
-	TemplateID    uuid.UUID        `json:"template_id"`
-	Vmid          int32            `json:"vmid"`
-	Successful    bool             `json:"successful"`
-	Completed     bool             `json:"completed"`
-	CreatedAt     pgtype.Timestamp `json:"created_at"`
-	Status        DeploymentStatus `json:"status"`
-	Network       string           `json:"network"`
-	TemplateName  pgtype.Text      `json:"template_name"`
-	TemplateIcon  pgtype.Text      `json:"template_icon"`
-	TemplateColor pgtype.Text      `json:"template_color"`
+	ID           uuid.UUID        `json:"id"`
+	UserID       uuid.UUID        `json:"user_id"`
+	TemplateID   uuid.UUID        `json:"template_id"`
+	Vmid         int32            `json:"vmid"`
+	Successful   bool             `json:"successful"`
+	Completed    bool             `json:"completed"`
+	CreatedAt    pgtype.Timestamp `json:"created_at"`
+	Status       DeploymentStatus `json:"status"`
+	Network      string           `json:"network"`
+	TemplateName pgtype.Text      `json:"template_name"`
+	TemplateIcon pgtype.Text      `json:"template_icon"`
 }
 
 func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]ListUserDeploymentsRow, error) {
@@ -226,7 +225,6 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]
 			&i.Network,
 			&i.TemplateName,
 			&i.TemplateIcon,
-			&i.TemplateColor,
 		); err != nil {
 			return nil, err
 		}

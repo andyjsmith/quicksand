@@ -16,7 +16,6 @@ CREATE TABLE "templates" (
 	"description" text NOT NULL,
 	"software" text[] NOT NULL,
 	"icon" text NOT NULL,
-	"color" text NOT NULL,
 	"iface" text NOT NULL,
 	"username" text NOT NULL,
 	"password" text NOT NULL,

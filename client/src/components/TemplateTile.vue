@@ -1,7 +1,5 @@
 <script setup lang="ts">
-import { complementaryTextColor } from '@/helpers';
 import type { Template } from '@/models';
-import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 
 const props = defineProps<{
@@ -9,16 +7,14 @@ const props = defineProps<{
 	preview?: boolean
 }>();
 
-const textColor = computed(() => complementaryTextColor(props.template.color));
-
 </script>
 
 <template>
-	<RouterLink :to="preview ? '' : `/templates/${props.template.id}`" class="template-tile" :style="{ backgroundColor: '#' + props.template.color }" :class="preview && 'preview'">
+	<RouterLink :to="preview ? '' : `/templates/${props.template.id}`" class="template-tile" :class="preview && 'preview'">
 		<div class="h-4/5 aspect-square" v-if="template.icon">
 			<img :src="props.template.icon" class="min-h-full min-w-full" />
 		</div>
-		<div class="text-xl" :style="{ color: textColor }">{{ props.template.name }}</div>
+		<div class="text-xl">{{ props.template.name }}</div>
 	</RouterLink>
 </template>
 

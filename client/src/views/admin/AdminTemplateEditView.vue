@@ -3,13 +3,11 @@ import {getTemplateAdmin, updateTemplate} from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import TemplateTile from '@/components/TemplateTile.vue';
 import TooltipChip from '@/components/TooltipChip.vue';
-import { showError } from '@/helpers';
 import type { TemplateAdmin } from '@/models';
 import { globalMessage } from '@/store';
 import { mdiClose, mdiPlus } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
-import ColorPicker from 'primevue/colorpicker';
 import InputText from 'primevue/inputtext';
 import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
@@ -104,11 +102,6 @@ onMounted(async () => {
 				<div class="field">
 					<label for="icon">Icon</label>
 					<InputText v-model="template.icon" id="icon" />
-				</div>
-				<div class="field">
-					<label for="color">Color</label>
-					<ColorPicker v-model="template.color" inline id="color" format="hex" />
-					<InputText v-model="template.color" id="color" maxlength="6" />
 				</div>
 			</template>
 		</Card>

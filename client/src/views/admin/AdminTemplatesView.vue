@@ -39,11 +39,6 @@ const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(
 						<img :src="data.icon" style="width: auto; height: 1lh;" />
 					</template>
 				</Column>
-				<Column field="color" header="Color">
-					<template #body="{ data }">
-						<div class="w-4 h-4 rounded-full" :style="`background-color: #${data.color}`"></div>
-					</template>
-				</Column>
 				<Column field="created_at" header="Created" sortable>
 					<template #body="{ data }">
 						<span :title="data.created_at">

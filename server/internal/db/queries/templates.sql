@@ -9,9 +9,9 @@ SELECT *
 FROM templates;
 
 -- name: CreateTemplate :one
-INSERT INTO templates (enabled, vmid, name, description, software, icon, color, iface, username, password, created_at,
+INSERT INTO templates (enabled, vmid, name, description, software, icon, iface, username, password, created_at,
                        created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING *;
 
 -- name: DeleteTemplate :exec
@@ -30,10 +30,9 @@ SET vmid        = $2,
     description = $4,
     software    = $5,
     icon        = $6,
-    color       = $7,
-    iface       = $8,
-    username    = $9,
-    password    = $10,
-    enabled     = $11
+    iface       = $7,
+    username    = $8,
+    password    = $9,
+    enabled     = $10
 WHERE id = $1
 RETURNING *;

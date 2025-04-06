@@ -5,7 +5,6 @@ export type Template = {
 	description: string
 	software: string[]
 	icon: string
-	color: string
 	created_at: string
 	created_by: number
 }
@@ -17,7 +16,6 @@ export type TemplateAdmin = {
 	description: string
 	software: string[]
 	icon: string
-	color: string
 	vmid: number
 	iface: string
 	username: string
@@ -35,7 +33,6 @@ export type Deployment = {
 	status: string
 	template_name: string
 	template_icon: string
-	template_color: string
 }
 
 export type Error = {

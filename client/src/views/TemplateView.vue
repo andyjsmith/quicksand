@@ -3,7 +3,6 @@ import { getNetworks } from "@/api/networks";
 import { deployTemplate, getTemplate } from "@/api/templates";
 import MdIcon from "@/components/MdIcon.vue";
 import PageHeader from "@/components/PageHeader.vue";
-import { complementaryTextColor } from "@/helpers";
 import type { Deployment, Networks, Template } from "@/models";
 import { mdiChip, mdiCloud, mdiCpu64Bit, mdiMemory, mdiPlay, mdiShield, mdiWeb } from "@mdi/js";
 import Button from "primevue/button";
@@ -23,7 +22,6 @@ const deploymentId = ref<number>();
 
 const template = ref<Template | null>(null);
 const networks = ref<Networks | null>(null);
-const textColor = computed(() => complementaryTextColor(template.value?.color));
 
 type NetworkOption = {
   label: string;
@@ -151,8 +149,7 @@ onMounted(async () => {
   <PageHeader title="Template" back-link="/templates" />
 
   <div v-if="template">
-    <div class="rounded-lg p-6 text-center flex flex-col gap-5"
-         :style="{ color: textColor, backgroundColor: '#' + template.color }">
+    <div class="rounded-lg p-6 text-center flex flex-col gap-5">
       <div class="flex min-h-20 items-center gap-4 mx-auto">
         <div class="aspect-square max-h-14">
           <img :src="template.icon" class="min-h-full min-w-full h-full w-full" />
@@ -161,7 +158,6 @@ onMounted(async () => {
       </div>
       <div>
         <Button class="text-2xl template-btn" severity="contrast"
-                :style="{ color: '#' + template.color, backgroundColor: complementaryTextColor(template.color) }"
                 @click="openDeployDialog(template)">
           <div class="flex items-center gap-2">
             <MdIcon :i="mdiPlay" />

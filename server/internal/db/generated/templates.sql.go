@@ -13,10 +13,10 @@ import (
 )
 
 const createTemplate = `-- name: CreateTemplate :one
-INSERT INTO templates (enabled, vmid, name, description, software, icon, color, iface, username, password, created_at,
+INSERT INTO templates (enabled, vmid, name, description, software, icon, iface, username, password, created_at,
                        created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+RETURNING id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
 `
 
 type CreateTemplateParams struct {
@@ -26,7 +26,6 @@ type CreateTemplateParams struct {
 	Description string           `json:"description"`
 	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
-	Color       string           `json:"color"`
 	Iface       string           `json:"iface"`
 	Username    string           `json:"username"`
 	Password    string           `json:"password"`
@@ -42,7 +41,6 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		arg.Description,
 		arg.Software,
 		arg.Icon,
-		arg.Color,
 		arg.Iface,
 		arg.Username,
 		arg.Password,
@@ -58,7 +56,6 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		&i.Description,
 		&i.Software,
 		&i.Icon,
-		&i.Color,
 		&i.Iface,
 		&i.Username,
 		&i.Password,
@@ -90,7 +87,7 @@ func (q *Queries) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 }
 
 const getTemplate = `-- name: GetTemplate :one
-SELECT id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
+SELECT id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
 FROM templates
 WHERE id = $1
 LIMIT 1
@@ -107,7 +104,6 @@ func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (Template, erro
 		&i.Description,
 		&i.Software,
 		&i.Icon,
-		&i.Color,
 		&i.Iface,
 		&i.Username,
 		&i.Password,
@@ -118,7 +114,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (Template, erro
 }
 
 const listTemplates = `-- name: ListTemplates :many
-SELECT id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
+SELECT id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
 FROM templates
 `
 
@@ -139,7 +135,6 @@ func (q *Queries) ListTemplates(ctx context.Context) ([]Template, error) {
 			&i.Description,
 			&i.Software,
 			&i.Icon,
-			&i.Color,
 			&i.Iface,
 			&i.Username,
 			&i.Password,
@@ -163,13 +158,12 @@ SET vmid        = $2,
     description = $4,
     software    = $5,
     icon        = $6,
-    color       = $7,
-    iface       = $8,
-    username    = $9,
-    password    = $10,
-    enabled     = $11
+    iface       = $7,
+    username    = $8,
+    password    = $9,
+    enabled     = $10
 WHERE id = $1
-RETURNING id, enabled, vmid, name, description, software, icon, color, iface, username, password, created_at, created_by
+RETURNING id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
 `
 
 type UpdateTemplateParams struct {
@@ -179,7 +173,6 @@ type UpdateTemplateParams struct {
 	Description string    `json:"description"`
 	Software    []string  `json:"software"`
 	Icon        string    `json:"icon"`
-	Color       string    `json:"color"`
 	Iface       string    `json:"iface"`
 	Username    string    `json:"username"`
 	Password    string    `json:"password"`
@@ -194,7 +187,6 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		arg.Description,
 		arg.Software,
 		arg.Icon,
-		arg.Color,
 		arg.Iface,
 		arg.Username,
 		arg.Password,
@@ -209,7 +201,6 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		&i.Description,
 		&i.Software,
 		&i.Icon,
-		&i.Color,
 		&i.Iface,
 		&i.Username,
 		&i.Password,

@@ -13,7 +13,7 @@ LIMIT 1;
 SELECT * FROM deployments;
 
 -- name: ListUserDeployments :many
-SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, d.network, t.name AS template_name, t.icon AS template_icon, t.color AS template_color
+SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, d.network, t.name AS template_name, t.icon AS template_icon
 FROM deployments d
 LEFT JOIN templates t
 ON d.template_id = t.id

@@ -96,7 +96,6 @@ func (api *API) RestoreConfiguration(w http.ResponseWriter, r *http.Request) {
 				Description: t.Description,
 				Software:    t.Software,
 				Icon:        t.Icon,
-				Color:       t.Color,
 				Iface:       t.Iface,
 				Username:    t.Username,
 				Password:    t.Password,

@@ -26,18 +26,17 @@ type DeploymentResponse struct {
 }
 
 type UserDeploymentResponse struct {
-	ID            uuid.UUID           `json:"id"`
-	UserID        uuid.UUID           `json:"user_id"`
-	TemplateID    uuid.UUID           `json:"template_id"`
-	Vmid          int32               `json:"-"`
-	Successful    bool                `json:"successful"`
-	Completed     bool                `json:"completed"`
-	CreatedAt     pgtype.Timestamp    `json:"created_at"`
-	Status        db.DeploymentStatus `json:"status"`
-	Network       string              `json:"network"`
-	TemplateName  pgtype.Text         `json:"template_name"`
-	TemplateIcon  pgtype.Text         `json:"template_icon"`
-	TemplateColor pgtype.Text         `json:"template_color"`
+	ID           uuid.UUID           `json:"id"`
+	UserID       uuid.UUID           `json:"user_id"`
+	TemplateID   uuid.UUID           `json:"template_id"`
+	Vmid         int32               `json:"-"`
+	Successful   bool                `json:"successful"`
+	Completed    bool                `json:"completed"`
+	CreatedAt    pgtype.Timestamp    `json:"created_at"`
+	Status       db.DeploymentStatus `json:"status"`
+	Network      string              `json:"network"`
+	TemplateName pgtype.Text         `json:"template_name"`
+	TemplateIcon pgtype.Text         `json:"template_icon"`
 }
 
 func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {
