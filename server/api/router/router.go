@@ -62,6 +62,10 @@ func New(server *app.Server) *chi.Mux {
 			r.Get("/", a.GetNetworks)
 		})
 
+		r.Route("/tasks", func(r chi.Router) {
+			r.Get("/", a.GetUserTasks)
+		})
+
 		r.Route("/admin", func(r chi.Router) {
 			r.Route("/templates", func(r chi.Router) {
 				r.Get("/", a.ListTemplatesAdmin)

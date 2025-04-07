@@ -54,10 +54,12 @@ CREATE TABLE "deployments" (
 CREATE TABLE "tasks" (
 	"id" uuid DEFAULT gen_random_uuid() NOT NULL,
 	"deployment_id" uuid NOT NULL,
+    "user_id" uuid NOT NULL,
 	"upid" text NOT NULL,
 	"vmid" integer NOT NULL,
 	"type" text NOT NULL,
 	"stage" text NOT NULL,
+    "progress" integer NOT NULL DEFAULT -1,
 	"start_time" timestamp DEFAULT now() NOT NULL,
 	CONSTRAINT "tasks_pk" PRIMARY KEY ("id"),
 	CONSTRAINT "tasks_unique_upid" UNIQUE ("upid")

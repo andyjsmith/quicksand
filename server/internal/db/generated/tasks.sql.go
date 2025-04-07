@@ -14,39 +14,47 @@ import (
 const createTask = `-- name: CreateTask :one
 INSERT INTO "tasks" (
 	"deployment_id",
+    "user_id",
 	"upid",
 	"vmid",
 	"type",
-	"stage"
+	"stage",
+    "progress"
 ) VALUES (
-	$1, $2, $3, $4, $5
-) RETURNING id, deployment_id, upid, vmid, type, stage, start_time
+	$1, $2, $3, $4, $5, $6, $7
+) RETURNING id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
 `
 
 type CreateTaskParams struct {
 	DeploymentID uuid.UUID `json:"deployment_id"`
+	UserID       uuid.UUID `json:"user_id"`
 	Upid         string    `json:"upid"`
 	Vmid         int32     `json:"vmid"`
 	Type         string    `json:"type"`
 	Stage        string    `json:"stage"`
+	Progress     int32     `json:"progress"`
 }
 
 func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, error) {
 	row := q.db.QueryRow(ctx, createTask,
 		arg.DeploymentID,
+		arg.UserID,
 		arg.Upid,
 		arg.Vmid,
 		arg.Type,
 		arg.Stage,
+		arg.Progress,
 	)
 	var i Task
 	err := row.Scan(
 		&i.ID,
 		&i.DeploymentID,
+		&i.UserID,
 		&i.Upid,
 		&i.Vmid,
 		&i.Type,
 		&i.Stage,
+		&i.Progress,
 		&i.StartTime,
 	)
 	return i, err
@@ -63,7 +71,7 @@ func (q *Queries) DeleteTask(ctx context.Context, id uuid.UUID) error {
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, deployment_id, upid, vmid, type, stage, start_time FROM tasks
+SELECT id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time FROM tasks
 WHERE id = $1
 LIMIT 1
 `
@@ -74,17 +82,19 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 	err := row.Scan(
 		&i.ID,
 		&i.DeploymentID,
+		&i.UserID,
 		&i.Upid,
 		&i.Vmid,
 		&i.Type,
 		&i.Stage,
+		&i.Progress,
 		&i.StartTime,
 	)
 	return i, err
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT id, deployment_id, upid, vmid, type, stage, start_time FROM tasks
+SELECT id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time FROM tasks
 `
 
 func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
@@ -99,10 +109,47 @@ func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
 		if err := rows.Scan(
 			&i.ID,
 			&i.DeploymentID,
+			&i.UserID,
 			&i.Upid,
 			&i.Vmid,
 			&i.Type,
 			&i.Stage,
+			&i.Progress,
+			&i.StartTime,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserTasks = `-- name: ListUserTasks :many
+SELECT id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time FROM tasks
+WHERE "user_id" = $1
+`
+
+func (q *Queries) ListUserTasks(ctx context.Context, userID uuid.UUID) ([]Task, error) {
+	rows, err := q.db.Query(ctx, listUserTasks, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Task
+	for rows.Next() {
+		var i Task
+		if err := rows.Scan(
+			&i.ID,
+			&i.DeploymentID,
+			&i.UserID,
+			&i.Upid,
+			&i.Vmid,
+			&i.Type,
+			&i.Stage,
+			&i.Progress,
 			&i.StartTime,
 		); err != nil {
 			return nil, err
@@ -118,28 +165,37 @@ func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
 const updateTask = `-- name: UpdateTask :one
 UPDATE "tasks"
 SET
-	"upid" = $2, 
-	"stage" = $3
+	"upid" = $2,
+	"stage" = $3,
+    "progress" = $4
 WHERE "id" = $1
-RETURNING id, deployment_id, upid, vmid, type, stage, start_time
+RETURNING id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
 `
 
 type UpdateTaskParams struct {
-	ID    uuid.UUID `json:"id"`
-	Upid  string    `json:"upid"`
-	Stage string    `json:"stage"`
+	ID       uuid.UUID `json:"id"`
+	Upid     string    `json:"upid"`
+	Stage    string    `json:"stage"`
+	Progress int32     `json:"progress"`
 }
 
 func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, error) {
-	row := q.db.QueryRow(ctx, updateTask, arg.ID, arg.Upid, arg.Stage)
+	row := q.db.QueryRow(ctx, updateTask,
+		arg.ID,
+		arg.Upid,
+		arg.Stage,
+		arg.Progress,
+	)
 	var i Task
 	err := row.Scan(
 		&i.ID,
 		&i.DeploymentID,
+		&i.UserID,
 		&i.Upid,
 		&i.Vmid,
 		&i.Type,
 		&i.Stage,
+		&i.Progress,
 		&i.StartTime,
 	)
 	return i, err

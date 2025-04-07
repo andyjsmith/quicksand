@@ -27,6 +27,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     Slider: typeof import('primevue/slider')['default']
+    Toast: typeof import('primevue/toast')['default']
     TooltipChip: typeof import('./src/components/TooltipChip.vue')['default']
   }
   export interface ComponentCustomProperties {

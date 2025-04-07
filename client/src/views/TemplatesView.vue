@@ -297,3 +297,9 @@ async function deploy() {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+.deployments-toast {
+  border: 1px solid var(--p-menu-border-color);
+}
+</style>

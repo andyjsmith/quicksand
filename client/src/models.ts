@@ -72,3 +72,15 @@ export type EventInfo = {
 	username: string
 	message: string
 }
+
+export type Task = {
+	id: string
+	deployment_id: string
+	user_id: string
+	upid: string
+	vmid: number
+	type: string
+	stage: string
+	progress: number
+	start_time: string
+}

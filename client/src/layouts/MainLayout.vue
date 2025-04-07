@@ -1,114 +1,163 @@
 <script setup lang="ts">
-import MdIcon from '@/components/MdIcon.vue';
-import { mdiAccount, mdiCog, mdiHome, mdiMonitor, mdiNote, mdiShield, mdiSwapHorizontal, mdiTimerSand } from '@mdi/js';
-import Menu from 'primevue/menu';
-import type { MenuItem } from 'primevue/menuitem';
-import { ref } from 'vue';
+import MdIcon from "@/components/MdIcon.vue";
+import { mdiAccount, mdiCog, mdiHome, mdiMonitor, mdiNote, mdiShield, mdiSwapHorizontal, mdiTimerSand } from "@mdi/js";
+import Menu from "primevue/menu";
+import type { MenuItem } from "primevue/menuitem";
+import { onMounted, ref } from "vue";
+import ProgressBar from "primevue/progressbar";
+import { getUserTasks } from "@/api/tasks.ts";
+import { currentUserId, tasks } from "@/store.ts";
 
 const items = ref<MenuItem[]>([
-	{
-		label: 'Home',
-		icon: mdiHome,
-		route: "/"
-	},
-	{
-		label: 'Deployments',
-		icon: mdiMonitor,
-		route: "/deployments"
-	},
-	{
-		label: 'Templates',
-		icon: mdiNote,
-		route: "/templates"
-	},
-	{
-		label: 'File Transfer',
-		icon: mdiSwapHorizontal,
-		route: ""
-	},
-	{
-		label: 'Administration',
-		icon: mdiShield,
-		route: "/admin"
-	},
-	{
-		separator: true,
-	},
-	{
-		label: 'Settings',
-		icon: mdiCog,
-		route: "/settings"
-	},
-	{
-		label: 'Profile',
-		icon: mdiAccount
-	}
+  {
+    label: "Home",
+    icon: mdiHome,
+    route: "/"
+  },
+  {
+    label: "Deployments",
+    icon: mdiMonitor,
+    route: "/deployments"
+  },
+  {
+    label: "Templates",
+    icon: mdiNote,
+    route: "/templates"
+  },
+  {
+    label: "File Transfer",
+    icon: mdiSwapHorizontal,
+    route: ""
+  },
+  {
+    label: "Administration",
+    icon: mdiShield,
+    route: "/admin"
+  },
+  {
+    separator: true
+  },
+  {
+    label: "Settings",
+    icon: mdiCog,
+    route: "/settings"
+  },
+  {
+    label: "Profile",
+    icon: mdiAccount
+  }
 ]);
+
+let taskFetchInterval: number | null = null;
+
+onMounted(() => {
+  taskFetchInterval = setInterval(async () => {
+    if (!currentUserId.value) {
+      if (taskFetchInterval) {
+        clearInterval(taskFetchInterval);
+      }
+      return;
+    }
+    const fetchedTasks = await getUserTasks(currentUserId.value); // TODO
+    if (fetchedTasks == null || fetchedTasks.length === 0) {
+      tasks.value = [];
+      if (taskFetchInterval) clearInterval(taskFetchInterval);
+    } else {
+      tasks.value = fetchedTasks;
+    }
+  }, 5000);
+});
 </script>
 
 <template>
-	<div class="flex h-screen">
-		<Menu :model="items" class="sidebar">
-			<template #start>
-				<div class="text-center my-5 flex items-center justify-center">
-					<RouterLink to="/" class="flex items-center text-xl font-semibold">
-						<MdIcon :i="mdiTimerSand" size="30" />
+  <div class="flex h-screen">
+    <Menu :model="items" class="sidebar">
+      <template #start>
+        <div class="text-center my-5 flex items-center justify-center">
+          <RouterLink to="/" class="flex items-center text-xl font-semibold">
+            <MdIcon :i="mdiTimerSand" size="30" />
             Quicksand
-					</RouterLink>
-				</div>
-			</template>
-			<template #item="{ item, props }">
-				<RouterLink v-if="item.route" :to="item.route" class="p-menu-item-link gap-2">
-					<MdIcon :i="item.icon" size="28" />
-					{{ item.label }}
-				</RouterLink>
-				<a v-else :href="item.url" :target="item.target" v-bind="props.action" class="p-menu-item-link gap-2">
-					<MdIcon :i="item.icon" size="28" />
-					{{ item.label }}
-				</a>
-			</template>
-		</Menu>
+          </RouterLink>
+        </div>
+      </template>
+      <template #item="{ item, props }">
+        <RouterLink v-if="item.route" :to="item.route" class="p-menu-item-link gap-2">
+          <MdIcon :i="item.icon" size="28" />
+          {{ item.label }}
+        </RouterLink>
+        <a v-else :href="item.url" :target="item.target" v-bind="props.action" class="p-menu-item-link gap-2">
+          <MdIcon :i="item.icon" size="28" />
+          {{ item.label }}
+        </a>
+      </template>
+    </Menu>
 
-		<div class="flex-auto overflow-auto p-6">
-			<div class="content">
-				<main>
-					<slot></slot>
-				</main>
-			</div>
-		</div>
-	</div>
+    <div class="flex-auto overflow-auto p-6">
+      <div class="content">
+        <main>
+          <slot></slot>
+        </main>
+      </div>
+    </div>
+
+    <div class="tasks-container">
+      <div v-for="task in tasks" class="task flex flex-col p-4 gap-4 w-full rounded-lg">
+        <strong>{{ task.type }}</strong>
+        <ProgressBar :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :value="task.progress"
+                     :showValue="false" :style="{ height: '4px' }" />
+        <label class="text-sm font-bold" v-if="task.stage">{{ task.stage }}</label>
+      </div>
+    </div>
+  </div>
 </template>
 
 <style>
 .sidebar {
-	border-radius: 0;
-	border: none;
-	border-right: 1px solid var(--p-menu-border-color);
-	overflow: auto;
+  border-radius: 0;
+  border: none;
+  border-right: 1px solid var(--p-menu-border-color);
+  overflow: auto;
   padding-left: 0.4rem;
   padding-right: 0.4rem;
   min-width: 16rem;
 }
 
-.sidebar.p-menu .p-menu-item:not(.p-highlight):not(.p-disabled)>.p-menu-item-content:hover,
-.sidebar.p-menu .p-menu-item:not(.p-highlight):not(.p-disabled)>.p-menu-item-content:has(a.router-link-active) {
-	color: var(--p-menu-item-focus-color);
-	background: var(--p-menu-item-focus-background);
+.sidebar.p-menu .p-menu-item:not(.p-highlight):not(.p-disabled) > .p-menu-item-content:hover,
+.sidebar.p-menu .p-menu-item:not(.p-highlight):not(.p-disabled) > .p-menu-item-content:has(a.router-link-active) {
+  color: var(--p-menu-item-focus-color);
+  background: var(--p-menu-item-focus-background);
 }
 
 .sidebar .p-menu-list {
-	gap: 0.5rem;
+  gap: 0.5rem;
 }
 
 .sidebar .p-menu-item-content {
-	border-radius: 0.7rem;
+  border-radius: 0.7rem;
 }
 </style>
 
 <style scoped>
 .content {
-	max-width: 1200px;
-	margin-left: auto;
-	margin-right: auto;
+  max-width: 1200px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.tasks-container {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1104;
+  width: var(--p-toast-width);
+  white-space: pre-line;
+  word-break: break-word;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.tasks-container .task {
+  border: 1px solid var(--p-menu-border-color);
 }
 </style>

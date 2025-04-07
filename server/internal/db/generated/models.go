@@ -82,10 +82,12 @@ type Event struct {
 type Task struct {
 	ID           uuid.UUID        `json:"id"`
 	DeploymentID uuid.UUID        `json:"deployment_id"`
+	UserID       uuid.UUID        `json:"user_id"`
 	Upid         string           `json:"upid"`
 	Vmid         int32            `json:"vmid"`
 	Type         string           `json:"type"`
 	Stage        string           `json:"stage"`
+	Progress     int32            `json:"progress"`
 	StartTime    pgtype.Timestamp `json:"start_time"`
 }
 
