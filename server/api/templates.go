@@ -155,6 +155,7 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	// Add task to DB (task.UPID is deployment task or start task depending on deployment status from above)
 	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
 		DeploymentID: deployment.ID,
+		UserID:       uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa"), // TODO
 		Upid:         string(proxTask.UPID),
 		Vmid:         int32(newVmid),
 		Type:         string(tasks.TaskTypeDeploy),

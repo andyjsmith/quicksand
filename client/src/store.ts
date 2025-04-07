@@ -1,6 +1,10 @@
 import { reactive, ref } from "vue";
 import type { Task } from "@/models.ts";
 
+export class Store {
+	public static taskFetchInterval: number | null = null;
+}
+
 type GlobalMessage = {
 	message: string
 	severity: "success" | "info" | "warn" | "error" | "secondary" | "contrast" | ""
@@ -13,4 +17,4 @@ export const globalMessage = ref<GlobalMessage | null>({
 
 export const tasks = ref<Task[]>([]);
 
-export const currentUserId = ref<string | null>("0ad0a86d-dbfa-450e-87b9-43a0b4f883af");
+export const currentUserId = ref<string | null>("38de6de7-322c-4b44-8d00-56476b13c1fa");

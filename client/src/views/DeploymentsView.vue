@@ -10,6 +10,7 @@ import Skeleton from 'primevue/skeleton';
 import { useConfirm } from "primevue/useconfirm";
 import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
+import { startTaskSync } from "@/api/tasks.ts";
 
 const confirm = useConfirm();
 
@@ -40,6 +41,7 @@ async function destroy(event: MouseEvent, deployment: Deployment) {
 		},
 		accept: async () => {
 			await deleteDeployment(deployment.id);
+      startTaskSync();
 			deployments.value = await getDeployments();
 		}
 	});

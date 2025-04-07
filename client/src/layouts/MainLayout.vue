@@ -5,7 +5,7 @@ import Menu from "primevue/menu";
 import type { MenuItem } from "primevue/menuitem";
 import { onMounted, ref } from "vue";
 import ProgressBar from "primevue/progressbar";
-import { getUserTasks } from "@/api/tasks.ts";
+import { getUserTasks, startTaskSync } from "@/api/tasks.ts";
 import { currentUserId, tasks } from "@/store.ts";
 
 const items = ref<MenuItem[]>([
@@ -48,24 +48,8 @@ const items = ref<MenuItem[]>([
   }
 ]);
 
-let taskFetchInterval: number | null = null;
-
 onMounted(() => {
-  taskFetchInterval = setInterval(async () => {
-    if (!currentUserId.value) {
-      if (taskFetchInterval) {
-        clearInterval(taskFetchInterval);
-      }
-      return;
-    }
-    const fetchedTasks = await getUserTasks(currentUserId.value); // TODO
-    if (fetchedTasks == null || fetchedTasks.length === 0) {
-      tasks.value = [];
-      if (taskFetchInterval) clearInterval(taskFetchInterval);
-    } else {
-      tasks.value = fetchedTasks;
-    }
-  }, 5000);
+  startTaskSync();
 });
 </script>
 

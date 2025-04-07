@@ -53,9 +53,10 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 
 			// Set new UPID in DB
 			_, err = m.DB.UpdateTask(context.Background(), db.UpdateTaskParams{
-				ID:    task.ID,
-				Upid:  string(startTask.UPID),
-				Stage: string(TaskStageStart),
+				ID:       task.ID,
+				Upid:     string(startTask.UPID),
+				Stage:    string(TaskStageStart),
+				Progress: 50,
 			})
 
 			if err != nil {
