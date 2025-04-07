@@ -13,6 +13,7 @@ CREATE TABLE "templates" (
 	"enabled" boolean NOT NULL,
 	"vmid" integer NOT NULL,
 	"name" text NOT NULL,
+    "subtitle" text NOT NULL,
 	"description" text NOT NULL,
 	"software" text[] NOT NULL,
 	"icon" text NOT NULL,

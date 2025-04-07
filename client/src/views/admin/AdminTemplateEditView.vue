@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import {getTemplateAdmin, updateTemplate} from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
-import TemplateTile from '@/components/TemplateTile.vue';
 import TooltipChip from '@/components/TooltipChip.vue';
 import type { TemplateAdmin } from '@/models';
 import { globalMessage } from '@/store';
@@ -70,10 +69,18 @@ onMounted(async () => {
 					<label for="name">Name</label>
 					<InputText type="text" v-model="template.name" id="name" />
 				</div>
+        <div class="field">
+          <label for="name">Subtitle</label>
+          <InputText type="text" v-model="template.subtitle" id="subtitle" />
+        </div>
 				<div class="field">
 					<label for="description">Description</label>
 					<Textarea v-model="template.description" id="description" rows="5" />
 				</div>
+        <div class="field">
+          <label for="icon">Icon</label>
+          <InputText v-model="template.icon" id="icon" />
+        </div>
 				<div class="field">
 					<label for="software">Software
 						<TooltipChip text="List software present on the VM. It is recommended to add version numbers as well." />
@@ -91,17 +98,6 @@ onMounted(async () => {
 							<MdIcon :i="mdiPlus" size="16" />
 						</Button>
 					</div>
-				</div>
-			</template>
-		</Card>
-
-		<Card>
-			<template #title>Template Design</template>
-			<template #content>
-				<TemplateTile :template="template" :preview="true" />
-				<div class="field">
-					<label for="icon">Icon</label>
-					<InputText v-model="template.icon" id="icon" />
 				</div>
 			</template>
 		</Card>

@@ -13,16 +13,17 @@ import (
 )
 
 const createTemplate = `-- name: CreateTemplate :one
-INSERT INTO templates (enabled, vmid, name, description, software, icon, iface, username, password, created_at,
-                       created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
+INSERT INTO templates (enabled, vmid, name, subtitle, description, software, icon, iface, username, password,
+                       created_at, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+RETURNING id, enabled, vmid, name, subtitle, description, software, icon, iface, username, password, created_at, created_by
 `
 
 type CreateTemplateParams struct {
 	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"vmid"`
 	Name        string           `json:"name"`
+	Subtitle    string           `json:"subtitle"`
 	Description string           `json:"description"`
 	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
@@ -38,6 +39,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		arg.Enabled,
 		arg.Vmid,
 		arg.Name,
+		arg.Subtitle,
 		arg.Description,
 		arg.Software,
 		arg.Icon,
@@ -53,6 +55,7 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		&i.Enabled,
 		&i.Vmid,
 		&i.Name,
+		&i.Subtitle,
 		&i.Description,
 		&i.Software,
 		&i.Icon,
@@ -87,7 +90,7 @@ func (q *Queries) DeleteTemplate(ctx context.Context, id uuid.UUID) error {
 }
 
 const getTemplate = `-- name: GetTemplate :one
-SELECT id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
+SELECT id, enabled, vmid, name, subtitle, description, software, icon, iface, username, password, created_at, created_by
 FROM templates
 WHERE id = $1
 LIMIT 1
@@ -101,6 +104,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (Template, erro
 		&i.Enabled,
 		&i.Vmid,
 		&i.Name,
+		&i.Subtitle,
 		&i.Description,
 		&i.Software,
 		&i.Icon,
@@ -114,7 +118,7 @@ func (q *Queries) GetTemplate(ctx context.Context, id uuid.UUID) (Template, erro
 }
 
 const listTemplates = `-- name: ListTemplates :many
-SELECT id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
+SELECT id, enabled, vmid, name, subtitle, description, software, icon, iface, username, password, created_at, created_by
 FROM templates
 `
 
@@ -132,6 +136,7 @@ func (q *Queries) ListTemplates(ctx context.Context) ([]Template, error) {
 			&i.Enabled,
 			&i.Vmid,
 			&i.Name,
+			&i.Subtitle,
 			&i.Description,
 			&i.Software,
 			&i.Icon,
@@ -155,21 +160,23 @@ const updateTemplate = `-- name: UpdateTemplate :one
 UPDATE templates
 SET vmid        = $2,
     name        = $3,
-    description = $4,
-    software    = $5,
-    icon        = $6,
-    iface       = $7,
-    username    = $8,
-    password    = $9,
-    enabled     = $10
+    subtitle    = $4,
+    description = $5,
+    software    = $6,
+    icon        = $7,
+    iface       = $8,
+    username    = $9,
+    password    = $10,
+    enabled     = $11
 WHERE id = $1
-RETURNING id, enabled, vmid, name, description, software, icon, iface, username, password, created_at, created_by
+RETURNING id, enabled, vmid, name, subtitle, description, software, icon, iface, username, password, created_at, created_by
 `
 
 type UpdateTemplateParams struct {
 	ID          uuid.UUID `json:"id"`
 	Vmid        int32     `json:"vmid"`
 	Name        string    `json:"name"`
+	Subtitle    string    `json:"subtitle"`
 	Description string    `json:"description"`
 	Software    []string  `json:"software"`
 	Icon        string    `json:"icon"`
@@ -184,6 +191,7 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		arg.ID,
 		arg.Vmid,
 		arg.Name,
+		arg.Subtitle,
 		arg.Description,
 		arg.Software,
 		arg.Icon,
@@ -198,6 +206,7 @@ func (q *Queries) UpdateTemplate(ctx context.Context, arg UpdateTemplateParams) 
 		&i.Enabled,
 		&i.Vmid,
 		&i.Name,
+		&i.Subtitle,
 		&i.Description,
 		&i.Software,
 		&i.Icon,

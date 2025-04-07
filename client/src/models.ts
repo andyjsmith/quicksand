@@ -2,6 +2,7 @@ export type Template = {
 	id: number
 	enabled: boolean
 	name: string
+	subtitle: string
 	description: string
 	software: string[]
 	icon: string
@@ -13,6 +14,7 @@ export type TemplateAdmin = {
 	id: number
 	enabled: boolean
 	name: string
+	subtitle: string
 	description: string
 	software: string[]
 	icon: string

@@ -21,6 +21,7 @@ type TemplateSanitized struct {
 	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"-"`
 	Name        string           `json:"name"`
+	Subtitle    string           `json:"subtitle"`
 	Description string           `json:"description"`
 	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
@@ -203,6 +204,7 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 		Name:        template.Name,
 		Vmid:        template.Vmid,
 		Description: template.Description,
+		Subtitle:    template.Subtitle,
 		Software:    template.Software,
 		Icon:        template.Icon,
 		Iface:       template.Iface,

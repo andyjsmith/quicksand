@@ -19,11 +19,6 @@ const router = createRouter({
 					name: "templates",
 					component: () => import("@/views/TemplatesView.vue"),
 				},
-				{
-					path: ":id",
-					name: "template",
-					component: () => import("@/views/TemplateView.vue")
-				},
 			]
 		},
 		{

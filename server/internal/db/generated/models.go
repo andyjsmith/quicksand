@@ -94,6 +94,7 @@ type Template struct {
 	Enabled     bool             `json:"enabled"`
 	Vmid        int32            `json:"vmid"`
 	Name        string           `json:"name"`
+	Subtitle    string           `json:"subtitle"`
 	Description string           `json:"description"`
 	Software    []string         `json:"software"`
 	Icon        string           `json:"icon"`
