@@ -8,7 +8,6 @@ import MdIcon from "@/components/MdIcon.vue";
 import Select from "primevue/select";
 import Button from "primevue/button";
 import Dialog from "primevue/dialog";
-import Message from "primevue/message";
 import { getNetworks } from "@/api/networks.ts";
 import { useRouter } from "vue-router";
 import { startTaskSync } from "@/api/tasks.ts";
@@ -152,30 +151,30 @@ async function deploy() {
           </div>
         </template>
       </Card>
-
-      <Dialog v-model:visible="infoDialogVisible" maximizable modal :header="selectedTemplate?.name"
-              :style="{ width: '50rem' }">
-        <h3 class="mb-2">Description</h3>
-        <p v-if="selectedTemplate?.description">
-          {{ selectedTemplate?.description }}
-        </p>
-        <p v-else>
-          <em>Not specified</em>
-        </p>
-
-        <Divider class="my-8" />
-
-        <h3 class="mt-0">Software</h3>
-        <ul v-if="selectedTemplate?.software" class="list-disc list-inside pl-4">
-          <li v-for="software in selectedTemplate?.software" :key="software">
-            {{ software }}
-          </li>
-        </ul>
-        <p v-else>
-          <em>Not specified</em>
-        </p>
-      </Dialog>
     </div>
+
+    <Dialog v-model:visible="infoDialogVisible" maximizable modal :header="selectedTemplate?.name"
+            :style="{ width: '50rem' }">
+      <h3 class="mb-2">Description</h3>
+      <p v-if="selectedTemplate?.description">
+        {{ selectedTemplate?.description }}
+      </p>
+      <p v-else>
+        <em>Not specified</em>
+      </p>
+
+      <Divider class="my-8" />
+
+      <h3 class="mt-0">Software</h3>
+      <ul v-if="selectedTemplate?.software" class="list-disc list-inside pl-4">
+        <li v-for="software in selectedTemplate?.software" :key="software">
+          {{ software }}
+        </li>
+      </ul>
+      <p v-else>
+        <em>Not specified</em>
+      </p>
+    </Dialog>
 
     <div v-if="filteredTemplates.length === 0 && allTemplates.length > 0">No templates matched your search.</div>
 
@@ -244,9 +243,3 @@ async function deploy() {
     </Dialog>
   </div>
 </template>
-
-<style scoped>
-.deployments-toast {
-  border: 1px solid var(--p-menu-border-color);
-}
-</style>
