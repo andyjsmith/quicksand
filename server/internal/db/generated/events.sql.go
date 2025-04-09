@@ -13,9 +13,10 @@ import (
 )
 
 const countEvents = `-- name: CountEvents :one
-SELECT COUNT(*) FROM "events"
+SELECT COUNT(*)
+FROM "events"
 WHERE "timestamp" >= to_timestamp($1::bigint)
-AND "timestamp" < to_timestamp($2::bigint)
+  AND "timestamp" < to_timestamp($2::bigint)
 `
 
 type CountEventsParams struct {
@@ -31,11 +32,10 @@ func (q *Queries) CountEvents(ctx context.Context, arg CountEventsParams) (int64
 }
 
 const createEvent = `-- name: CreateEvent :exec
-INSERT INTO "events" (
-	"type",
-	"user_id",
-	"message"
-) VALUES ($1, $2, $3)
+INSERT INTO "events" ("type",
+                      "user_id",
+                      "message")
+VALUES ($1, $2, $3)
 `
 
 type CreateEventParams struct {
@@ -50,7 +50,8 @@ func (q *Queries) CreateEvent(ctx context.Context, arg CreateEventParams) error 
 }
 
 const deleteAllEvents = `-- name: DeleteAllEvents :exec
-DELETE FROM "events"
+DELETE
+FROM "events"
 `
 
 func (q *Queries) DeleteAllEvents(ctx context.Context) error {
@@ -59,7 +60,8 @@ func (q *Queries) DeleteAllEvents(ctx context.Context) error {
 }
 
 const getAllEvents = `-- name: GetAllEvents :many
-SELECT id, timestamp, type, user_id, message FROM "events"
+SELECT id, timestamp, type, user_id, message
+FROM "events"
 ORDER BY "id" DESC
 `
 
@@ -90,7 +92,8 @@ func (q *Queries) GetAllEvents(ctx context.Context) ([]Event, error) {
 }
 
 const getEvents = `-- name: GetEvents :many
-SELECT id, timestamp, type, user_id, message FROM "events"
+SELECT id, timestamp, type, user_id, message
+FROM "events"
 WHERE "id" < $1
 ORDER BY "id" DESC
 LIMIT $2
@@ -128,13 +131,13 @@ func (q *Queries) GetEvents(ctx context.Context, arg GetEventsParams) ([]Event, 
 }
 
 const queryEvents = `-- name: QueryEvents :many
-SELECT e.id, e.timestamp, e.type, e.user_id, e.message, u.username FROM "events" e
-LEFT JOIN "users" u ON e.user_id = u.id 
+SELECT e.id, e.timestamp, e.type, e.user_id, e.message, u.username
+FROM "events" e
+         LEFT JOIN "users" u ON e.user_id = u.id
 WHERE "timestamp" >= to_timestamp($3::bigint)
-AND "timestamp" < to_timestamp($4::bigint)
+  AND "timestamp" < to_timestamp($4::bigint)
 ORDER BY e.id DESC
-OFFSET $1
-LIMIT $2
+OFFSET $1 LIMIT $2
 `
 
 type QueryEventsParams struct {
