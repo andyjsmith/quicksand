@@ -8,7 +8,8 @@ import {
   mdiChip,
   mdiConnection,
   mdiContentCopy,
-  mdiDotsVertical, mdiFileDownload,
+  mdiDotsVertical,
+  mdiFileDownload,
   mdiInformation,
   mdiPause,
   mdiPlay,
@@ -139,7 +140,7 @@ onMounted(async () => {
   <Menu ref="deploymentMenu" :model="deploymentMenuItems" :popup="true" class="w-full md:w-60">
     <template #item="{ item, props }">
       <a class="flex items-center" v-bind="props.action" @click="item.action">
-        <MdIcon :i="item.icon" />
+        <MdIcon :i="item.icon" size="1lh" />
         <span>{{ item.label }}</span>
       </a>
     </template>
@@ -182,9 +183,11 @@ onMounted(async () => {
         </template>
         <template #footer>
           <div class="flex gap-2">
-            <Button severity="contrast">
-              <MdIcon :i="mdiConnection" />
-              Connect
+            <Button severity="contrast" asChild v-slot="slotProps">
+              <RouterLink :to="`/deployments/${deployment.id}`" :class="slotProps.class">
+                <MdIcon :i="mdiConnection" size="1lh" />
+                Connect
+              </RouterLink>
             </Button>
             <Button severity="secondary" text @click="openDeploymentMenu(deployment.id, $event)" aria-haspopup="true">
               <MdIcon :i="mdiDotsVertical" />

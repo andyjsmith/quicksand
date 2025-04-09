@@ -39,11 +39,11 @@
  */
 @layer base {
   /* Theme links to use primary color */
-  .content a {
+  .content a:not(.p-button) {
     color: var(--p-primary-color);
   }
 
-  .content a:hover {
+  .content a:hover:not(.p-button) {
     text-decoration: underline;
   }
 }
