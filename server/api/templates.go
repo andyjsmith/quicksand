@@ -113,6 +113,11 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	name := r.FormValue("name")
+	if name == "" {
+		name = "VM-003" // TODO: Randomly generate
+	}
+
 	// Get template from DB
 	template, err := api.DB.GetTemplate(r.Context(), id)
 	if err != nil {
@@ -141,6 +146,7 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		UserID:     uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa"), // TODO
 		TemplateID: template.ID,
 		Vmid:       int32(newVmid),
+		Name:       name,
 		// TaskID:     string(task.UPID),
 		Successful: false,
 		Completed:  false,
