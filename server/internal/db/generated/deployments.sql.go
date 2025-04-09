@@ -13,23 +13,23 @@ import (
 )
 
 const createDeployment = `-- name: CreateDeployment :one
-INSERT INTO "deployments" (
-	"user_id",
-	"template_id",
-	"vmid",
-	"successful",
-	"completed",
-	"status",
-	"network"
-) VALUES (
-	$1, $2, $3, $4, $5, $6, $7
-) RETURNING id, user_id, template_id, vmid, successful, completed, status, network, created_at
+INSERT INTO "deployments" ("user_id",
+                           "template_id",
+                           "vmid",
+                           "name",
+                           "successful",
+                           "completed",
+                           "status",
+                           "network")
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+RETURNING id, user_id, template_id, vmid, name, successful, completed, status, network, created_at, image
 `
 
 type CreateDeploymentParams struct {
 	UserID     uuid.UUID        `json:"user_id"`
 	TemplateID uuid.UUID        `json:"template_id"`
 	Vmid       int32            `json:"vmid"`
+	Name       string           `json:"name"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
 	Status     DeploymentStatus `json:"status"`
@@ -41,6 +41,7 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		arg.UserID,
 		arg.TemplateID,
 		arg.Vmid,
+		arg.Name,
 		arg.Successful,
 		arg.Completed,
 		arg.Status,
@@ -52,17 +53,20 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
+		&i.Name,
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
 		&i.Network,
 		&i.CreatedAt,
+		&i.Image,
 	)
 	return i, err
 }
 
 const deleteAllDeployments = `-- name: DeleteAllDeployments :exec
-DELETE FROM deployments
+DELETE
+FROM deployments
 `
 
 func (q *Queries) DeleteAllDeployments(ctx context.Context) error {
@@ -71,7 +75,8 @@ func (q *Queries) DeleteAllDeployments(ctx context.Context) error {
 }
 
 const deleteDeployment = `-- name: DeleteDeployment :exec
-DELETE FROM deployments
+DELETE
+FROM deployments
 WHERE id = $1
 `
 
@@ -81,9 +86,10 @@ func (q *Queries) DeleteDeployment(ctx context.Context, id uuid.UUID) error {
 }
 
 const deleteUserDeployment = `-- name: DeleteUserDeployment :exec
-DELETE FROM deployments
+DELETE
+FROM deployments
 WHERE id = $1
-AND user_id = $2
+  AND user_id = $2
 `
 
 type DeleteUserDeploymentParams struct {
@@ -97,7 +103,8 @@ func (q *Queries) DeleteUserDeployment(ctx context.Context, arg DeleteUserDeploy
 }
 
 const getDeployment = `-- name: GetDeployment :one
-SELECT id, user_id, template_id, vmid, successful, completed, status, network, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at, image
+FROM deployments
 WHERE id = $1
 LIMIT 1
 `
@@ -110,19 +117,22 @@ func (q *Queries) GetDeployment(ctx context.Context, id uuid.UUID) (Deployment, 
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
+		&i.Name,
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
 		&i.Network,
 		&i.CreatedAt,
+		&i.Image,
 	)
 	return i, err
 }
 
 const getUserDeployment = `-- name: GetUserDeployment :one
-SELECT id, user_id, template_id, vmid, successful, completed, status, network, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at, image
+FROM deployments
 WHERE id = $1
-AND user_id = $2
+  AND user_id = $2
 LIMIT 1
 `
 
@@ -139,17 +149,20 @@ func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentPa
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
+		&i.Name,
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
 		&i.Network,
 		&i.CreatedAt,
+		&i.Image,
 	)
 	return i, err
 }
 
 const listDeployments = `-- name: ListDeployments :many
-SELECT id, user_id, template_id, vmid, successful, completed, status, network, created_at FROM deployments
+SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at, image
+FROM deployments
 `
 
 func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
@@ -166,11 +179,13 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 			&i.UserID,
 			&i.TemplateID,
 			&i.Vmid,
+			&i.Name,
 			&i.Successful,
 			&i.Completed,
 			&i.Status,
 			&i.Network,
 			&i.CreatedAt,
+			&i.Image,
 		); err != nil {
 			return nil, err
 		}
@@ -183,10 +198,22 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 }
 
 const listUserDeployments = `-- name: ListUserDeployments :many
-SELECT d.id, d.user_id, d.template_id, d.vmid, d.successful, d.completed, d.created_at, d.status, d.network, t.name AS template_name, t.icon AS template_icon
+SELECT d.id,
+       d.user_id,
+       d.template_id,
+       d.vmid,
+       d.name,
+       d.successful,
+       d.completed,
+       d.created_at,
+       d.status,
+       d.network,
+       t.name AS template_name,
+       t.icon AS template_icon,
+       d.image
 FROM deployments d
-LEFT JOIN templates t
-ON d.template_id = t.id
+         LEFT JOIN templates t
+                   ON d.template_id = t.id
 WHERE d.user_id = $1
 `
 
@@ -195,6 +222,7 @@ type ListUserDeploymentsRow struct {
 	UserID       uuid.UUID        `json:"user_id"`
 	TemplateID   uuid.UUID        `json:"template_id"`
 	Vmid         int32            `json:"vmid"`
+	Name         string           `json:"name"`
 	Successful   bool             `json:"successful"`
 	Completed    bool             `json:"completed"`
 	CreatedAt    pgtype.Timestamp `json:"created_at"`
@@ -202,6 +230,7 @@ type ListUserDeploymentsRow struct {
 	Network      string           `json:"network"`
 	TemplateName pgtype.Text      `json:"template_name"`
 	TemplateIcon pgtype.Text      `json:"template_icon"`
+	Image        pgtype.Text      `json:"image"`
 }
 
 func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]ListUserDeploymentsRow, error) {
@@ -218,6 +247,7 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]
 			&i.UserID,
 			&i.TemplateID,
 			&i.Vmid,
+			&i.Name,
 			&i.Successful,
 			&i.Completed,
 			&i.CreatedAt,
@@ -225,6 +255,7 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]
 			&i.Network,
 			&i.TemplateName,
 			&i.TemplateIcon,
+			&i.Image,
 		); err != nil {
 			return nil, err
 		}
@@ -238,12 +269,11 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]
 
 const updateDeployment = `-- name: UpdateDeployment :one
 UPDATE "deployments"
-SET
-	"successful" = $2,
-	"completed" = $3,
-	"status" = $4
+SET "successful" = $2,
+    "completed"  = $3,
+    "status"     = $4
 WHERE "id" = $1
-RETURNING id, user_id, template_id, vmid, successful, completed, status, network, created_at
+RETURNING id, user_id, template_id, vmid, name, successful, completed, status, network, created_at, image
 `
 
 type UpdateDeploymentParams struct {
@@ -266,11 +296,13 @@ func (q *Queries) UpdateDeployment(ctx context.Context, arg UpdateDeploymentPara
 		&i.UserID,
 		&i.TemplateID,
 		&i.Vmid,
+		&i.Name,
 		&i.Successful,
 		&i.Completed,
 		&i.Status,
 		&i.Network,
 		&i.CreatedAt,
+		&i.Image,
 	)
 	return i, err
 }

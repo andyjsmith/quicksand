@@ -1,5 +1,5 @@
 export type Template = {
-	id: number
+	id: string
 	enabled: boolean
 	name: string
 	subtitle: string
@@ -7,11 +7,11 @@ export type Template = {
 	software: string[]
 	icon: string
 	created_at: string
-	created_by: number
+	created_by: string
 }
 
 export type TemplateAdmin = {
-	id: number
+	id: string
 	enabled: boolean
 	name: string
 	subtitle: string
@@ -23,16 +23,18 @@ export type TemplateAdmin = {
 	username: string
 	password: string
 	created_at: string
-	created_by: number
+	created_by: string
 }
 export type Deployment = {
-	id: number
-	user_id: number
-	template_id: number
+	id: string
+	user_id: string
+	template_id: string
+	name: string
 	successful: boolean
 	completed: boolean
 	created_at: string
 	status: string
+	image: string | null
 	template_name: string
 	template_icon: string
 }

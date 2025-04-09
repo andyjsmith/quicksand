@@ -64,11 +64,13 @@ type Deployment struct {
 	UserID     uuid.UUID        `json:"user_id"`
 	TemplateID uuid.UUID        `json:"template_id"`
 	Vmid       int32            `json:"vmid"`
+	Name       string           `json:"name"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
 	Status     DeploymentStatus `json:"status"`
 	Network    string           `json:"network"`
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
+	Image      pgtype.Text      `json:"image"`
 }
 
 type Event struct {
