@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { globalMessage } from '@/store';
 import { mdiArrowLeft } from '@mdi/js';
 import Button from 'primevue/button';
 import InputText from 'primevue/inputtext';
 import Message from 'primevue/message';
 import { RouterLink } from 'vue-router';
 import MdIcon from './MdIcon.vue';
+import { useMessagesStore } from "@/stores/messages.ts";
 
 const props = defineProps({
 	title: { type: String, required: true },
@@ -14,6 +14,7 @@ const props = defineProps({
 });
 
 const searchValue = defineModel("searchValue", { type: String, default: "" });
+const messages = useMessagesStore();
 
 </script>
 
@@ -32,7 +33,7 @@ const searchValue = defineModel("searchValue", { type: String, default: "" });
 		</div>
 	</div>
 
-	<Message :closable="true" :severity="globalMessage.severity" class="mb-4" v-if="globalMessage" @close="globalMessage = null">{{ globalMessage.message }}</Message>
+	<Message :closable="true" :severity="messages.severity" class="mb-4" v-if="messages.text" @close="messages.text = ''">{{ messages.text }}</Message>
 </template>
 
 <style scoped>

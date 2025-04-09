@@ -1,10 +1,10 @@
-import { showError } from "@/helpers";
 import { API_BASE } from "@/api/api.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 export async function generateBackup(): Promise<any | null> {
   const resp = await fetch(`${API_BASE}/admin/config/backup`, { method: "POST" });
   if (!resp.ok) {
-    showError("Failed to backup configuration", resp);
+    await useMessagesStore().showError("Failed to backup configuration", resp);
     return null;
   }
 
@@ -18,7 +18,7 @@ export async function restoreBackup(backup: any): Promise<boolean> {
     headers: { "Content-Type": "application/json" }
   });
   if (!resp.ok) {
-    showError("Failed to restore backup", resp);
+    await useMessagesStore().showError("Failed to restore backup", resp);
     return false;
   }
   return true;

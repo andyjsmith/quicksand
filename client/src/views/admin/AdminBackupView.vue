@@ -4,10 +4,10 @@ import { backupUrl, restoreBackup } from "@/api/backup.ts";
 import { ref } from "vue";
 import type { FileUploadSelectEvent } from "primevue";
 import { useConfirm } from "primevue/useconfirm";
-import { parseError, showError } from "@/helpers.ts";
-import { globalMessage } from "@/store.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 const confirm = useConfirm();
+const messages = useMessagesStore();
 
 const src = ref<string | null>(null);
 
@@ -23,15 +23,12 @@ const confirmRestore = () => {
     },
     acceptProps: {
       label: "Restore Backup",
-      severity: "danger",
+      severity: "danger"
     },
     accept: async () => {
       const result = await restoreBackup(src.value);
       if (result) {
-        globalMessage.value = {
-          message: "Backup has been restored successfully. You should probably restart all services.",
-          severity: "success"
-        };
+        messages.showMessage("Backup has been restored successfully. You should probably restart all services.", "success");
       }
     },
     reject: () => {

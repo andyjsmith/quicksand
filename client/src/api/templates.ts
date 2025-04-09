@@ -1,11 +1,11 @@
-import {showError} from "@/helpers";
 import type { Deployment, Template, TemplateAdmin } from "@/models";
 import {API_BASE} from "@/api/api.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 export async function getTemplates() {
     const resp = await fetch(`${API_BASE}/templates`);
     if (!resp.ok) {
-        showError("Failed to get templates", resp);
+        await useMessagesStore().showError("Failed to get templates", resp);
         return null;
     }
 
@@ -15,7 +15,7 @@ export async function getTemplates() {
 export async function getTemplate(id: number | string) {
     const resp = await fetch(`${API_BASE}/templates/${id}`);
     if (!resp.ok) {
-        showError("Failed to get template", resp);
+        await useMessagesStore().showError("Failed to get template", resp);
         return null;
     }
 
@@ -25,7 +25,7 @@ export async function getTemplate(id: number | string) {
 export async function getTemplatesAdmin() {
     const resp = await fetch(`${API_BASE}/admin/templates`);
     if (!resp.ok) {
-        showError("Failed to get templates", resp);
+        await useMessagesStore().showError("Failed to get templates", resp);
         return null;
     }
 
@@ -35,7 +35,7 @@ export async function getTemplatesAdmin() {
 export async function getTemplateAdmin(id: number | string) {
     const resp = await fetch(`${API_BASE}/admin/templates/${id}`);
     if (!resp.ok) {
-        showError("Failed to get template", resp);
+        await useMessagesStore().showError("Failed to get template", resp);
         return null;
     }
 
@@ -54,7 +54,7 @@ export async function deployTemplate(id: number | string, network: string) {
     );
 
     if (!resp.ok) {
-        showError("Failed to deploy template", resp);
+        await useMessagesStore().showError("Failed to deploy template", resp);
         return null;
     }
     return await resp.json() as Deployment;
@@ -63,7 +63,7 @@ export async function deployTemplate(id: number | string, network: string) {
 export async function updateTemplate(id: number | string, template: Template) {
     const resp = await fetch(`${API_BASE}/admin/templates/${id}`, {method: 'PUT', body: JSON.stringify(template)});
     if (!resp.ok) {
-        showError("Failed to save template", resp);
+        await useMessagesStore().showError("Failed to save template", resp);
         return null;
     }
     return resp;

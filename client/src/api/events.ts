@@ -1,6 +1,6 @@
-import { showError } from "@/helpers";
 import type { EventInfo } from "@/models";
 import {API_BASE} from "@/api/api.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 type EventQuery = {
 	limit?: number;
@@ -14,6 +14,8 @@ type EventsResponse = {
 	total: number;
 	offset: number;
 }
+
+const messages = useMessagesStore();
 
 /**
  * Get an array of deployments the user has access to
@@ -32,7 +34,7 @@ export async function getEvents(query?: EventQuery): Promise<EventsResponse | nu
 
 	const resp = await fetch(url);
 	if (!resp.ok) {
-		showError("Failed to get events", resp);
+		await messages.showError("Failed to get events", resp);
 		return null;
 	}
 

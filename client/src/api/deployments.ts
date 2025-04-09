@@ -1,6 +1,6 @@
-import {showError} from "@/helpers";
 import type {Deployment} from "@/models";
 import {API_BASE} from "@/api/api.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 /**
  * Get an array of deployments the user has access to
@@ -9,7 +9,7 @@ import {API_BASE} from "@/api/api.ts";
 export async function getDeployments(): Promise<Deployment[] | null> {
     const resp = await fetch(`${API_BASE}/deployments`);
     if (!resp.ok) {
-        showError("Failed to get deployments", resp);
+        await useMessagesStore().showError("Failed to get deployments", resp);
         return null;
     }
 
@@ -26,9 +26,9 @@ export async function getDeployment(deploymentId: number | string): Promise<Depl
 
     if (!resp.ok) {
         if (resp.status === 404) {
-            showError("Deployment not found");
+            await useMessagesStore().showError("Deployment not found");
         } else {
-            showError("Failed to get deployment", resp);
+            await useMessagesStore().showError("Failed to get deployment", resp);
         }
         return null;
     }
@@ -45,7 +45,7 @@ export async function getDeployment(deploymentId: number | string): Promise<Depl
 export async function deleteDeployment(deploymentId: number | string): Promise<boolean> {
     const resp = await fetch(`${API_BASE}/deployments/${deploymentId}`, {method: 'DELETE'});
     if (!resp.ok) {
-        showError("Failed to destroy deployment", resp);
+        await useMessagesStore().showError("Failed to destroy deployment", resp);
     }
     return resp.ok;
 }

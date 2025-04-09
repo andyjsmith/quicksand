@@ -1,6 +1,6 @@
-import {showError} from "@/helpers";
 import type {Networks, ProxmoxInterface} from "@/models";
 import {API_BASE} from "@/api/api.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 /**
  * Get available networks for deploying to.
@@ -10,7 +10,7 @@ export async function getNetworks(): Promise<Networks | null> {
     const resp = await fetch(`${API_BASE}/networks`);
 
     if (!resp.ok) {
-        showError("Could not retrieve networks");
+        useMessagesStore().showError("Could not retrieve networks");
         return null;
     }
 
@@ -20,7 +20,7 @@ export async function getNetworks(): Promise<Networks | null> {
 export async function getInterfaces(type: string = "bridge") {
     const resp = await fetch(`${API_BASE}/admin/networks/interfaces?` + new URLSearchParams({type: type}).toString());
     if (!resp.ok) {
-        showError("Could not retrieve interfaces");
+        useMessagesStore().showError("Could not retrieve interfaces");
         return null;
     }
     return await resp.json() as ProxmoxInterface[];

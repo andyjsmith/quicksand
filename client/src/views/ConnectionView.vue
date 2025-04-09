@@ -4,7 +4,6 @@ import MdIcon from '@/components/MdIcon.vue';
 import Clipboard from '@/guac/clipboard';
 import states from '@/guac/states';
 import type {Deployment} from '@/models';
-import {globalMessage} from '@/store';
 import {
   mdiArrowLeft,
   mdiCamera,
@@ -28,10 +27,12 @@ import {useConfirm} from 'primevue/useconfirm';
 import {computed, onMounted, onUnmounted, ref} from 'vue';
 import {useRoute, useRouter} from 'vue-router';
 import {API_HOST, API_PATH} from "@/api/api.ts";
+import { useMessagesStore } from "@/stores/messages.ts";
 
 const route = useRoute();
 const router = useRouter();
 const confirm = useConfirm();
+const messages = useMessagesStore();
 
 const deploymentId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
 const deployment = ref<Deployment | null>(null);
@@ -111,7 +112,7 @@ onMounted(async () => {
   // Get deployment
   deployment.value = await getDeployment(deploymentId)
   if (deployment.value === null) {
-    errorMessage.value = globalMessage.value?.message;
+    errorMessage.value = messages.text;
     return;
   }
 

@@ -3,7 +3,6 @@ import {getTemplateAdmin, updateTemplate} from '@/api/templates';
 import MdIcon from '@/components/MdIcon.vue';
 import TooltipChip from '@/components/TooltipChip.vue';
 import type { TemplateAdmin } from '@/models';
-import { globalMessage } from '@/store';
 import { mdiClose, mdiPlus } from '@mdi/js';
 import Button from 'primevue/button';
 import Card from 'primevue/card';
@@ -12,12 +11,14 @@ import Textarea from 'primevue/textarea';
 import ToggleSwitch from 'primevue/toggleswitch';
 import { nextTick, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import { useMessagesStore } from "@/stores/messages.ts";
 
 
 const template = ref<TemplateAdmin | null>(null);
 
 const route = useRoute();
 const router = useRouter();
+const messages = useMessagesStore();
 
 const templateId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
 
@@ -41,7 +42,7 @@ async function saveTemplate(e: Event) {
 		window.scrollTo(0, 0);
 	} else {
 		await router.push(`/templates/${templateId}`);
-		globalMessage.value = { severity: 'success', message: 'Template saved' };
+    messages.showMessage("Template saved", "success");
 	}
 }
 

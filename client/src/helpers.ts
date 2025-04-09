@@ -1,32 +1,4 @@
-import { globalMessage } from './store';
 
-export const parseError = async (message: string, error?: object | string | Response): Promise<string> => {
-	let errorText = message;
-	if (error instanceof Response) {
-		// Try to get message from JSON, otherwise set status text
-		try {
-			const errorJSON = await error.json();
-			if ("error" in errorJSON) {
-				errorText += ": " + errorJSON.error;
-			}
-		} catch (e) {
-			errorText += ": " + error.statusText;
-		}
-	} else if (error && typeof error === "string") {
-		errorText += ": " + error;
-	} else if (error && typeof error === "object" && "error" in error) {
-		errorText += ": " + error.error;
-	}
-
-	return errorText;
-}
-
-export const showError = async (message: string, error?: object | string | Response) => {
-	globalMessage.value = {
-		message: await parseError(message, error),
-		severity: "error"
-	};
-}
 
 
 /**
