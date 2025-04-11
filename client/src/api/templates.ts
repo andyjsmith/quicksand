@@ -42,13 +42,14 @@ export async function getTemplateAdmin(id: number | string) {
     return await resp.json() as TemplateAdmin;
 }
 
-export async function deployTemplate(id: number | string, network: string) {
+export async function deployTemplate(id: number | string, network: string, name: string = "") {
     const resp = await fetch(
         `${API_BASE}/templates/${id}/deploy`,
         {
             method: 'POST',
             body: new URLSearchParams({
-                network: network
+                network: network,
+                name: name
             })
         }
     );

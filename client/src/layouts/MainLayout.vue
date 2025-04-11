@@ -143,5 +143,6 @@ onMounted(() => {
 
 .tasks-container .task {
   border: 1px solid var(--p-menu-border-color);
+  background-color: var(--p-content-background);
 }
 </style>

@@ -112,7 +112,7 @@ async function deploy() {
     return;
   }
 
-  const deployment = await deployTemplate(selectedTemplate.value.id, deployNetwork.value.value);
+  const deployment = await deployTemplate(selectedTemplate.value.id, deployNetwork.value.value, deployOptions.name);
   if (!deployment) {
     return;
   }
