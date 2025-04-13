@@ -21,6 +21,7 @@ declare module 'vue' {
     Dialog: typeof import('primevue/dialog')['default']
     Divider: typeof import('primevue/divider')['default']
     FileUpload: typeof import('primevue/fileupload')['default']
+    InputNumber: typeof import('primevue/inputnumber')['default']
     InputText: typeof import('primevue/inputtext')['default']
     InterfaceSelector: typeof import('./src/components/InterfaceSelector.vue')['default']
     MdIcon: typeof import('./src/components/MdIcon.vue')['default']
@@ -30,6 +31,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     Slider: typeof import('primevue/slider')['default']
+    TemplateEdit: typeof import('./src/components/TemplateEdit.vue')['default']
     Toast: typeof import('primevue/toast')['default']
     TooltipChip: typeof import('./src/components/TooltipChip.vue')['default']
   }
