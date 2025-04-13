@@ -78,3 +78,12 @@ export async function createTemplate(template: TemplateAdmin) {
     }
     return resp;
 }
+
+export async function deleteTemplate(id: number | string) {
+    const resp = await fetch(`${API_BASE}/admin/templates/${id}`, {method: 'DELETE'});
+    if (!resp.ok) {
+        await useMessagesStore().showError("Failed to delete template", resp);
+        return null;
+    }
+    return resp;
+}

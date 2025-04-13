@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { getTemplateAdmin, updateTemplate } from "@/api/templates";
+import { deleteTemplate, getTemplateAdmin, updateTemplate } from "@/api/templates";
 import { onMounted, ref } from "vue";
 import TemplateEdit from "@/components/TemplateEdit.vue";
 import { TemplateAdmin } from "@/models.ts";
@@ -18,7 +18,8 @@ onMounted(async () => {
   template.value = await getTemplateAdmin(templateId);
 });
 
-async function saveTemplate() {
+async function save() {
+  if (!template.value) return;
   const resp = await updateTemplate(templateId, template.value);
   if (resp === null) {
     window.scrollTo(0, 0);
@@ -28,10 +29,20 @@ async function saveTemplate() {
   }
 }
 
+async function remove() {
+  const resp = await deleteTemplate(templateId);
+  if (resp === null) {
+    window.scrollTo(0, 0);
+  } else {
+    await router.push("/admin/templates");
+    messages.showMessage("Template deleted", "success");
+  }
+}
+
 </script>
 
 <template>
-  <TemplateEdit v-if="template" :template="template" @save="saveTemplate" />
+  <TemplateEdit v-if="template" :template="template" @save="save" @delete="remove" remove />
 </template>
 
 <style>

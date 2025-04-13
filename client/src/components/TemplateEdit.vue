@@ -17,10 +17,12 @@ import type { FileUploadSelectEvent } from "primevue";
 
 const props = defineProps({
   template: { type: Object as PropType<TemplateAdmin> },
+  remove: { type: Boolean, default: false },
 });
 
 const emit = defineEmits<{
   (e: "save"): void
+  (e: "delete"): void
 }>();
 
 const route = useRoute();
@@ -38,14 +40,6 @@ const addSoftware = () => {
     }
   });
 };
-
-async function saveTemplate(e: Event) {
-  e.preventDefault();
-  if (!props.template) {
-    return;
-  }
-  emit("save");
-}
 
 function onIconUpload(e: FileUploadSelectEvent) {
   if (e.files.length === 0) return;
@@ -150,7 +144,8 @@ function onIconUpload(e: FileUploadSelectEvent) {
       </template>
     </Card>
 
-    <Button type="submit" value="Save" @click="saveTemplate" label="Save" severity="success" size="large" />
+    <Button type="submit" value="Save" @click="emit('save')" label="Save" severity="success" />
+    <Button type="submit" value="Delete" @click="emit('delete')" label="Delete" severity="danger" v-if="props.remove" class="ml-4"/>
   </div>
 </template>
 

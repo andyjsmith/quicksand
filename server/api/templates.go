@@ -309,3 +309,27 @@ func (api *API) NewTemplate(w http.ResponseWriter, r *http.Request) {
 
 	render.JSON(w, r, TemplateSanitized(createdTemplate))
 }
+
+func (api *API) DeleteTemplate(w http.ResponseWriter, r *http.Request) {
+	// Parse template id
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse template id, it must be a uuid")
+		return
+	}
+
+	err = api.DB.DeleteTemplate(r.Context(), id)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to delete template from database")
+		return
+	}
+
+	// TODO
+	api.EventManager.Create(
+		events.EventTypeTemplateCreated,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO deleted template %s", id),
+	)
+
+	w.WriteHeader(http.StatusNoContent)
+}
