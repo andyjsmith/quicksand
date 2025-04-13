@@ -9,29 +9,27 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const createTemplate = `-- name: CreateTemplate :one
 INSERT INTO templates (enabled, vmid, name, subtitle, description, software, icon, iface, username, password,
-                       created_at, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                       created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 RETURNING id, enabled, vmid, name, subtitle, description, software, icon, iface, username, password, created_at, created_by
 `
 
 type CreateTemplateParams struct {
-	Enabled     bool             `json:"enabled"`
-	Vmid        int32            `json:"vmid"`
-	Name        string           `json:"name"`
-	Subtitle    string           `json:"subtitle"`
-	Description string           `json:"description"`
-	Software    []string         `json:"software"`
-	Icon        string           `json:"icon"`
-	Iface       string           `json:"iface"`
-	Username    string           `json:"username"`
-	Password    string           `json:"password"`
-	CreatedAt   pgtype.Timestamp `json:"created_at"`
-	CreatedBy   uuid.UUID        `json:"created_by"`
+	Enabled     bool      `json:"enabled"`
+	Vmid        int32     `json:"vmid"`
+	Name        string    `json:"name"`
+	Subtitle    string    `json:"subtitle"`
+	Description string    `json:"description"`
+	Software    []string  `json:"software"`
+	Icon        string    `json:"icon"`
+	Iface       string    `json:"iface"`
+	Username    string    `json:"username"`
+	Password    string    `json:"password"`
+	CreatedBy   uuid.UUID `json:"created_by"`
 }
 
 func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) (Template, error) {
@@ -46,7 +44,6 @@ func (q *Queries) CreateTemplate(ctx context.Context, arg CreateTemplateParams) 
 		arg.Iface,
 		arg.Username,
 		arg.Password,
-		arg.CreatedAt,
 		arg.CreatedBy,
 	)
 	var i Template

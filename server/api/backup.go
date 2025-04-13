@@ -99,7 +99,6 @@ func (api *API) RestoreConfiguration(w http.ResponseWriter, r *http.Request) {
 				Iface:       t.Iface,
 				Username:    t.Username,
 				Password:    t.Password,
-				CreatedAt:   t.CreatedAt,
 				CreatedBy:   t.CreatedBy,
 			})
 			if err != nil {

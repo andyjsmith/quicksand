@@ -16,13 +16,13 @@ onMounted(async () => {
 	templates.value = await getTemplates();
 })
 
-const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(time).getTime());
+const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(time + "Z").getTime());
 
 </script>
 
 <template>
 	<Card>
-		<template #title>Templates <Button label="Create Template" @click="$router.push('/admin/templates/create')">
+		<template #title>Templates <Button label="Create Template" @click="$router.push('/admin/templates/new')">
 				<MdIcon :i="mdiPlus" size="1lh" /> Create Template
 			</Button></template>
 		<template #content>

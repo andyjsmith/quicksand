@@ -126,7 +126,7 @@ async function deploy() {
   <PageHeader title="Templates" v-model:search-value="searchValue" :search="true" />
   <div v-if="allTemplates === null">Loading...</div>
   <div v-else>
-    <div class="flex gap-5 flex-wrap">
+    <div class="flex gap-5 flex-wrap items-start">
       <Card class="template-tile w-112" v-for="template in filteredTemplates" :key="template.id">
         <template #content>
           <div class="flex gap-4 items-center">

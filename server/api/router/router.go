@@ -75,6 +75,7 @@ func New(server *app.Server) *chi.Mux {
 		r.Route("/admin", func(r chi.Router) {
 			r.Route("/templates", func(r chi.Router) {
 				r.Get("/", a.ListTemplatesAdmin)
+				r.Put("/", a.NewTemplate)
 				r.Get("/{id}", a.GetTemplateAdmin)
 				r.Put("/{id}", a.UpdateTemplate)
 			})

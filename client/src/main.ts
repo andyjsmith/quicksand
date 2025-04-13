@@ -10,7 +10,7 @@ import Tooltip from "primevue/tooltip";
 import { createApp } from "vue";
 import { createPinia } from "pinia";
 import App from "./App.vue";
-import router from "./router";
+import router from "./router/router.ts";
 
 const app = createApp(App);
 const pinia = createPinia();

@@ -1,4 +1,4 @@
-import type { Deployment, Template, TemplateAdmin } from "@/models";
+import { type Deployment, type Template, TemplateAdmin } from "@/models";
 import {API_BASE} from "@/api/api.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
 
@@ -39,7 +39,7 @@ export async function getTemplateAdmin(id: number | string) {
         return null;
     }
 
-    return await resp.json() as TemplateAdmin;
+    return new TemplateAdmin(await resp.json());
 }
 
 export async function deployTemplate(id: number | string, network: string, name: string = "") {
@@ -61,10 +61,19 @@ export async function deployTemplate(id: number | string, network: string, name:
     return await resp.json() as Deployment;
 }
 
-export async function updateTemplate(id: number | string, template: Template) {
+export async function updateTemplate(id: number | string, template: TemplateAdmin) {
     const resp = await fetch(`${API_BASE}/admin/templates/${id}`, {method: 'PUT', body: JSON.stringify(template)});
     if (!resp.ok) {
         await useMessagesStore().showError("Failed to save template", resp);
+        return null;
+    }
+    return resp;
+}
+
+export async function createTemplate(template: TemplateAdmin) {
+    const resp = await fetch(`${API_BASE}/admin/templates`, {method: 'PUT', body: JSON.stringify(template)});
+    if (!resp.ok) {
+        await useMessagesStore().showError("Failed to create template", resp);
         return null;
     }
     return resp;

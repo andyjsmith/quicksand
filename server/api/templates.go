@@ -32,6 +32,19 @@ type TemplateSanitized struct {
 	CreatedBy   uuid.UUID        `json:"created_by"`
 }
 
+type TemplateEdit struct {
+	Enabled     bool     `json:"enabled"`
+	Vmid        int32    `json:"vmid"`
+	Name        string   `json:"name"`
+	Subtitle    string   `json:"subtitle"`
+	Description string   `json:"description"`
+	Software    []string `json:"software"`
+	Icon        string   `json:"icon"`
+	Iface       string   `json:"iface"`
+	Username    string   `json:"username"`
+	Password    string   `json:"password"`
+}
+
 func (api *API) ListTemplates(w http.ResponseWriter, r *http.Request) {
 	templates, err := api.DB.ListTemplates(r.Context())
 
@@ -182,6 +195,19 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, DeploymentResponse(deployment))
 }
 
+func validateTemplate(template TemplateEdit) error {
+	if template.Name == "" {
+		return fmt.Errorf("name is required")
+	}
+	if template.Vmid == 0 {
+		return fmt.Errorf("vmid is required")
+	}
+	if template.Iface == "" {
+		return fmt.Errorf("iface is required")
+	}
+	return nil
+}
+
 func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	// Parse template id
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
@@ -191,22 +217,28 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Try to decode the request body JSON as a Template
-	var template db.Template
+	var template TemplateEdit
 
 	if err := json.NewDecoder(r.Body).Decode(&template); err != nil {
 		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse request body")
 		return
 	}
 
-	// Get template from DB
+	// Get template from DB to make sure it exists
 	_, err = api.DB.GetTemplate(r.Context(), id)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template.")
 		return
 	}
 
+	err = validateTemplate(template)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusBadRequest, fmt.Sprintf("Invalid template, %s", err.Error()))
+		return
+	}
+
 	// Update template in DB
-	template, err = api.DB.UpdateTemplate(r.Context(), db.UpdateTemplateParams{
+	updatedTemplate, err := api.DB.UpdateTemplate(r.Context(), db.UpdateTemplateParams{
 		ID:          id,
 		Name:        template.Name,
 		Vmid:        template.Vmid,
@@ -228,8 +260,52 @@ func (api *API) UpdateTemplate(w http.ResponseWriter, r *http.Request) {
 	api.EventManager.Create(
 		events.EventTypeTemplateModified,
 		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
-		fmt.Sprintf("User TODO updated template %s (VMID %d)", template.ID, template.Vmid),
+		fmt.Sprintf("User TODO updated template %s (VMID %d)", updatedTemplate.ID, updatedTemplate.Vmid),
 	)
 
-	render.JSON(w, r, TemplateSanitized(template))
+	render.JSON(w, r, TemplateSanitized(updatedTemplate))
+}
+
+func (api *API) NewTemplate(w http.ResponseWriter, r *http.Request) {
+	// Try to decode the request body JSON as a Template
+	var template TemplateEdit
+
+	if err := json.NewDecoder(r.Body).Decode(&template); err != nil {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse request body")
+		return
+	}
+
+	err := validateTemplate(template)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusBadRequest, fmt.Sprintf("Invalid template, %s", err.Error()))
+		return
+	}
+
+	createdTemplate, err := api.DB.CreateTemplate(r.Context(), db.CreateTemplateParams{
+		Enabled:     template.Enabled,
+		Vmid:        template.Vmid,
+		Name:        template.Name,
+		Subtitle:    template.Subtitle,
+		Description: template.Description,
+		Software:    template.Software,
+		Icon:        template.Icon,
+		Iface:       template.Iface,
+		Username:    template.Username,
+		Password:    template.Password,
+		CreatedBy:   uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa"), // TODO
+	})
+
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create template in database")
+		return
+	}
+
+	// TODO
+	api.EventManager.Create(
+		events.EventTypeTemplateCreated,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO created template %s (VMID %d)", createdTemplate.ID, createdTemplate.Vmid),
+	)
+
+	render.JSON(w, r, TemplateSanitized(createdTemplate))
 }
