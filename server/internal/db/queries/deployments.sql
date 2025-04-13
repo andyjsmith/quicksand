@@ -27,8 +27,7 @@ SELECT d.id,
        d.status,
        d.network,
        t.name AS template_name,
-       t.icon AS template_icon,
-       d.image
+       t.icon AS template_icon
 FROM deployments d
          LEFT JOIN templates t
                    ON d.template_id = t.id

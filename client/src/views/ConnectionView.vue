@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import {deleteDeployment, getDeployment} from '@/api/deployments';
-import MdIcon from '@/components/MdIcon.vue';
-import Clipboard from '@/guac/clipboard';
-import states from '@/guac/states';
-import type {Deployment} from '@/models';
+import { deleteDeployment, getDeployment } from "@/api/deployments";
+import MdIcon from "@/components/MdIcon.vue";
+import Clipboard from "@/guac/clipboard";
+import states from "@/guac/states";
+import type { Deployment } from "@/models";
 import {
   mdiArrowLeft,
   mdiCamera,
@@ -15,18 +15,18 @@ import {
   mdiTrashCan,
   mdiVolumeHigh,
   mdiVolumeOff
-} from '@mdi/js';
-import Guacamole from 'guacamole-common-js';
-import Accordion from 'primevue/accordion';
-import AccordionTab from 'primevue/accordiontab';
-import Button from 'primevue/button';
-import Dropdown from 'primevue/dropdown';
-import ProgressBar from 'primevue/progressbar';
-import Textarea from 'primevue/textarea';
-import {useConfirm} from 'primevue/useconfirm';
-import {computed, onMounted, onUnmounted, ref} from 'vue';
-import {useRoute, useRouter} from 'vue-router';
-import {API_HOST, API_PATH} from "@/api/api.ts";
+} from "@mdi/js";
+import Guacamole from "guacamole-common-js";
+import Accordion from "primevue/accordion";
+import AccordionTab from "primevue/accordiontab";
+import Button from "primevue/button";
+import Dropdown from "primevue/dropdown";
+import ProgressBar from "primevue/progressbar";
+import Textarea from "primevue/textarea";
+import { useConfirm } from "primevue/useconfirm";
+import { computed, onMounted, onUnmounted, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { API_HOST, API_PATH } from "@/api/api.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
 
 const route = useRoute();
@@ -37,7 +37,7 @@ const messages = useMessagesStore();
 const deploymentId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
 const deployment = ref<Deployment | null>(null);
 
-const wsUrl = `ws://${API_HOST}/${API_PATH}/guac/tunnel`
+const wsUrl = `ws://${API_HOST}/${API_PATH}/guac/tunnel`;
 
 const clipboardText = ref("");
 const display = ref<Guacamole.Display | null>(null);
@@ -45,7 +45,7 @@ const client = ref<Guacamole.Client | null>(null);
 const keyboard = ref<Guacamole.Keyboard | null>(null);
 const mouse = ref<Guacamole.Mouse | null>(null);
 const connectionState = ref(states.IDLE);
-const errorMessage = ref<string | undefined>('');
+const errorMessage = ref<string | undefined>("");
 const args = ref<{ [k: string]: string }>({});
 const displayEl = ref<HTMLDivElement | null>(null);
 const viewportEl = ref<HTMLDivElement | null>(null);
@@ -76,9 +76,9 @@ const SHIFT = 0xFFE1;
 const WIN = 0xFFE7;
 
 const keyCombos: KeyCombo[] = [
-  {name: 'Ctrl+Alt+Delete', value: [CONTROL, ALT, DELETE]},
-  {name: 'Ctrl+Shift+Esc', value: [CONTROL, SHIFT, ESCAPE]},
-  {name: 'Win+Period', value: [WIN, '.']},
+  { name: "Ctrl+Alt+Delete", value: [CONTROL, ALT, DELETE] },
+  { name: "Ctrl+Shift+Esc", value: [CONTROL, SHIFT, ESCAPE] },
+  { name: "Win+Period", value: [WIN, "."] }
 ];
 
 const selectedKeyCombo = ref<KeyCombo>(keyCombos[0]);
@@ -89,39 +89,47 @@ const connectionDescription = computed<string>(() => {
   switch (connectionState.value) {
     case states.CONNECTING:
     case states.WAITING:
-      return 'Connecting';
+      return "Connecting";
     case states.CLIENT_ERROR:
-      return 'An error occurred when trying to connect.';
+      return "An error occurred when trying to connect.";
     case states.TUNNEL_ERROR:
-      return 'Tunnel error';
+      return "Tunnel error";
     case states.DISCONNECTED:
-      return 'Disconnected';
+      return "Disconnected";
     case states.IDLE:
-      return 'Idle';
+      return "Idle";
   }
   return "";
 });
+
+let thumbnailInterval: number;
 
 onUnmounted(() => {
   if (client.value) {
     client.value.disconnect();
   }
+
+  clearInterval(thumbnailInterval);
 });
 
 onMounted(async () => {
   // Get deployment
-  deployment.value = await getDeployment(deploymentId)
+  deployment.value = await getDeployment(deploymentId);
   if (deployment.value === null) {
     errorMessage.value = messages.text;
     return;
   }
 
   connect();
+
+  thumbnailInterval = setInterval(async () => {
+    updateThumbnail(deploymentId);
+  }, 15 * 1000);
 });
 
 function downloadDataUrl(url: string, filename: string) {
   const link = document.createElement("a");
-  link.setAttribute('download', filename);
+  link.setAttribute("download", filename);
   link.href = url;
   document.body.appendChild(link);
   link.click();
@@ -130,7 +138,7 @@ function downloadDataUrl(url: string, filename: string) {
 
 function downloadScreenshot() {
   if (!displayEl.value) return;
-  const canvas = displayEl.value.getElementsByTagName("canvas")[0]
+  const canvas = displayEl.value.getElementsByTagName("canvas")[0];
   downloadDataUrl(canvas.toDataURL(), `screenshot-${(new Date()).toISOString()}.png`);
 }
 
@@ -142,14 +150,14 @@ function pasteClipboard() {
   if (!client.value) return;
 
   clipboard.cache = {
-    type: 'text/plain',
+    type: "text/plain",
     data: clipboardText.value
-  }
+  };
   clipboard.setRemoteClipboard();
 }
 
 function copyClipboard() {
-  if (clipboard.cache && typeof clipboard.cache.data === 'string') {
+  if (clipboard.cache && typeof clipboard.cache.data === "string") {
     clipboardText.value = clipboard.cache.data;
   }
 }
@@ -160,12 +168,12 @@ function resize() {
   const elm = viewportEl.value;
   if (!elm || !elm.offsetWidth) {
     // resize is being called on the hidden window
-    return
+    return;
   }
 
   let pixelDensity = window.devicePixelRatio || 1;
-  const width = elm.clientWidth * pixelDensity
-  const height = elm.clientHeight * pixelDensity
+  const width = elm.clientWidth * pixelDensity;
+  const height = elm.clientHeight * pixelDensity;
   if (display.value.getWidth() !== width || display.value.getHeight() !== height) {
     client.value.sendSize(width, height);
     console.log("Display", display.value.getWidth(), display.value.getHeight());
@@ -175,8 +183,8 @@ function resize() {
   setTimeout(() => {
     if (!display.value) return;
     const scale = Math.min(
-        elm.clientWidth / Math.max(display.value.getWidth(), 1),
-        elm.clientHeight / Math.max(display.value.getHeight(), 1)
+      elm.clientWidth / Math.max(display.value.getWidth(), 1),
+      elm.clientHeight / Math.max(display.value.getHeight(), 1)
     );
     display.value.scale(scale);
   }, 500);
@@ -199,7 +207,7 @@ function uninstallKeyboard() {
   if (!keyboard.value) return;
 
   keyboard.value.onkeydown = keyboard.value.onkeyup = () => {
-  }
+  };
 }
 
 function connect() {
@@ -215,8 +223,8 @@ function connect() {
   tunnel = new Guacamole.WebSocketTunnel(wsUrl);
 
   if (client.value && display.value) {
-    display.value.scale(1)
-    uninstallKeyboard()
+    display.value.scale(1);
+    uninstallKeyboard();
   }
 
   client.value = new Guacamole.Client(tunnel);
@@ -226,112 +234,112 @@ function connect() {
 
   tunnel.onerror = status => {
     // eslint-disable-next-line no-console
-    console.error(`Tunnel failed ${JSON.stringify(status)}`)
-    connectionState.value = states.TUNNEL_ERROR
-  }
+    console.error(`Tunnel failed ${JSON.stringify(status)}`);
+    connectionState.value = states.TUNNEL_ERROR;
+  };
 
   tunnel.onstatechange = state => {
     console.log("Tunnel: " + state);
     switch (state) {
-        // Connection is being established
+      // Connection is being established
       case Guacamole.Tunnel.State.CONNECTING:
         connectionState.value = states.CONNECTING;
         break;
 
-        // Connection is established / no longer unstable
+      // Connection is established / no longer unstable
       case Guacamole.Tunnel.State.OPEN:
         connectionState.value = states.WAITING;
         break;
 
-        // Connection is established but misbehaving
+      // Connection is established but misbehaving
       case Guacamole.Tunnel.State.UNSTABLE:
         // TODO
         break;
 
-        // Connection has closed
+      // Connection has closed
       case Guacamole.Tunnel.State.CLOSED:
         connectionState.value = states.CONNECTING;
         setTimeout(() => connect(), 1000);
         break;
     }
-  }
+  };
 
   client.value.onstatechange = clientState => {
     console.log("Client: " + clientState);
     switch (clientState) {
       case 0:
-        connectionState.value = states.IDLE
-        break
+        connectionState.value = states.IDLE;
+        break;
       case 1:
         // connecting ignored for some reason?
-        break
+        break;
       case 2:
-        connectionState.value = states.WAITING
-        break
+        connectionState.value = states.WAITING;
+        break;
       case 3:
-        connectionState.value = states.CONNECTED
-        window.addEventListener('resize', resize);
+        connectionState.value = states.CONNECTED;
+        window.addEventListener("resize", resize);
         setTimeout(resize, 1000);
         if (!viewportEl.value) return;
-        viewportEl.value.addEventListener('mouseenter', resize)
+        viewportEl.value.addEventListener("mouseenter", resize);
 
         if (client.value) {
           clipboard.setRemoteClipboard();
         }
 
-        break
+        break;
       case 4:
-        break
+        break;
       case 5:
         // disconnected, disconnecting
-        break
+        break;
     }
-  }
+  };
 
   client.value.onerror = error => {
     if (!client.value) return;
 
-    client.value.disconnect()
+    client.value.disconnect();
     // eslint-disable-next-line no-console
-    console.error(`Client error ${JSON.stringify(error)}`)
+    console.error(`Client error ${JSON.stringify(error)}`);
     errorMessage.value = error.message;
     connectionState.value = states.CLIENT_ERROR;
-  }
+  };
 
   client.value.onsync = () => {
-  }
+  };
 
   // Test for argument mutability whenever an argument value is received
   client.value.onargv = (stream, mimetype, name) => {
-    if (mimetype !== 'text/plain') return;
+    if (mimetype !== "text/plain") return;
 
     const reader = new Guacamole.StringReader(stream);
 
     // Assemble received data into a single string
-    let value = '';
+    let value = "";
     reader.ontext = text => value += text;
 
     // Test mutability once stream is finished, storing the current value for the argument only if it is mutable
     reader.onend = () => {
       if (!client.value) return;
 
-      const stream = client.value.createArgumentValueStream('text/plain', name)
+      const stream = client.value.createArgumentValueStream("text/plain", name);
       stream.onack = status => {
         if (status.isError()) return;
 
-        args.value[name] = value
-      }
+        args.value[name] = value;
+      };
     };
-  }
+  };
 
-  display.value = client.value.getDisplay()
+  display.value = client.value.getDisplay();
   displayEl.value.appendChild(display.value.getElement());
-  displayEl.value.addEventListener('contextmenu', e => {
+  displayEl.value.addEventListener("contextmenu", e => {
     e.stopPropagation();
     if (e.preventDefault) {
       e.preventDefault();
     }
-  })
+  });
   client.value.connect(`deployment=${deploymentId}&width=${window.innerWidth}&height=${window.innerHeight}`);
 
   mouse.value = new Guacamole.Mouse(displayEl.value);
@@ -340,12 +348,12 @@ function connect() {
   display.value.oncursor = (canvas, x, y) => {
     display.value?.showCursor(false);
     mouse.value?.setCursor(canvas, x, y);
-  }
+  };
 
   // allows focusing on the display div so that keyboard doesn't always go to session
   displayEl.value.onclick = () => {
     if (displayEl.value) displayEl.value.focus();
-  }
+  };
 
   keyboard.value = new Guacamole.Keyboard(displayEl.value);
   installKeyboard();
@@ -357,7 +365,7 @@ function connect() {
     state.x = state.x / display.value.getScale();
     state.y = state.y / display.value.getScale();
     client.value.sendMouseState(state);
-  })
+  });
 }
 
 function moveExpander(e: MouseEvent) {
@@ -379,7 +387,7 @@ function toggleFullscreen() {
     // @ts-ignore
     if (navigator.keyboard) {
       // @ts-ignore
-      navigator.keyboard.lock(['Escape']);
+      navigator.keyboard.lock(["Escape"]);
     }
   }
 }
@@ -393,13 +401,13 @@ function toggleVolumeMuted() {
 async function sendKeyCombo(keys: Keys) {
   if (!client.value) return;
 
-  if (typeof keys === 'string') {
-    keys = keys.split('').map(c => c.charCodeAt(0));
+  if (typeof keys === "string") {
+    keys = keys.split("").map(c => c.charCodeAt(0));
   }
 
   currentlyTyping.value = true;
   for (let key of keys) {
-    if (typeof key === 'string') {
+    if (typeof key === "string") {
       key = key.charCodeAt(0);
     }
     client.value.sendKeyEvent(1, key);
@@ -407,7 +415,7 @@ async function sendKeyCombo(keys: Keys) {
 
   await new Promise(resolve => setTimeout(resolve, 40));
   for (let key of keys) {
-    if (typeof key === 'string') {
+    if (typeof key === "string") {
       key = key.charCodeAt(0);
     }
     client.value.sendKeyEvent(0, key);
@@ -418,13 +426,13 @@ async function sendKeyCombo(keys: Keys) {
 async function sendKeySequence(keys: Keys) {
   if (!client.value) return;
 
-  if (typeof keys === 'string') {
-    keys = keys.split('').map(c => c.charCodeAt(0));
+  if (typeof keys === "string") {
+    keys = keys.split("").map(c => c.charCodeAt(0));
   }
 
   currentlyTyping.value = true;
   for (let key of keys) {
-    if (typeof key === 'string') {
+    if (typeof key === "string") {
       key = key.charCodeAt(0);
     }
     client.value.sendKeyEvent(1, key);
@@ -437,21 +445,60 @@ async function sendKeySequence(keys: Keys) {
 async function destroy(event: MouseEvent) {
   confirm.require({
     target: event.currentTarget as HTMLElement,
-    message: 'Are you sure you want to destroy this deployment?',
+    message: "Are you sure you want to destroy this deployment?",
     rejectProps: {
-      label: 'Cancel',
-      severity: 'secondary',
+      label: "Cancel",
+      severity: "secondary",
       outlined: true
     },
     acceptProps: {
-      label: 'Destroy',
-      severity: 'danger',
+      label: "Destroy",
+      severity: "danger"
     },
     accept: async () => {
       await deleteDeployment(deploymentId);
-      router.push('/deployments');
+      router.push("/deployments");
     }
   });
+}
+
+function updateThumbnail(id: string) {
+  const thumbnail = generateThumbnail();
+  if (thumbnail === null) return;
+  localStorage.setItem(`thumbnail:${id}`, thumbnail);
+}
+
+function generateThumbnail(maxHeight = 216): string | null {
+  if (!displayEl.value) return null;
+
+  const canvases = displayEl.value.getElementsByTagName("canvas");
+  if (canvases.length === 0) {
+    return null;
+  }
+  const displayCanvas = canvases[0];
+
+  let width = displayCanvas.width;
+  let height = displayCanvas.height;
+
+  // Calculate dimensions
+  if (height > maxHeight) {
+    width = width * (maxHeight / height);
+    height = maxHeight;
+  }
+
+  // Generate the resized thumbnail
+  const resizeCanvas = document.createElement("canvas");
+  resizeCanvas.width = width;
+  resizeCanvas.height = height;
+  const ctx = resizeCanvas.getContext("2d");
+  if (ctx == null) {
+    return null;
+  }
+  ctx.drawImage(displayCanvas, 0, 0, width, height);
+
+  const data = resizeCanvas.toDataURL("image/webp");
+  resizeCanvas.remove();
+  return data;
 }
 
 </script>
@@ -463,29 +510,29 @@ async function destroy(event: MouseEvent) {
       <div class="flex justify-between">
         <RouterLink :to="`/deployments`">
           <Button label="Back" class="gap-1.5" text>
-            <MdIcon :i="mdiArrowLeft"/>
+            <MdIcon :i="mdiArrowLeft" />
             Exit Session
           </Button>
         </RouterLink>
         <Button label="Back" class="gap-1.5" severity="danger" @click="destroy($event)" text>
-          <MdIcon :i="mdiTrashCan"/>
+          <MdIcon :i="mdiTrashCan" />
           Destroy
         </Button>
       </div>
       <hr class="mt-2 mb-4 opacity-20">
       <div class="flex justify-evenly">
         <Button label="Fullscreen" @click="toggleFullscreen" v-tooltip.bottom="'Toggle Fullscreen'">
-          <MdIcon :i="mdiFullscreen"/>
+          <MdIcon :i="mdiFullscreen" />
         </Button>
         <Button label="Take Screenshot" @click="downloadScreenshot" v-tooltip.bottom="'Take Screenshot'">
-          <MdIcon :i="mdiCamera"/>
+          <MdIcon :i="mdiCamera" />
         </Button>
         <Button label="Mute Volume" @click="toggleVolumeMuted" v-tooltip.bottom="'Mute Volume'">
-          <MdIcon v-if="volumeMuted" :i="mdiVolumeHigh"/>
-          <MdIcon v-else :i="mdiVolumeOff"/>
+          <MdIcon v-if="volumeMuted" :i="mdiVolumeHigh" />
+          <MdIcon v-else :i="mdiVolumeOff" />
         </Button>
         <Button label="Clipboard Sharing" v-tooltip.bottom="'Clipboard Sharing'">
-          <MdIcon :i="mdiClipboardOutline"/>
+          <MdIcon :i="mdiClipboardOutline" />
         </Button>
       </div>
       <hr class="mt-4 mb-4 opacity-20">
@@ -495,7 +542,7 @@ async function destroy(event: MouseEvent) {
             Clipboard
           </template>
           <template #default>
-            <div><Textarea type="text" v-model="clipboardText" class="w-full"/></div>
+            <div><Textarea type="text" v-model="clipboardText" class="w-full" /></div>
             <Button label=" Copy" @click="copyClipboard"></Button>
             <Button label="Paste" @click="pasteClipboard"></Button>
             <Button label="Type" @click="typeClipboardText" :disabled="currentlyTyping || !clipboardText"></Button>
@@ -508,7 +555,7 @@ async function destroy(event: MouseEvent) {
           <template #default>
             <div class="flex gap-2">
               <Dropdown v-model="selectedKeyCombo" :options="keyCombos" optionLabel="name"
-                        placeholder="Select a Key Combo" class="w-full md:w-14rem"/>
+                        placeholder="Select a Key Combo" class="w-full md:w-14rem" />
               <Button label="Send" @click="sendKeyCombo(selectedKeyCombo.value);" :disabled="currentlyTyping"></Button>
             </div>
           </template>
@@ -526,14 +573,14 @@ async function destroy(event: MouseEvent) {
     <div class="expander" :style="{ 'top': expanderOffset + 'px' }" :class="{ 'expanded': sidebarExpanded }"
          ref="expanderEl" v-if="connectionState === states.CONNECTED">
       <div class="dragger" @mousedown="expanderMoving = true" ref="draggerEl">
-        <MdIcon :i="mdiDrag"/>
+        <MdIcon :i="mdiDrag" />
       </div>
       <div @click="sidebarExpanded = !sidebarExpanded" class="cursor-pointer">
         <div v-if="sidebarExpanded">
-          <MdIcon :i="mdiChevronLeft"/>
+          <MdIcon :i="mdiChevronLeft" />
         </div>
         <div v-else>
-          <MdIcon :i="mdiChevronRight"/>
+          <MdIcon :i="mdiChevronRight" />
         </div>
       </div>
     </div>
@@ -542,7 +589,7 @@ async function destroy(event: MouseEvent) {
       <div class="connection-status">
         <div class="text-2xl">{{ connectionDescription }}</div>
         <ProgressBar mode="indeterminate" style="height: 0.5rem;"
-                     v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2"/>
+                     v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2" />
         <div v-if="errorMessage" class="mt-2">{{ errorMessage }}</div>
       </div>
     </div>

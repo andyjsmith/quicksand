@@ -70,7 +70,6 @@ type Deployment struct {
 	Status     DeploymentStatus `json:"status"`
 	Network    string           `json:"network"`
 	CreatedAt  pgtype.Timestamp `json:"created_at"`
-	Image      pgtype.Text      `json:"image"`
 }
 
 type Event struct {

@@ -21,7 +21,7 @@ import {
 import Button from "primevue/button";
 import Skeleton from "primevue/skeleton";
 import { useConfirm } from "primevue/useconfirm";
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { startTaskSync } from "@/api/tasks.ts";
 import Dialog from "primevue/dialog";
@@ -128,8 +128,33 @@ const openDeploymentMenu = (id: string, event: MouseEvent) => {
   selectedDeployment.value = deployments.value?.find(e => e.id === id);
 };
 
+const thumbnails = reactive(new Map<string, string>());
+
+function loadThumbnails() {
+  // Get thumbnails for each deployment
+  if (deployments.value === null) return;
+  for (const deployment of deployments.value) {
+    const thumbnail = localStorage.getItem(`thumbnail:${deployment.id}`);
+    if (thumbnail !== null) {
+      thumbnails.set(deployment.id, thumbnail);
+    } else {
+      thumbnails.delete(deployment.id);
+    }
+  }
+
+  // Remove obsolete thumbnails
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key === null || !key.startsWith("thumbnail:")) continue;
+    const id = key.slice("thumbnail:".length);
+    if (deployments.value.find(d => d.id === id)) continue;
+    localStorage.removeItem(key);
+  }
+}
+
 onMounted(async () => {
   deployments.value = await getDeployments();
+  loadThumbnails();
 });
 
 </script>
@@ -162,7 +187,7 @@ onMounted(async () => {
     </div>
 
     <div class="flex gap-5 flex-wrap">
-      <Card class="template-tile w-112" v-for="deployment in deployments" :key="deployment.id">
+      <Card class="template-tile" v-for="deployment in deployments" :key="deployment.id">
         <template #content>
           <div class="flex gap-4 items-center">
             <div class="h-20 aspect-square" v-if="deployment.template_icon">
@@ -174,8 +199,8 @@ onMounted(async () => {
             </div>
           </div>
 
-          <div class="mt-5 aspect-video w-full">
-            <img v-if="deployment.image" :src="deployment.image" class="rounded-md aspect-video object-cover" />
+          <div class="mt-5 aspect-video w-full preview-image">
+            <img v-if="thumbnails.has(deployment.id)" :src="thumbnails.get(deployment.id)" class="rounded-md aspect-video object-cover" />
             <div v-else class="rounded-md no-preview-image flex items-center flex-col aspect-video justify-center">
               <em class="opacity-80">No preview available</em>
             </div>
@@ -281,5 +306,10 @@ onMounted(async () => {
 
 .no-preview-image {
   background-color: var(--p-highlight-background);
+}
+
+.preview-image > * {
+  height: 216px;
+  /* width: 384px; */
 }
 </style>

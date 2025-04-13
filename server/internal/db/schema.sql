@@ -51,7 +51,6 @@ CREATE TABLE "deployments"
     "status"      deployment_status NOT NULL,
     "network"     text              NOT NULL,
     "created_at"  timestamp         NOT NULL DEFAULT NOW(),
-    "image"       text,
     CONSTRAINT "deployments_pk" PRIMARY KEY ("id"),
     CONSTRAINT "deployments_vmid_unique" UNIQUE ("vmid")
 );

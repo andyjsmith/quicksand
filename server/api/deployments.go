@@ -24,7 +24,6 @@ type DeploymentResponse struct {
 	Status     db.DeploymentStatus `json:"status"`
 	Network    string              `json:"network"`
 	CreatedAt  pgtype.Timestamp    `json:"created_at"`
-	Image      pgtype.Text         `json:"image"`
 }
 
 type UserDeploymentResponse struct {
@@ -40,7 +39,6 @@ type UserDeploymentResponse struct {
 	Network      string              `json:"network"`
 	TemplateName pgtype.Text         `json:"template_name"`
 	TemplateIcon pgtype.Text         `json:"template_icon"`
-	Image        pgtype.Text         `json:"image"`
 }
 
 func (api *API) GetDeployment(w http.ResponseWriter, r *http.Request) {

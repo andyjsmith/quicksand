@@ -34,7 +34,6 @@ export type Deployment = {
 	completed: boolean
 	created_at: string
 	status: string
-	image: string | null
 	template_name: string
 	template_icon: string
 }
