@@ -103,6 +103,10 @@ a > .p-card {
   min-width: min(400px, 100%);
 }
 
+.p-fileupload-basic {
+  justify-content: normal;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --p-form-field-border-color: var(--p-surface-800);
