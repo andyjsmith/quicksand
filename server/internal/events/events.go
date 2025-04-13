@@ -22,7 +22,7 @@ const (
 	EventTypeDeploymentDeleted   EventType = 102
 	EventTypeDeploymentStarted   EventType = 103
 	EventTypeDeploymentStopped   EventType = 104
-	EventTypeDeploymentReset     EventType = 105
+	EventTypeDeploymentRestarted EventType = 105
 	EventTypeDeploymentSuspended EventType = 106
 	EventTypeDeploymentResumed   EventType = 107
 
@@ -43,7 +43,7 @@ func (e EventType) String() string {
 		EventTypeDeploymentDeleted:   "Deployment deleted",
 		EventTypeDeploymentStarted:   "Deployment started",
 		EventTypeDeploymentStopped:   "Deployment stopped",
-		EventTypeDeploymentReset:     "Deployment reset",
+		EventTypeDeploymentRestarted: "Deployment restarted",
 		EventTypeDeploymentSuspended: "Deployment suspended",
 		EventTypeDeploymentResumed:   "Deployment resumed",
 

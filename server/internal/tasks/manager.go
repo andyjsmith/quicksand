@@ -84,6 +84,34 @@ func syncTasks(m *Manager) {
 				continue
 			}
 
+		case TaskTypeStop:
+			err := m.UpdateStop(task, taskStatus.IsSuccessful)
+			if err != nil {
+				slog.Error("Failed to update stop task, " + err.Error())
+				continue
+			}
+
+		case TaskTypeStart:
+			err := m.UpdateStart(task, taskStatus.IsSuccessful)
+			if err != nil {
+				slog.Error("Failed to update start task, " + err.Error())
+				continue
+			}
+
+		case TaskTypeRestart:
+			err := m.UpdateRestart(task, taskStatus.IsSuccessful)
+			if err != nil {
+				slog.Error("Failed to update restart task, " + err.Error())
+				continue
+			}
+
+		case TaskTypeSuspend:
+			err := m.UpdateSuspend(task, taskStatus.IsSuccessful)
+			if err != nil {
+				slog.Error("Failed to update suspend task, " + err.Error())
+				continue
+			}
+
 		case TaskTypeUnknown:
 			slog.Warn("A task was set with unknown type, skipping")
 

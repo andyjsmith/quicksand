@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { deleteDeployment, getDeployments } from "@/api/deployments";
+import {
+  deleteDeployment,
+  DeploymentStatus,
+  getDeployments,
+  restartDeployment,
+  startDeployment,
+  stopDeployment,
+  suspendDeployment
+} from "@/api/deployments";
 import MdIcon from "@/components/MdIcon.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import { timeAgo } from "@/helpers";
@@ -78,19 +86,49 @@ const deploymentMenuItems = ref([
       },
       {
         label: "Start",
-        icon: mdiPlay
+        icon: mdiPlay,
+        action: async () => {
+          if (!selectedDeployment.value) return;
+          await startDeployment(selectedDeployment.value.id);
+          startTaskSync();
+        },
+        enabled: () =>
+          selectedDeployment.value?.status === DeploymentStatus.STOPPED ||
+          selectedDeployment.value?.status === DeploymentStatus.SUSPENDED
       },
       {
         label: "Stop",
-        icon: mdiStop
+        icon: mdiStop,
+        action: async () => {
+          if (!selectedDeployment.value) return;
+          await stopDeployment(selectedDeployment.value.id);
+          startTaskSync();
+        },
+        enabled: () =>
+          selectedDeployment.value?.status == DeploymentStatus.RUNNING ||
+          selectedDeployment.value?.status === DeploymentStatus.SUSPENDED
       },
       {
         label: "Reboot",
-        icon: mdiRestart
+        icon: mdiRestart,
+        action: async () => {
+          if (!selectedDeployment.value) return;
+          await restartDeployment(selectedDeployment.value.id);
+          startTaskSync();
+        },
+        enabled: () =>
+          selectedDeployment.value?.status == DeploymentStatus.RUNNING ||
+          selectedDeployment.value?.status === DeploymentStatus.SUSPENDED
       },
       {
         label: "Suspend",
-        icon: mdiPause
+        icon: mdiPause,
+        action: async () => {
+          if (!selectedDeployment.value) return;
+          await suspendDeployment(selectedDeployment.value.id);
+          startTaskSync();
+        },
+        enabled: () => selectedDeployment.value?.status == DeploymentStatus.RUNNING
       },
       {
         label: "Transfer Files",
@@ -164,7 +202,7 @@ onMounted(async () => {
 
   <Menu ref="deploymentMenu" :model="deploymentMenuItems" :popup="true" class="w-full md:w-60">
     <template #item="{ item, props }">
-      <a class="flex items-center" v-bind="props.action" @click="item.action">
+      <a class="flex items-center" v-bind="props.action" @click="item.action" v-if="!item.enabled || item.enabled()">
         <MdIcon :i="item.icon" size="1lh" />
         <span>{{ item.label }}</span>
       </a>
@@ -173,6 +211,9 @@ onMounted(async () => {
 
   <Dialog v-model:visible="infoDialogVisible" maximizable modal :header="selectedDeployment?.name"
           :style="{ width: '50rem' }">
+    <div v-tooltip.top="(new Date(selectedDeployment?.created_at + 'Z' || 0)).toLocaleString()">
+      Created {{ timeAgo((new Date()).getTime() - (new Date(selectedDeployment?.created_at + "Z" || 0)).getTime()) }}
+    </div>
     <h3 class="mb-2">ID</h3>
     <p>{{ selectedDeployment?.id }}</p>
     <h3 class="mb-2">CPU Usage</h3>
@@ -200,7 +241,8 @@ onMounted(async () => {
           </div>
 
           <div class="mt-5 aspect-video w-full preview-image">
-            <img v-if="thumbnails.has(deployment.id)" :src="thumbnails.get(deployment.id)" class="rounded-md aspect-video object-cover" />
+            <img v-if="thumbnails.has(deployment.id)" :src="thumbnails.get(deployment.id)"
+                 class="rounded-md aspect-video object-cover" />
             <div v-else class="rounded-md no-preview-image flex items-center flex-col aspect-video justify-center">
               <em class="opacity-80">No preview available</em>
             </div>
@@ -208,11 +250,23 @@ onMounted(async () => {
         </template>
         <template #footer>
           <div class="flex gap-2">
-            <Button severity="contrast" asChild v-slot="slotProps">
+            <Button severity="contrast" asChild v-slot="slotProps"
+                    v-if="deployment.status === DeploymentStatus.RUNNING">
               <RouterLink :to="`/deployments/${deployment.id}`" :class="slotProps.class">
                 <MdIcon :i="mdiConnection" size="1lh" />
                 Connect
               </RouterLink>
+            </Button>
+            <Button severity="contrast" v-else disabled>
+              <MdIcon :i="mdiConnection" size="1lh" />
+              <span v-if="deployment.status === DeploymentStatus.STOPPED">Stopped</span>
+              <span v-else-if="deployment.status === DeploymentStatus.STOPPING">Stopping</span>
+              <span v-else-if="deployment.status === DeploymentStatus.DELETING">Deleting</span>
+              <span v-else-if="deployment.status === DeploymentStatus.DEPLOYING">Deploying</span>
+              <span v-else-if="deployment.status === DeploymentStatus.STARTING">Starting</span>
+              <span v-else-if="deployment.status === DeploymentStatus.SUSPENDED">Suspended</span>
+              <span v-else-if="deployment.status === DeploymentStatus.SUSPENDING">Suspending</span>
+              <span v-else>Unknown Status</span>
             </Button>
             <Button severity="secondary" text @click="openDeploymentMenu(deployment.id, $event)" aria-haspopup="true">
               <MdIcon :i="mdiDotsVertical" />
@@ -221,89 +275,10 @@ onMounted(async () => {
         </template>
       </Card>
     </div>
-
-    <!-- TODO: should? use CSS grid to align items in the cards -->
-    <div v-for="deployment in deployments" :key="deployment.id" class="deployment-card flex justify-between">
-      <div class="h-4/5 aspect-square">
-        <img v-if="deployment.template_icon" :src="deployment.template_icon" class="min-h-full min-w-full" />
-      </div>
-      <RouterLink :to="`/templates/${deployment.template_id}`" v-tooltip="'Go to template'" class="flex-1">
-        {{ deployment.template_name || "[Unknown]" }}
-      </RouterLink>
-
-      <div class="list-properties">
-        <div>
-          <div class="property-key">Status</div>
-          <div class="property-value">{{ deploymentStatusString(deployment) }}</div>
-        </div>
-        <div>
-          <div class="property-key">Created</div>
-          <div class="property-value" v-tooltip.top="(new Date(deployment.created_at)).toLocaleString()">
-            {{ timeAgo((new Date()).getTime() - (new Date(deployment.created_at)).getTime()) }}
-          </div>
-        </div>
-        <div>
-          <div class="property-key">ID</div>
-          <div class="property-value">{{ deployment.id }}</div>
-        </div>
-      </div>
-      <div class="flex gap-3 mt-1 flex-1 justify-end items-center deployment-controls">
-        <Button label="Destroy" severity="danger" @click="destroy($event, deployment)" text v-tooltip.top="'Destroy'">
-          <MdIcon :i="mdiTrashCanOutline" width="1.1lh" height="1.1lh" class="py-0" />
-        </Button>
-        <Button label="Stop" text v-tooltip.top="'Stop'">
-          <MdIcon :i="mdiStop" width="1.1lh" height="1.1lh" class="py-0" />
-        </Button>
-        <Button label="Reboot" text v-tooltip.top="'Reboot'">
-          <MdIcon :i="mdiRefresh" width="1.1lh" height="1.1lh" class="py-0" />
-        </Button>
-        <Button label="Pause" text v-tooltip.top="'Suspend'">
-          <MdIcon :i="mdiPause" width="1.1lh" height="1.1lh" class="py-0" />
-        </Button>
-        <RouterLink :to="`/deployments/${deployment.id}`">
-          <Button label="Connect"></Button>
-        </RouterLink>
-      </div>
-    </div>
   </div>
 </template>
 
 <style scoped>
-.deployment-card {
-  padding: 1.25rem;
-  border: 1px solid var(--p-menu-border-color);
-  border-radius: 12px;
-}
-
-
-.list-properties {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-wrap: wrap;
-
-  & > div {
-    margin-left: 1rem;
-    margin-right: 1rem;
-    text-align: center;
-  }
-}
-
-.property-key {
-  font-size: 12px;
-  color: #b5b5b5;
-}
-
-.property-value::after {
-  /* Extra space added so that element still takes up space, otherwise header jumps down */
-  content: "\200b";
-  visibility: hidden;
-}
-
-.deployment-controls > button {
-  padding: 0.3rem;
-}
-
 .no-preview-image {
   background-color: var(--p-highlight-background);
 }

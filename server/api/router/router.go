@@ -54,8 +54,14 @@ func New(server *app.Server) *chi.Mux {
 
 		r.Route("/deployments", func(r chi.Router) {
 			r.Get("/", a.ListDeployments)
-			r.Get("/{id}", a.GetDeployment)
-			r.Delete("/{id}", a.DeleteDeployment)
+			r.Route("/{id}", func(r chi.Router) {
+				r.Get("/", a.GetDeployment)
+				r.Delete("/", a.DeleteDeployment)
+				r.Post("/stop", a.StopDeployment)
+				r.Post("/start", a.StartDeployment)
+				r.Post("/restart", a.RestartDeployment)
+				r.Post("/suspend", a.SuspendDeployment)
+			})
 		})
 
 		r.Route("/networks", func(r chi.Router) {

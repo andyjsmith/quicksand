@@ -5,7 +5,10 @@ CREATE TYPE "deployment_status" AS ENUM (
     'deleting',
     'starting',
     'failed',
-    'stopping'
+    'stopping',
+    'stopped',
+    'suspending',
+    'suspended'
     );
 
 CREATE TABLE "templates"

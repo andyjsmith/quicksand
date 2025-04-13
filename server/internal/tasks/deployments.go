@@ -162,3 +162,123 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 
 	return nil
 }
+
+func (m *Manager) UpdateStop(task db.Task, successful bool) error {
+	if successful {
+		// Stop is successful
+		// Delete task from DB
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+
+		// Set deployment status
+		_, err = m.DB.UpdateDeploymentStatus(context.Background(), db.UpdateDeploymentStatusParams{
+			ID:     task.DeploymentID,
+			Status: db.DeploymentStatusStopped,
+		})
+		if err != nil {
+			return fmt.Errorf("failed to update deployment status in DB: %w", err)
+		}
+	} else {
+		// Stop failed
+		// Delete task from DB
+		slog.Error("Stop failed for VM " + strconv.Itoa(int(task.Vmid)))
+
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+	}
+	return nil
+}
+
+func (m *Manager) UpdateStart(task db.Task, successful bool) error {
+	if successful {
+		// Start is successful
+		// Delete task from DB
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+
+		// Set deployment status
+		_, err = m.DB.UpdateDeploymentStatus(context.Background(), db.UpdateDeploymentStatusParams{
+			ID:     task.DeploymentID,
+			Status: db.DeploymentStatusRunning,
+		})
+		if err != nil {
+			return fmt.Errorf("failed to update deployment status in DB: %w", err)
+		}
+	} else {
+		// Start failed
+		// Delete task from DB
+		slog.Error("Start failed for VM " + strconv.Itoa(int(task.Vmid)))
+
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+	}
+	return nil
+}
+
+func (m *Manager) UpdateRestart(task db.Task, successful bool) error {
+	if successful {
+		// Restart is successful
+		// Delete task from DB
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+
+		// Set deployment status
+		_, err = m.DB.UpdateDeploymentStatus(context.Background(), db.UpdateDeploymentStatusParams{
+			ID:     task.DeploymentID,
+			Status: db.DeploymentStatusRunning,
+		})
+		if err != nil {
+			return fmt.Errorf("failed to update deployment status in DB: %w", err)
+		}
+	} else {
+		// Restart failed
+		// Delete task from DB
+		slog.Error("Restart failed for VM " + strconv.Itoa(int(task.Vmid)))
+
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+	}
+	return nil
+}
+
+func (m *Manager) UpdateSuspend(task db.Task, successful bool) error {
+	if successful {
+		// Suspend is successful
+		// Delete task from DB
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+
+		// Set deployment status
+		_, err = m.DB.UpdateDeploymentStatus(context.Background(), db.UpdateDeploymentStatusParams{
+			ID:     task.DeploymentID,
+			Status: db.DeploymentStatusSuspended,
+		})
+		if err != nil {
+			return fmt.Errorf("failed to update deployment status in DB: %w", err)
+		}
+	} else {
+		// Suspend failed
+		// Delete task from DB
+		slog.Error("Suspend failed for VM " + strconv.Itoa(int(task.Vmid)))
+
+		err := m.DB.DeleteTask(context.Background(), task.ID)
+		if err != nil {
+			return fmt.Errorf("failed to delete task from DB: %w", err)
+		}
+	}
+	return nil
+}

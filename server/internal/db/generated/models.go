@@ -15,13 +15,16 @@ import (
 type DeploymentStatus string
 
 const (
-	DeploymentStatusUnknown   DeploymentStatus = "unknown"
-	DeploymentStatusDeploying DeploymentStatus = "deploying"
-	DeploymentStatusRunning   DeploymentStatus = "running"
-	DeploymentStatusDeleting  DeploymentStatus = "deleting"
-	DeploymentStatusStarting  DeploymentStatus = "starting"
-	DeploymentStatusFailed    DeploymentStatus = "failed"
-	DeploymentStatusStopping  DeploymentStatus = "stopping"
+	DeploymentStatusUnknown    DeploymentStatus = "unknown"
+	DeploymentStatusDeploying  DeploymentStatus = "deploying"
+	DeploymentStatusRunning    DeploymentStatus = "running"
+	DeploymentStatusDeleting   DeploymentStatus = "deleting"
+	DeploymentStatusStarting   DeploymentStatus = "starting"
+	DeploymentStatusFailed     DeploymentStatus = "failed"
+	DeploymentStatusStopping   DeploymentStatus = "stopping"
+	DeploymentStatusStopped    DeploymentStatus = "stopped"
+	DeploymentStatusSuspending DeploymentStatus = "suspending"
+	DeploymentStatusSuspended  DeploymentStatus = "suspended"
 )
 
 func (e *DeploymentStatus) Scan(src interface{}) error {

@@ -73,18 +73,28 @@ func (api *API) ListDeployments(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, d)
 }
 
-func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
+func (api *API) getDeploymentFromURL(w http.ResponseWriter, r *http.Request) (uuid.UUID, db.Deployment, error) {
 	// Get ID
 	id, err := uuid.Parse(chi.URLParam(r, "id"))
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse deployment id")
-		return
+		return uuid.UUID{}, db.Deployment{}, err
 	}
 
 	// Get deployment from DB
 	deployment, err := api.DB.GetDeployment(r.Context(), id)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusNotFound, "Failed to get deployment")
+		return uuid.UUID{}, db.Deployment{}, err
+	}
+
+	return id, deployment, nil
+}
+
+func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
+	// Get ID and deployment
+	id, deployment, err := api.getDeploymentFromURL(w, r)
+	if err != nil {
 		return
 	}
 
@@ -119,6 +129,150 @@ func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 		events.EventTypeDeploymentDeleted,
 		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
 		fmt.Sprintf("User TODO deleted deployment %s (VMID %d)", deployment.ID, deployment.Vmid),
+	)
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (api *API) StopDeployment(w http.ResponseWriter, r *http.Request) {
+	// Get ID and deployment
+	id, deployment, err := api.getDeploymentFromURL(w, r)
+	if err != nil {
+		return
+	}
+
+	// Stop VM in Proxmox
+	stopTask, err := api.ProxClient.StopVM(int(deployment.Vmid))
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to stop deployment")
+		return
+	}
+
+	// Create task in DB
+	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
+		DeploymentID: id,
+		Upid:         string(stopTask.UPID),
+		Vmid:         deployment.Vmid,
+		Type:         string(tasks.TaskTypeStop),
+		Stage:        string(tasks.TaskStageNone),
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create stop task")
+		return
+	}
+
+	api.EventManager.Create(
+		events.EventTypeDeploymentStopped,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO stopped deployment %s (VMID %d)", deployment.ID, deployment.Vmid),
+	)
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (api *API) StartDeployment(w http.ResponseWriter, r *http.Request) {
+	// Get ID and deployment
+	id, deployment, err := api.getDeploymentFromURL(w, r)
+	if err != nil {
+		return
+	}
+
+	// Start VM in Proxmox
+	startTask, err := api.ProxClient.StartVM(int(deployment.Vmid))
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start deployment")
+		return
+	}
+
+	// Create task in DB
+	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
+		DeploymentID: id,
+		Upid:         string(startTask.UPID),
+		Vmid:         deployment.Vmid,
+		Type:         string(tasks.TaskTypeStart),
+		Stage:        string(tasks.TaskStageNone),
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create start task")
+		return
+	}
+
+	api.EventManager.Create(
+		events.EventTypeDeploymentStarted,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO started deployment %s (VMID %d)", deployment.ID, deployment.Vmid),
+	)
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (api *API) RestartDeployment(w http.ResponseWriter, r *http.Request) {
+	// Get ID and deployment
+	id, deployment, err := api.getDeploymentFromURL(w, r)
+	if err != nil {
+		return
+	}
+
+	// Restart VM in Proxmox
+	restartTask, err := api.ProxClient.RestartVM(int(deployment.Vmid))
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to restart deployment")
+		return
+	}
+
+	// Create task in DB
+	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
+		DeploymentID: id,
+		Upid:         string(restartTask.UPID),
+		Vmid:         deployment.Vmid,
+		Type:         string(tasks.TaskTypeRestart),
+		Stage:        string(tasks.TaskStageNone),
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create restart task")
+		return
+	}
+
+	api.EventManager.Create(
+		events.EventTypeDeploymentRestarted,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO restarted deployment %s (VMID %d)", deployment.ID, deployment.Vmid),
+	)
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (api *API) SuspendDeployment(w http.ResponseWriter, r *http.Request) {
+	// Get ID and deployment
+	id, deployment, err := api.getDeploymentFromURL(w, r)
+	if err != nil {
+		return
+	}
+
+	// Suspend VM in Proxmox
+	restartTask, err := api.ProxClient.SuspendVM(int(deployment.Vmid))
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to suspend deployment")
+		return
+	}
+
+	// Create task in DB
+	_, err = api.DB.CreateTask(r.Context(), db.CreateTaskParams{
+		DeploymentID: id,
+		Upid:         string(restartTask.UPID),
+		Vmid:         deployment.Vmid,
+		Type:         string(tasks.TaskTypeSuspend),
+		Stage:        string(tasks.TaskStageNone),
+	})
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to create suspend task")
+		return
+	}
+
+	api.EventManager.Create(
+		events.EventTypeDeploymentSuspended,
+		uuid.MustParse("00000000-0000-4000-0000-000000000000"),
+		fmt.Sprintf("User TODO suspended deployment %s (VMID %d)", deployment.ID, deployment.Vmid),
 	)
 
 	w.WriteHeader(http.StatusNoContent)

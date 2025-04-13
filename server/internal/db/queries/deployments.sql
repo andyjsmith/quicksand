@@ -67,3 +67,9 @@ SET "successful" = $2,
     "status"     = $4
 WHERE "id" = $1
 RETURNING *;
+
+-- name: UpdateDeploymentStatus :one
+UPDATE "deployments"
+SET "status" = $2
+WHERE "id" = $1
+RETURNING *;

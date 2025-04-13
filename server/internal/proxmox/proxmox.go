@@ -227,8 +227,14 @@ func (c *Client) StartVM(vmid int) (*proxmox.Task, error) {
 		return nil, errors.New("cannot start a template")
 	}
 
-	slog.Info("Starting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
-	task, err := vm.Start(context.Background())
+	var task *proxmox.Task
+	if vm.IsPaused() {
+		slog.Info("Resuming VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+		task, err = vm.Resume(context.Background())
+	} else {
+		slog.Info("Starting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+		task, err = vm.Start(context.Background())
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -248,6 +254,44 @@ func (c *Client) StopVM(vmid int) (*proxmox.Task, error) {
 
 	slog.Info("Stopping VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
 	task, err := vm.Stop(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
+}
+
+func (c *Client) RestartVM(vmid int) (*proxmox.Task, error) {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return nil, err
+	}
+
+	if vm.Template {
+		return nil, errors.New("cannot restart a template")
+	}
+
+	slog.Info("Restarting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	task, err := vm.Reset(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	return task, nil
+}
+
+func (c *Client) SuspendVM(vmid int) (*proxmox.Task, error) {
+	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+	if err != nil {
+		return nil, err
+	}
+
+	if vm.Template {
+		return nil, errors.New("cannot suspend a template")
+	}
+
+	slog.Info("Suspending VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	task, err := vm.Pause(context.Background())
 	if err != nil {
 		return nil, err
 	}
