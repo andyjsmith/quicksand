@@ -12,10 +12,6 @@
       "enabled": false,
       "bridge": ""
     },
-    "cfwarp": {
-      "enabled": false,
-      "token": ""
-    },
     "custom": [
       {
         "id": "1234asda",

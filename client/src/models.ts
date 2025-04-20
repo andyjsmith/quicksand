@@ -82,7 +82,6 @@ export type CustomNetwork = {
 export type Networks = {
   internet: boolean
   isolated: boolean
-  warp: boolean
   custom: CustomNetwork[]
 }
 

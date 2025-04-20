@@ -25,9 +25,6 @@ type NetworkConfig = {
     enabled: boolean;
     bridge: string;
   },
-  cloudflare: {
-    enabled: boolean;
-  },
   custom: [
     {
       name: string;
@@ -48,9 +45,6 @@ const networkConfig = ref<NetworkConfig>({
   internet: {
     enabled: true,
     bridge: "vmbr0"
-  },
-  cloudflare: {
-    enabled: false,
   },
   custom: [
     {
@@ -135,17 +129,6 @@ toast.add({
         <label for="internet-interface">Interface</label>
         <InterfaceSelector v-model="networkConfig.internet.bridge" :options="availableInterfaces"
                            id="internet-interface"/>
-      </div>
-
-      <h3>Cloudflare WARP</h3>
-      <p>This network redirects all traffic through Cloudflare WARP. An account is required.</p>
-      <div class="input-inline">
-        <ToggleSwitch v-model="networkConfig.cloudflare.enabled" aria-labelledby="cloudflare-switch"/>
-        <span id="cloudflare-switch">{{ networkConfig.cloudflare.enabled ? "Enabled" : "Disabled" }}</span>
-      </div>
-      <div class="input-group">
-        <label for="cloudflare-token">Token</label>
-        <InputText type="password" id="cloudflare-token"/>
       </div>
     </template>
     <template #footer>

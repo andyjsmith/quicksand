@@ -35,10 +35,6 @@ type Config struct {
 			Enabled bool   `json:"enabled"`
 			Bridge  string `json:"bridge"`
 		} `json:"internet"`
-		CFWarp struct {
-			Enabled bool   `json:"enabled"`
-			Token   string `json:"token"`
-		} `json:"cfwarp"`
 		Custom []CustomNetwork `json:"custom"`
 	} `json:"networks"`
 	Deployments struct {

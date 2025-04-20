@@ -58,24 +58,6 @@
 						"bridge"
 					]
 				},
-				"cfwarp": {
-					"description": "Cloudflare WARP network configuration",
-					"type": "object",
-					"properties": {
-						"enabled": {
-							"description": "Enable Cloudflare WARP network",
-							"type": "boolean"
-						},
-						"token": {
-							"description": "Cloudflare token",
-							"type": "string"
-						}
-					},
-					"required": [
-						"enabled",
-						"token"
-					]
-				},
 				"custom": {
 					"description": "Custom network configurations",
 					"type": "array",

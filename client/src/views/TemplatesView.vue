@@ -70,9 +70,6 @@ const networkOptions = computed<NetworkOption[]>(() => {
   if (networks.value.isolated) {
     availableNetworks.push({ label: "Isolated", value: "isolated", icon: mdiShield });
   }
-  if (networks.value.warp) {
-    availableNetworks.push({ label: "Cloudflare WARP", value: "warp", icon: mdiCloud });
-  }
 
   for (const customNetwork of networks.value.custom) {
     if (customNetwork.enabled) {

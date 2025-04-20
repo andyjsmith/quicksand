@@ -55,7 +55,6 @@ type CustomNetworkResp struct {
 type NetworksResp struct {
 	Internet bool                `json:"internet"`
 	Isolated bool                `json:"isolated"`
-	Warp     bool                `json:"warp"`
 	Custom   []CustomNetworkResp `json:"custom"`
 }
 
@@ -69,7 +68,6 @@ func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
 	networks := NetworksResp{
 		Internet: true,
 		Isolated: true,
-		Warp:     true,
 		Custom:   customNetworksResp,
 	}
 
@@ -77,9 +75,9 @@ func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
 }
 
 // ValidateNetwork ensures a network name is valid.
-// Possible values for network are "internet", "isolated", "warp", or a UUID corresponding to a custom network
+// Possible values for network are "internet", "isolated", or a UUID corresponding to a custom network
 func (api *API) ValidateNetwork(id string) bool {
-	if (id == "internet") || (id == "isolated") || (id == "warp") {
+	if (id == "internet") || (id == "isolated") {
 		return true
 	}
 
