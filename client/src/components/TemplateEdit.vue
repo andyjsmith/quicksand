@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { getTemplateAdmin, updateTemplate } from "@/api/templates";
 import MdIcon from "@/components/MdIcon.vue";
 import TooltipChip from "@/components/TooltipChip.vue";
 import { TemplateAdmin } from "@/models";
@@ -9,15 +8,14 @@ import Card from "primevue/card";
 import InputText from "primevue/inputtext";
 import Textarea from "primevue/textarea";
 import ToggleSwitch from "primevue/toggleswitch";
-import { nextTick, onMounted, type PropType, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { useMessagesStore } from "@/stores/messages.ts";
+import { nextTick, type PropType } from "vue";
 import type { FileUploadSelectEvent } from "primevue";
+import { useConfirm } from "primevue/useconfirm";
 
 
 const props = defineProps({
   template: { type: Object as PropType<TemplateAdmin> },
-  remove: { type: Boolean, default: false },
+  remove: { type: Boolean, default: false }
 });
 
 const emit = defineEmits<{
@@ -25,11 +23,7 @@ const emit = defineEmits<{
   (e: "delete"): void
 }>();
 
-const route = useRoute();
-const router = useRouter();
-const messages = useMessagesStore();
-
-const templateId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
+const confirm = useConfirm();
 
 const addSoftware = () => {
   props.template?.software.push("");
@@ -52,6 +46,27 @@ function onIconUpload(e: FileUploadSelectEvent) {
   };
 
   reader.readAsDataURL(file);
+}
+
+function onDelete(event: MouseEvent) {
+  confirm.require({
+    target: event.currentTarget as HTMLElement,
+    header: "Delete Template",
+    message: "Are you sure you want to PERMANENTLY delete this template?",
+    group: "dialog",
+    rejectProps: {
+      label: "Cancel",
+      severity: "secondary",
+      outlined: true
+    },
+    acceptProps: {
+      label: "Delete",
+      severity: "danger"
+    },
+    accept: () => {
+      emit("delete");
+    }
+  });
 }
 
 </script>
@@ -85,8 +100,12 @@ function onIconUpload(e: FileUploadSelectEvent) {
         <div class="field items-start">
           <label for="icon">Icon</label>
           <img :src="template.icon" width="68" height="68" v-if="template.icon" />
-          <Button size="small" severity="secondary" aria-label="Clear icon" @click="template.icon = ''" v-if="template.icon"><MdIcon :i="mdiClose" size="1lh" /></Button>
-          <FileUpload mode="basic" customUpload accept="image/*" :maxFileSize="1048576" @select="onIconUpload" v-if="!template.icon"
+          <Button size="small" severity="secondary" aria-label="Clear icon" @click="template.icon = ''"
+                  v-if="template.icon">
+            <MdIcon :i="mdiClose" size="1lh" />
+          </Button>
+          <FileUpload mode="basic" customUpload accept="image/*" :maxFileSize="1048576" @select="onIconUpload"
+                      v-if="!template.icon"
                       :auto="true" chooseLabel="Browse" />
         </div>
         <div class="field">
@@ -145,7 +164,8 @@ function onIconUpload(e: FileUploadSelectEvent) {
     </Card>
 
     <Button type="submit" value="Save" @click="emit('save')" label="Save" severity="success" />
-    <Button type="submit" value="Delete" @click="emit('delete')" label="Delete" severity="danger" v-if="props.remove" class="ml-4"/>
+    <Button type="submit" value="Delete" @click="onDelete" label="Delete" severity="danger" v-if="props.remove"
+            class="ml-4" />
   </div>
 </template>
 
