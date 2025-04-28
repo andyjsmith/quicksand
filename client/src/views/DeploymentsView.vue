@@ -266,6 +266,7 @@ onMounted(async () => {
               <span v-else-if="deployment.status === DeploymentStatus.STARTING">Starting</span>
               <span v-else-if="deployment.status === DeploymentStatus.SUSPENDED">Suspended</span>
               <span v-else-if="deployment.status === DeploymentStatus.SUSPENDING">Suspending</span>
+              <span v-else-if="deployment.status === DeploymentStatus.FAILED">Failed</span>
               <span v-else>Unknown Status</span>
             </Button>
             <Button severity="secondary" text @click="openDeploymentMenu(deployment.id, $event)" aria-haspopup="true">
