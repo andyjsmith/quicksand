@@ -123,8 +123,8 @@ async function deploy() {
   <PageHeader title="Templates" v-model:search-value="searchValue" :search="true" />
   <div v-if="allTemplates === null">Loading...</div>
   <div v-else>
-    <div class="flex gap-5 flex-wrap items-start">
-      <Card class="template-tile w-112" v-for="template in filteredTemplates" :key="template.id">
+    <div class="template-tiles">
+      <Card class="template-tile" v-for="template in filteredTemplates" :key="template.id">
         <template #content>
           <div class="flex gap-4 items-center">
             <div class="h-20 aspect-square" v-if="template.icon">
@@ -240,3 +240,14 @@ async function deploy() {
     </Dialog>
   </div>
 </template>
+
+<style scoped>
+.template-tiles {
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
+}
+.template-tile {
+  margin-bottom: 0;
+}
+</style>

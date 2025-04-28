@@ -66,11 +66,11 @@ onMounted(() => {
       </template>
       <template #item="{ item, props }">
         <RouterLink v-if="item.route" :to="item.route" class="p-menu-item-link gap-2">
-          <MdIcon :i="item.icon" size="28" />
+          <MdIcon :i="item.icon" size="1.2lh" />
           {{ item.label }}
         </RouterLink>
         <a v-else :href="item.url" :target="item.target" v-bind="props.action" class="p-menu-item-link gap-2">
-          <MdIcon :i="item.icon" size="28" />
+          <MdIcon :i="item.icon" size="1.2lh" />
           {{ item.label }}
         </a>
       </template>
