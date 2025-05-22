@@ -1,18 +1,19 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import { deployTemplate, getTemplates } from "@/api/templates";
 import PageHeader from "@/components/PageHeader.vue";
 import type { Networks, Template } from "@/models";
 import { computed, onMounted, reactive, ref } from "vue";
-import { mdiChip, mdiCloud, mdiInformation, mdiMemory, mdiPlay, mdiShield, mdiWeb } from "@mdi/js";
+import { mdiChip, mdiInformation, mdiMemory, mdiPlay, mdiShield, mdiWeb } from "@mdi/js";
 import MdIcon from "@/components/MdIcon.vue";
 import Select from "primevue/select";
 import Button from "primevue/button";
 import Dialog from "primevue/dialog";
 import { getNetworks } from "@/api/networks.ts";
 import { useRouter } from "vue-router";
-import { startTaskSync } from "@/api/tasks.ts";
+import { useTasksStore } from "@/stores/tasks.ts";
 
 const router = useRouter();
+const tasks = useTasksStore();
 
 const allTemplates = ref<Template[] | null>(null);
 
@@ -114,20 +115,20 @@ async function deploy() {
     return;
   }
 
-  startTaskSync();
+  tasks.startSync();
   await router.push("/deployments");
 }
 </script>
 
 <template>
-  <PageHeader title="Templates" v-model:search-value="searchValue" :search="true" />
+  <PageHeader v-model:search-value="searchValue" :search="true" title="Templates" />
   <div v-if="allTemplates === null">Loading...</div>
   <div v-else>
     <div class="template-tiles">
-      <Card class="template-tile" v-for="template in filteredTemplates" :key="template.id">
+      <Card v-for="template in filteredTemplates" :key="template.id" class="template-tile">
         <template #content>
           <div class="flex gap-4 items-center">
-            <div class="h-20 aspect-square" v-if="template.icon">
+            <div v-if="template.icon" class="h-20 aspect-square">
               <img :src="template.icon" class="min-h-full min-w-full" />
             </div>
             <div>
@@ -150,8 +151,8 @@ async function deploy() {
       </Card>
     </div>
 
-    <Dialog v-model:visible="infoDialogVisible" maximizable modal :header="selectedTemplate?.name"
-            :style="{ width: '50rem' }">
+    <Dialog v-model:visible="infoDialogVisible" :header="selectedTemplate?.name" :style="{ width: '50rem' }" maximizable
+            modal>
       <h3 class="mb-2">Description</h3>
       <p v-if="selectedTemplate?.description">
         {{ selectedTemplate?.description }}
@@ -178,16 +179,16 @@ async function deploy() {
     <div v-if="allTemplates.length === 0">No templates found.</div>
 
 
-    <Dialog v-model:visible="deployDialogVisible" modal :header="'Deploy ' + selectedTemplate?.name"
-            :draggable="false">
+    <Dialog v-model:visible="deployDialogVisible" :draggable="false" :header="'Deploy ' + selectedTemplate?.name"
+            modal>
       <div class="input-group mb-5">
         <label for="name">Name</label>
-        <InputText type="text" placeholder="Optional" v-model="deployOptions.name" class="w-full" />
+        <InputText v-model="deployOptions.name" class="w-full" placeholder="Optional" type="text" />
       </div>
       <div class="input-group mb-5">
         <label for="network">Network</label>
-        <Select id="network" v-model="deployNetwork" :options="networkOptions" option-label="label"
-                :loading="networks === null" placeholder="Select a network" class="w-full">
+        <Select id="network" v-model="deployNetwork" :loading="networks === null" :options="networkOptions"
+                class="w-full" option-label="label" placeholder="Select a network">
           <template #option="{ option }">
             <div class="flex gap-2  w-full">
               <MdIcon :i="option.icon" size="1lh" />
@@ -214,7 +215,7 @@ async function deploy() {
               </div>
               <div class="flex gap-4 mb-4 items-center">
                 <MdIcon :i="mdiMemory" class="shrink" />
-                <Slider v-model="deployOptions.cpus" name="cpuCount" :step="1" :min="1" :max="8" class="grow" />
+                <Slider v-model="deployOptions.cpus" :max="8" :min="1" :step="1" class="grow" name="cpuCount" />
               </div>
 
               <div class="flex justify-between gap-2 mb-2">
@@ -223,15 +224,15 @@ async function deploy() {
               </div>
               <div class="flex gap-4 mb-4 items-center">
                 <MdIcon :i="mdiChip" class="shrink" />
-                <Slider v-model="deployOptions.memory" name="memory" :step="512" :min="512" :max="16 * 1024"
-                        class="grow" />
+                <Slider v-model="deployOptions.memory" :max="16 * 1024" :min="512" :step="512" class="grow"
+                        name="memory" />
               </div>
             </AccordionContent>
           </AccordionPanel>
         </Accordion>
       </div>
 
-      <Button @click="deploy" class="w-full text-xl">
+      <Button class="w-full text-xl" @click="deploy">
         <div class="flex items-center gap-2">
           <MdIcon :i="mdiPlay" size="1lh" />
           Deploy
@@ -247,6 +248,7 @@ async function deploy() {
   gap: 1.25rem;
   grid-template-columns: repeat(auto-fill, minmax(26rem, 1fr));
 }
+
 .template-tile {
   margin-bottom: 0;
 }

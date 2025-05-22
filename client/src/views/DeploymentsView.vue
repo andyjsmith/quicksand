@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import {
   deleteDeployment,
   DeploymentStatus,
@@ -11,7 +11,7 @@ import {
 import MdIcon from "@/components/MdIcon.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import { timeAgo } from "@/helpers";
-import type { Deployment, Template } from "@/models";
+import type { Deployment } from "@/models";
 import {
   mdiChip,
   mdiConnection,
@@ -21,7 +21,6 @@ import {
   mdiInformation,
   mdiPause,
   mdiPlay,
-  mdiRefresh,
   mdiRestart,
   mdiStop,
   mdiTrashCanOutline
@@ -31,12 +30,14 @@ import Skeleton from "primevue/skeleton";
 import { useConfirm } from "primevue/useconfirm";
 import { onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
-import { startTaskSync } from "@/api/tasks.ts";
 import Dialog from "primevue/dialog";
+import { useTasksStore } from "@/stores/tasks.ts";
 
 const confirm = useConfirm();
 
 const deployments = ref<Deployment[] | null>(null);
+
+const tasks = useTasksStore();
 
 function deploymentStatusString(deployment: Deployment) {
   if (deployment.completed && deployment.successful) {
@@ -65,7 +66,7 @@ async function destroy(event: MouseEvent, deployment: Deployment) {
     },
     accept: async () => {
       await deleteDeployment(deployment.id);
-      startTaskSync();
+      tasks.startSync();
       deployments.value = await getDeployments();
     }
   });
@@ -90,7 +91,7 @@ const deploymentMenuItems = ref([
         action: async () => {
           if (!selectedDeployment.value) return;
           await startDeployment(selectedDeployment.value.id);
-          startTaskSync();
+          tasks.startSync();
         },
         enabled: () =>
           selectedDeployment.value?.status === DeploymentStatus.STOPPED ||
@@ -102,7 +103,7 @@ const deploymentMenuItems = ref([
         action: async () => {
           if (!selectedDeployment.value) return;
           await stopDeployment(selectedDeployment.value.id);
-          startTaskSync();
+          tasks.startSync();
         },
         enabled: () =>
           selectedDeployment.value?.status == DeploymentStatus.RUNNING ||
@@ -114,7 +115,7 @@ const deploymentMenuItems = ref([
         action: async () => {
           if (!selectedDeployment.value) return;
           await restartDeployment(selectedDeployment.value.id);
-          startTaskSync();
+          tasks.startSync();
         },
         enabled: () =>
           selectedDeployment.value?.status == DeploymentStatus.RUNNING ||
@@ -126,7 +127,7 @@ const deploymentMenuItems = ref([
         action: async () => {
           if (!selectedDeployment.value) return;
           await suspendDeployment(selectedDeployment.value.id);
-          startTaskSync();
+          tasks.startSync();
         },
         enabled: () => selectedDeployment.value?.status == DeploymentStatus.RUNNING
       },
@@ -198,19 +199,19 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageHeader title="Deployments" :search="true" />
+  <PageHeader :search="true" title="Deployments" />
 
   <Menu ref="deploymentMenu" :model="deploymentMenuItems" :popup="true" class="w-full md:w-60">
     <template #item="{ item, props }">
-      <a class="flex items-center" v-bind="props.action" @click="item.action" v-if="!item.enabled || item.enabled()">
+      <a v-if="!item.enabled || item.enabled()" class="flex items-center" v-bind="props.action" @click="item.action">
         <MdIcon :i="item.icon" size="1lh" />
         <span>{{ item.label }}</span>
       </a>
     </template>
   </Menu>
 
-  <Dialog v-model:visible="infoDialogVisible" maximizable modal :header="selectedDeployment?.name"
-          :style="{ width: '50rem' }">
+  <Dialog v-model:visible="infoDialogVisible" :header="selectedDeployment?.name" :style="{ width: '50rem' }" maximizable
+          modal>
     <div v-tooltip.top="(new Date(selectedDeployment?.created_at + 'Z' || 0)).toLocaleString()">
       Created {{ timeAgo((new Date()).getTime() - (new Date(selectedDeployment?.created_at + "Z" || 0)).getTime()) }}
     </div>
@@ -221,17 +222,17 @@ onMounted(async () => {
   </Dialog>
 
   <div class="flex gap-5 flex-col">
-    <Skeleton v-if="!deployments" width="10rem" height="4rem" />
+    <Skeleton v-if="!deployments" height="4rem" width="10rem" />
     <div v-else-if="deployments.length === 0">You don't have any deployments.
       <RouterLink to="/templates">Deploy a template</RouterLink>
       .
     </div>
 
     <div class="flex gap-5 flex-wrap">
-      <Card class="template-tile" v-for="deployment in deployments" :key="deployment.id">
+      <Card v-for="deployment in deployments" :key="deployment.id" class="template-tile">
         <template #content>
           <div class="flex gap-4 items-center">
-            <div class="h-20 aspect-square" v-if="deployment.template_icon">
+            <div v-if="deployment.template_icon" class="h-20 aspect-square">
               <img :src="deployment.template_icon" class="min-h-full min-w-full" />
             </div>
             <div>
@@ -250,14 +251,14 @@ onMounted(async () => {
         </template>
         <template #footer>
           <div class="flex gap-2">
-            <Button severity="contrast" asChild v-slot="slotProps"
-                    v-if="deployment.status === DeploymentStatus.RUNNING">
-              <RouterLink :to="`/deployments/${deployment.id}`" :class="slotProps.class">
+            <Button v-if="deployment.status === DeploymentStatus.RUNNING" v-slot="slotProps" asChild
+                    severity="contrast">
+              <RouterLink :class="slotProps.class" :to="`/deployments/${deployment.id}`">
                 <MdIcon :i="mdiConnection" size="1lh" />
                 Connect
               </RouterLink>
             </Button>
-            <Button severity="contrast" v-else disabled>
+            <Button v-else disabled severity="contrast">
               <MdIcon :i="mdiConnection" size="1lh" />
               <span v-if="deployment.status === DeploymentStatus.STOPPED">Stopped</span>
               <span v-else-if="deployment.status === DeploymentStatus.STOPPING">Stopping</span>
@@ -269,7 +270,7 @@ onMounted(async () => {
               <span v-else-if="deployment.status === DeploymentStatus.FAILED">Failed</span>
               <span v-else>Unknown Status</span>
             </Button>
-            <Button severity="secondary" text @click="openDeploymentMenu(deployment.id, $event)" aria-haspopup="true">
+            <Button aria-haspopup="true" severity="secondary" text @click="openDeploymentMenu(deployment.id, $event)">
               <MdIcon :i="mdiDotsVertical" />
             </Button>
           </div>

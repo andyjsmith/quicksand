@@ -1,12 +1,13 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import MdIcon from "@/components/MdIcon.vue";
 import { mdiAccount, mdiCog, mdiHome, mdiMonitor, mdiNote, mdiShield, mdiSwapHorizontal, mdiTimerSand } from "@mdi/js";
 import Menu from "primevue/menu";
 import type { MenuItem } from "primevue/menuitem";
 import { onMounted, ref } from "vue";
 import ProgressBar from "primevue/progressbar";
-import { getUserTasks, startTaskSync } from "@/api/tasks.ts";
-import { currentUserId, tasks } from "@/store.ts";
+import { useTasksStore } from "@/stores/tasks.ts";
+
+const tasks = useTasksStore();
 
 const items = ref<MenuItem[]>([
   {
@@ -49,7 +50,7 @@ const items = ref<MenuItem[]>([
 ]);
 
 onMounted(() => {
-  startTaskSync();
+  tasks.startSync();
 });
 </script>
 
@@ -58,7 +59,7 @@ onMounted(() => {
     <Menu :model="items" class="sidebar">
       <template #start>
         <div class="text-center my-5 flex items-center justify-center">
-          <RouterLink to="/" class="flex items-center text-xl font-semibold">
+          <RouterLink class="flex items-center text-xl font-semibold" to="/">
             <MdIcon :i="mdiTimerSand" size="30" />
             Quicksand
           </RouterLink>
@@ -69,7 +70,7 @@ onMounted(() => {
           <MdIcon :i="item.icon" size="1.2lh" />
           {{ item.label }}
         </RouterLink>
-        <a v-else :href="item.url" :target="item.target" v-bind="props.action" class="p-menu-item-link gap-2">
+        <a v-else :href="item.url" :target="item.target" class="p-menu-item-link gap-2" v-bind="props.action">
           <MdIcon :i="item.icon" size="1.2lh" />
           {{ item.label }}
         </a>
@@ -85,11 +86,11 @@ onMounted(() => {
     </div>
 
     <div class="tasks-container">
-      <div v-for="task in tasks" class="task flex flex-col p-4 gap-4 w-full rounded-lg">
+      <div v-for="task in tasks.tasks" class="task flex flex-col p-4 gap-4 w-full rounded-lg">
         <strong>{{ task.type }}</strong>
-        <ProgressBar :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :value="task.progress"
-                     :showValue="false" :style="{ height: '4px' }" />
-        <label class="text-sm font-bold" v-if="task.stage">{{ task.stage }}</label>
+        <ProgressBar :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :showValue="false"
+                     :style="{ height: '4px' }" :value="task.progress" />
+        <label v-if="task.stage" class="text-sm font-bold">{{ task.stage }}</label>
       </div>
     </div>
   </div>

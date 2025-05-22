@@ -1,4 +1,5 @@
 import { defineStore } from "pinia";
+import { ref } from "vue";
 
 type MessageSeverity = "success" | "info" | "warn" | "error" | "secondary" | "contrast" | "";
 
@@ -21,25 +22,26 @@ export const parseError = async (message: string, error?: object | string | Resp
   }
 
   return errorText;
-}
+};
 
-export const useMessagesStore = defineStore("messages", {
-  state: () => ({
-    text: "",
-    severity: "" as MessageSeverity
-  }),
-  actions: {
-    async showError(message: string, error?: object | string | Response) {
-      this.text = await parseError(message, error);
-      this.severity = "error";
-    },
-    showMessage(message: string, severity: MessageSeverity = "success") {
-      this.text = message;
-      this.severity = severity;
-    },
-    clearMessage() {
-      this.text = "";
-      this.severity = "";
-    }
+export const useMessagesStore = defineStore("messages", () => {
+  const text = ref("");
+  const severity = ref<MessageSeverity>("");
+
+  async function showError(message: string, error?: object | string | Response) {
+    text.value = await parseError(message, error);
+    severity.value = "error";
   }
+
+  function showMessage(message: string, msgSeverity: MessageSeverity = "success") {
+    text.value = message;
+    severity.value = msgSeverity;
+  }
+
+  function clear() {
+    text.value = "";
+    severity.value = "";
+  }
+
+  return { text, severity, showError, showMessage, clear };
 });

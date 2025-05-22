@@ -136,7 +136,7 @@ const router = createRouter({
 router.afterEach((to, from, failure) => {
   // Clear global message after page change
   if (!isNavigationFailure(failure)) {
-    useMessagesStore().clearMessage();
+    useMessagesStore().clear();
   }
 });
 
