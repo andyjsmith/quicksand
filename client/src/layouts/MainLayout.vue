@@ -86,12 +86,14 @@ onMounted(() => {
     </div>
 
     <div class="tasks-container">
-      <div v-for="task in tasks.tasks" class="task flex flex-col p-4 gap-4 w-full rounded-lg">
-        <strong>{{ task.type }}</strong>
-        <ProgressBar :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :showValue="false"
-                     :style="{ height: '4px' }" :value="task.progress" />
-        <label v-if="task.stage" class="text-sm font-bold">{{ task.stage }}</label>
-      </div>
+      <TransitionGroup name="tasks" tag="div">
+        <div v-for="task in tasks.tasks" :key="task.id" class="task flex flex-col p-4 gap-4 w-full rounded-lg">
+          <strong>{{ task.type }}</strong>
+          <ProgressBar :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :showValue="false"
+                       :style="{ height: '4px' }" :value="task.progress" />
+          <label v-if="task.stage" class="text-sm font-bold">{{ task.stage }}</label>
+        </div>
+      </TransitionGroup>
     </div>
   </div>
 </template>
@@ -145,5 +147,23 @@ onMounted(() => {
 .tasks-container .task {
   border: 1px solid var(--p-menu-border-color);
   background-color: var(--p-content-background);
+}
+
+.tasks-move, /* apply transition to moving elements */
+.tasks-enter-active,
+.tasks-leave-active {
+  transition: all 0.5s ease;
+}
+
+.tasks-enter-from,
+.tasks-leave-to {
+  opacity: 0;
+  transform: translateX(30px);
+}
+
+/* ensure leaving items are taken out of layout flow so that moving
+   animations can be calculated correctly. */
+.tasks-leave-active {
+  position: absolute;
 }
 </style>

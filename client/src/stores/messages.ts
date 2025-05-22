@@ -1,4 +1,4 @@
-import { defineStore } from "pinia";
+import { acceptHMRUpdate, defineStore } from "pinia";
 import { ref } from "vue";
 
 type MessageSeverity = "success" | "info" | "warn" | "error" | "secondary" | "contrast" | "";
@@ -45,3 +45,7 @@ export const useMessagesStore = defineStore("messages", () => {
 
   return { text, severity, showError, showMessage, clear };
 });
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useMessagesStore, import.meta.hot));
+}

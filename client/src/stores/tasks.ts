@@ -1,4 +1,4 @@
-import { defineStore } from "pinia";
+import { acceptHMRUpdate, defineStore } from "pinia";
 import { type Task } from "@/models.ts";
 import { ref } from "vue";
 import { getUserTasks } from "@/api/tasks.ts";
@@ -14,7 +14,7 @@ export const useTasksStore = defineStore("tasks", () => {
     tasks.value = [];
   }
 
-  async function fetch() {
+  async function sync() {
     if (!user.id) {
       return;
     }
@@ -24,7 +24,7 @@ export const useTasksStore = defineStore("tasks", () => {
   function startSync() {
     if (fetchInterval.value) return;
 
-    fetchInterval.value = setInterval(async () => {
+    async function _update() {
       if (!user.id) {
         stopSync();
         return;
@@ -35,7 +35,10 @@ export const useTasksStore = defineStore("tasks", () => {
       } else {
         tasks.value = fetchedTasks;
       }
-    }, 1000);
+    }
+
+    fetchInterval.value = setInterval(_update, 1000);
+    _update().then(() => null);
   }
 
   function stopSync() {
@@ -44,5 +47,9 @@ export const useTasksStore = defineStore("tasks", () => {
     tasks.value = [];
   }
 
-  return { tasks, fetchInterval, clear, startSync, stopSync };
+  return { tasks, fetchInterval, clear, startSync, stopSync, sync };
 });
+
+if (import.meta.hot) {
+  import.meta.hot.accept(acceptHMRUpdate(useTasksStore, import.meta.hot));
+}
