@@ -9,25 +9,8 @@ import (
 	"strings"
 
 	"github.com/andyjsmith/quicksand/agent/config"
-	"github.com/andyjsmith/quicksand/agent/files"
 	"github.com/go-chi/render"
 )
-
-// ListFiles returns a list of files in the given directory
-func ListFiles(w http.ResponseWriter, r *http.Request) {
-	if config.Get().SharedFilesDir == "" {
-		ErrorResponse(w, r, errors.New("shared files directory not configured"), http.StatusNotImplemented, "Shared files directory not configured")
-		return
-	}
-
-	filesList, err := files.ListFiles(config.Get().SharedFilesDir)
-	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to list files")
-		return
-	}
-
-	render.JSON(w, r, filesList)
-}
 
 func GetFile(w http.ResponseWriter, r *http.Request) {
 	if config.Get().SharedFilesDir == "" {

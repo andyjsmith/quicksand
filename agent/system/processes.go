@@ -3,119 +3,113 @@ package system
 import (
 	"context"
 
+	"github.com/andyjsmith/quicksand/agent/internal/pb"
 	"github.com/shirou/gopsutil/v4/process"
 )
 
-type Process struct {
-	PID           int32                   `json:"pid"`
-	PPID          int32                   `json:"ppid"`
-	CWD           string                  `json:"cwd"`
-	Name          string                  `json:"name"`
-	Executable    string                  `json:"executable"`
-	Cmdline       []string                `json:"cmdline"`
-	Username      string                  `json:"username"`
-	UID           uint32                  `json:"uid"`
-	EUID          uint32                  `json:"euid"`
-	GID           uint32                  `json:"gid"`
-	EGID          uint32                  `json:"egid"`
-	Status        []string                `json:"status"`
-	CreateTime    int64                   `json:"createTime"`
-	NumFDs        int32                   `json:"numFDs"`
-	NumThreads    int32                   `json:"numThreads"`
-	CPUPercent    float32                 `json:"cpuPercent"`
-	MemoryPercent float32                 `json:"memoryPercent"`
-	Memory        *process.MemoryInfoStat `json:"memory"`
-	IOCounters    *process.IOCountersStat `json:"ioCounters"`
-}
-
-func Processes(ctx context.Context) ([]Process, error) {
+func Processes(ctx context.Context) (*pb.ProcessList, error) {
 	allProcs, err := process.ProcessesWithContext(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	procs := make([]Process, len(allProcs))
+	procs := make([]*pb.ProcessList_Process, len(allProcs))
 	for i, proc := range allProcs {
-		p := Process{
-			PID: proc.Pid,
-		}
+		p := pb.ProcessList_Process_builder{
+			Pid: &proc.Pid,
+		}.Build()
 
 		if ppid, err := proc.PpidWithContext(ctx); err == nil {
-			p.PPID = ppid
+			p.SetPpid(ppid)
 		}
 
 		if cwd, err := proc.CwdWithContext(ctx); err == nil {
-			p.CWD = cwd
+			p.SetCwd(cwd)
 		}
 
 		if name, err := proc.NameWithContext(ctx); err == nil {
-			p.Name = name
+			p.SetName(name)
 		}
 
 		if exe, err := proc.ExeWithContext(ctx); err == nil {
-			p.Executable = exe
+			p.SetExecutable(exe)
 		}
 
 		if cmdline, err := proc.CmdlineSliceWithContext(ctx); err == nil {
-			p.Cmdline = cmdline
+			p.SetCmdline(cmdline)
 		}
 
 		if username, err := proc.UsernameWithContext(ctx); err == nil {
-			p.Username = username
+			p.SetUsername(username)
 		}
 
 		if uids, err := proc.UidsWithContext(ctx); err == nil {
 			if (len(uids)) > 0 {
-				p.UID = uids[0]
+				p.SetUid(uids[0])
 			}
 			if (len(uids)) > 1 {
-				p.EUID = uids[1]
+				p.SetEuid(uids[1])
 			}
 		}
 
 		if gids, err := proc.GidsWithContext(ctx); err == nil {
 			if (len(gids)) > 0 {
-				p.GID = gids[0]
+				p.SetGid(gids[0])
 			}
 			if (len(gids)) > 1 {
-				p.EGID = gids[1]
+				p.SetEgid(gids[1])
 			}
 		}
 
 		if status, err := proc.StatusWithContext(ctx); err == nil {
-			p.Status = status
+			p.SetStatus(status)
 		}
 
 		if createTime, err := proc.CreateTimeWithContext(ctx); err == nil {
-			p.CreateTime = createTime
+			p.SetCreateTime(createTime)
 		}
 
 		if numFDs, err := proc.NumFDsWithContext(ctx); err == nil {
-			p.NumFDs = numFDs
+			p.SetNumFds(numFDs)
 		}
 
 		if numThreads, err := proc.NumThreadsWithContext(ctx); err == nil {
-			p.NumThreads = numThreads
+			p.SetNumThreads(numThreads)
 		}
 
 		if cpuPct, err := proc.CPUPercentWithContext(ctx); err == nil {
-			p.CPUPercent = float32(cpuPct)
+			p.SetCpuPercent(float32(cpuPct))
 		}
 
 		if memPct, err := proc.MemoryPercentWithContext(ctx); err == nil {
-			p.MemoryPercent = memPct
+			p.SetMemoryPercent(memPct)
 		}
 
 		if memory, err := proc.MemoryInfoWithContext(ctx); err == nil {
-			p.Memory = memory
+			p.SetMemory(pb.ProcessList_Process_Memory_builder{
+				Rss:    &memory.RSS,
+				Vms:    &memory.VMS,
+				Hwm:    &memory.HWM,
+				Data:   &memory.Data,
+				Stack:  &memory.Stack,
+				Locked: &memory.Locked,
+				Swap:   &memory.Swap,
+			}.Build())
 		}
 
 		if ioCounters, err := proc.IOCountersWithContext(ctx); err == nil {
-			p.IOCounters = ioCounters
+			p.SetIoCounters(pb.ProcessList_Process_IOCounters_builder{
+				ReadCount:      &ioCounters.ReadCount,
+				WriteCount:     &ioCounters.WriteCount,
+				ReadBytes:      &ioCounters.ReadBytes,
+				WriteBytes:     &ioCounters.WriteBytes,
+				DiskReadBytes:  &ioCounters.DiskReadBytes,
+				DiskWriteBytes: &ioCounters.DiskWriteBytes,
+			}.Build())
 		}
 
 		procs[i] = p
 	}
 
-	return procs, nil
+	return pb.ProcessList_builder{Processes: procs}.Build(), nil
 }

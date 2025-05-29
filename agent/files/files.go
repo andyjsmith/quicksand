@@ -2,64 +2,43 @@ package files
 
 import (
 	"os"
+	"path/filepath"
+
+	"github.com/andyjsmith/quicksand/agent/internal/pb"
 )
 
-type FileType int
-
-const (
-	FileTypeUnknown   FileType = 0
-	FileTypeFile      FileType = 1
-	FileTypeDirectory FileType = 2
-)
-
-type Item struct {
-	Name     string   `json:"name"`
-	Size     int64    `json:"size"`
-	Modified int64    `json:"modified"`
-	Type     FileType `json:"type"`
+func ref[T any](d T) *T {
+	return &d
 }
 
-func List(dir string) ([]Item, error) {
+func ListFiles(dir string) (*pb.FileList, error) {
 	items, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
 	}
 
-	result := make([]Item, 0, len(items))
+	result := make([]*pb.FileMetadata, 0, len(items))
 	for _, item := range items {
 		itemInfo, err := item.Info()
 		if err != nil {
 			return nil, err
 		}
 
-		fileType := FileTypeFile
+		fileType := pb.FileMetadata_FILE
 		if itemInfo.IsDir() {
-			fileType = FileTypeDirectory
+			fileType = pb.FileMetadata_DIRECTORY
 		}
 
-		result = append(result, Item{
-			Name:     item.Name(),
-			Size:     itemInfo.Size(),
-			Modified: itemInfo.ModTime().Unix(),
-			Type:     fileType,
-		})
+		result = append(result, pb.FileMetadata_builder{
+			Type:     &fileType,
+			Path:     ref(itemInfo.Name()),
+			Name:     ref(filepath.Join(dir, item.Name())),
+			Size:     ref(itemInfo.Size()),
+			Modified: ref(itemInfo.ModTime().Unix()),
+		}.Build())
 	}
 
-	return result, nil
-}
-
-func ListFiles(dir string) ([]Item, error) {
-	files, err := List(dir)
-	if err != nil {
-		return nil, err
-	}
-
-	result := make([]Item, 0, len(files))
-	for _, file := range files {
-		if file.Type == FileTypeFile {
-			result = append(result, file)
-		}
-	}
-
-	return result, nil
+	fl := &pb.FileList{}
+	fl.SetFiles(result)
+	return fl, nil
 }

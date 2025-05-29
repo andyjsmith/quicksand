@@ -1,0 +1,31 @@
+edition = "2023";
+
+import "google/protobuf/go_features.proto";
+option features.(pb.go).api_level = API_OPAQUE;
+
+option go_package = "github.com/andyjsmith/quicksand/agent/internal/pb";
+
+service QuicksandAgentStatus {
+  rpc GetHealth(HealthRequest) returns (HealthReply) {}
+  rpc GetVersion(Empty) returns (Version) {}
+}
+
+message Empty {}
+
+message Version {
+  string version = 1;
+//  uint32 major = 1;
+//  uint32 minor = 2;
+//  uint32 patch = 3;
+}
+
+message HealthRequest {}
+
+message HealthReply {
+  enum Status {
+    UNSPECIFIED = 0;
+    OK = 1;
+  }
+
+  Status status = 1;
+}

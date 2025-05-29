@@ -1,0 +1,123 @@
+edition = "2023";
+
+import "google/protobuf/go_features.proto";
+option features.(pb.go).api_level = API_OPAQUE;
+
+option go_package = "github.com/andyjsmith/quicksand/agent/internal/pb";
+
+service QuicksandAgentSystem {
+  rpc GetInfo(SystemInfoRequest) returns (SystemInfo) {}
+  rpc GetStats(SystemStatsRequest) returns (SystemStats) {}
+  rpc ListProcesses(ListProcessesRequest) returns (ProcessList) {}
+}
+
+message SystemInfoRequest {}
+
+message SystemInfo {
+  message Network {
+    string name = 1;
+    repeated string ip = 2;
+    string mac = 3;
+  }
+
+  message OperatingSystem {
+    string type = 1;
+    string family = 2;
+    string platform = 3;
+    string version = 4;
+  }
+
+  string hostname = 1;
+  string arch = 2;
+  string kernel = 3;
+  OperatingSystem os = 4;
+  uint64 uptime = 5; // uptime in milliseconds
+  repeated Network networks = 6;
+  repeated string errors = 7;
+}
+
+message SystemStatsRequest {}
+
+message SystemStats {
+  message Memory {
+    uint64 total = 1;
+    uint64 free = 2;
+    uint64 used = 3;
+    uint64 available = 4;
+    uint64 swap_total = 5;
+    uint64 swap_free = 6;
+    uint64 swap_used = 7;
+  }
+
+  message CPU {
+    int32 physical = 1;
+    int32 logical = 2;
+    float usage = 3;
+  }
+
+  message Disk {
+    string mountpoint = 1;
+    string filesystem = 2;
+    uint64 total = 3;
+    uint64 free = 4;
+    uint64 used = 5;
+  }
+
+  Memory memory = 1;
+  CPU cpu = 2;
+  repeated Disk disk = 3;
+  repeated string errors = 4;
+}
+
+message ListProcessesRequest {}
+
+message ProcessList {
+  message Process {
+    message Memory {
+      uint64 rss = 1;
+      uint64 vms = 2;
+      uint64 hwm = 3;
+      uint64 data = 4;
+      uint64 stack = 5;
+      uint64 locked = 6;
+      uint64 swap = 7;
+    }
+
+    message IOCounters {
+      // read_count is a number of read I/O operations such as syscalls.
+      uint64 read_count = 1;
+      // write_count is a number of read I/O operations such as syscalls.
+      uint64 write_count = 2;
+      // read_bytes is a number of all I/O read in bytes. This includes disk I/O on Linux and Windows.
+      uint64 read_bytes = 3;
+      // write_bytes is a number of all I/O write in bytes. This includes disk I/O on Linux and Windows.
+      uint64 write_bytes = 4;
+      // disk_read_bytes is a number of disk I/O write in bytes. Currently only Linux has this value.
+      uint64 disk_read_bytes = 5;
+      // disk_write_bytes is a number of disk I/O read in bytes.  Currently only Linux has this value.
+      uint64 disk_write_bytes = 6;
+    }
+
+    int32 pid = 1;
+    int32 ppid = 2;
+    string cwd = 3;
+    string name = 4;
+    string executable = 5;
+    repeated string cmdline = 6;
+    string username = 7;
+    uint32 uid = 8;
+    uint32 euid = 9;
+    uint32 gid = 10;
+    uint32 egid = 11;
+    repeated string status = 12;
+    int64 create_time = 13;
+    int32 num_fds = 14;
+    int32 num_threads = 15;
+    float cpu_percent = 16;
+    float memory_percent = 17;
+    Memory memory = 18;
+    IOCounters io_counters = 19;
+  }
+
+  repeated Process processes = 1;
+}

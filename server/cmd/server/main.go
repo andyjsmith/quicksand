@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"io"
 	"log/slog"
 	"net/http"
 	"os"
@@ -45,6 +46,15 @@ func main() {
 	}
 	slog.SetLogLoggerLevel(logLevel)
 	logrus.SetLevel(logrus.TraceLevel)
+
+	logfile, err := os.OpenFile("quicksand.log", os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0666)
+	if err != nil {
+		panic(err)
+	}
+	writer := io.MultiWriter(os.Stdout, logfile)
+	jsonHandler := slog.NewJSONHandler(writer, nil)
+	logger := slog.New(jsonHandler)
+	slog.SetDefault(logger)
 
 	err = config.Load("config.json")
 	if err != nil {

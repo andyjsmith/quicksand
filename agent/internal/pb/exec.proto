@@ -1,0 +1,32 @@
+edition = "2023";
+
+import "google/protobuf/go_features.proto";
+option features.(pb.go).api_level = API_OPAQUE;
+
+option go_package = "github.com/andyjsmith/quicksand/agent/internal/pb";
+
+service QuicksandAgentExec {
+  rpc RunCommand(RunCommandRequest) returns (RunCommandResponse) {}
+  rpc OpenShell(OpenShellRequest) returns (OpenShellResponse) {}
+}
+
+message RunCommandRequest {
+  string program = 1;
+  repeated string args = 2;
+  string cwd = 3;
+  uint64 timeout = 4; // in milliseconds
+  bool no_wait = 5;
+  bool join_output = 6;
+}
+
+message RunCommandResponse {
+  int32 exit_code = 1;
+  bool timedOut = 2;
+  bytes output = 3;
+  bytes stdout = 4;
+  bytes stderr = 5;
+}
+
+message OpenShellRequest {}
+
+message OpenShellResponse {}

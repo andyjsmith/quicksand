@@ -1,0 +1,45 @@
+edition = "2023";
+
+import "google/protobuf/go_features.proto";
+option features.(pb.go).api_level = API_OPAQUE;
+
+option go_package = "github.com/andyjsmith/quicksand/agent/internal/pb";
+
+service QuicksandAgentFiles {
+  rpc ListFiles(ListFilesRequest) returns (FileList) {}
+  rpc GetFile(GetFileRequest) returns (stream FileContent) {}
+}
+
+message ListFilesRequest {
+  string path = 1;
+}
+
+message FileList {
+  repeated FileMetadata files = 1;
+}
+
+message FileMetadata {
+  enum Type {
+    UNSPECIFIED = 0;
+    FILE = 1;
+    DIRECTORY = 2;
+    LINK = 3;
+  }
+
+  Type type = 1;
+  string path = 2;
+  string name = 3;
+  int64 size = 4;
+  int64 modified = 5;
+}
+
+message GetFileRequest {
+  oneof file {
+    string path = 1;
+    string name = 2;
+  }
+}
+
+message FileContent {
+  bytes content = 1;
+}

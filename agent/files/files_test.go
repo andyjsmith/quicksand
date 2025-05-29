@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/andyjsmith/quicksand/agent/internal/pb"
 )
 
 func TestListFiles(t *testing.T) {
@@ -35,22 +37,22 @@ func TestListFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	items, err := ListFiles(dir)
+	fileList, err := ListFiles(dir)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(items) != 4 {
-		t.Fatalf("Expected 4 items, got %d", len(items))
+	if len(fileList.Files) != 4 {
+		t.Fatalf("Expected 4 items, got %d", len(fileList.Files))
 	}
 
 	// Check the properties of each file
-	for i, item := range items {
+	for i, item := range fileList.Files {
 		if item.Name != strconv.Itoa(i) {
 			t.Fatalf("Expected item name %q, got %q", strconv.Itoa(i), item.Name)
 		}
 
-		if item.Type != FileTypeFile {
-			t.Fatalf("Expected item type %q, got %q", FileTypeFile, item.Type)
+		if item.Type != pb.File_FILE {
+			t.Fatalf("Expected item type %q, got %q", pb.File_FILE, item.Type)
 		}
 
 		if item.Size != int64(i) {

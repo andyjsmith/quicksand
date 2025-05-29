@@ -1,6 +1,16 @@
 <script lang="ts" setup>
 import MdIcon from "@/components/MdIcon.vue";
-import { mdiAccount, mdiCog, mdiHome, mdiMonitor, mdiNote, mdiShield, mdiSwapHorizontal, mdiTimerSand } from "@mdi/js";
+import {
+  mdiAccount,
+  mdiApps,
+  mdiCog,
+  mdiHome,
+  mdiMonitor,
+  mdiNote,
+  mdiShield,
+  mdiSwapHorizontal,
+  mdiTimerSand
+} from "@mdi/js";
 import Menu from "primevue/menu";
 import type { MenuItem } from "primevue/menuitem";
 import { onMounted, ref } from "vue";
@@ -24,6 +34,11 @@ const items = ref<MenuItem[]>([
     label: "Templates",
     icon: mdiNote,
     route: "/templates"
+  },
+  {
+    label: "Apps",
+    icon: mdiApps,
+    route: "/apps"
   },
   {
     label: "File Transfer",
