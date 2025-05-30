@@ -3,6 +3,8 @@ package api
 import (
 	"errors"
 	"io"
+	"log/slog"
+	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -109,7 +111,11 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to read file")
 		return
 	}
-	defer file.Close()
+	defer func(file multipart.File) {
+		if err = file.Close(); err != nil {
+			slog.Error(err.Error())
+		}
+	}(file)
 
 	filename := strings.ReplaceAll(header.Filename, string(filepath.Separator), "")
 
@@ -125,7 +131,11 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to open file")
 		return
 	}
-	defer f.Close()
+	defer func(f *os.File) {
+		if err = f.Close(); err != nil {
+			slog.Error(err.Error())
+		}
+	}(f)
 
 	_, err = io.Copy(f, file)
 	if err != nil {
