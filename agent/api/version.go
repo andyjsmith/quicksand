@@ -17,5 +17,9 @@ func GetVersion(w http.ResponseWriter, r *http.Request) {
 		render.JSON(w, r, VersionResponse{Version: "unknown"})
 	}
 
+	if bi.Main.Version == "" {
+		bi.Main.Version = "(devel)"
+	}
+
 	render.JSON(w, r, VersionResponse{Version: bi.Main.Version})
 }

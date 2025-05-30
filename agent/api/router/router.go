@@ -13,9 +13,6 @@ func New() *chi.Mux {
 	r := chi.NewRouter()
 
 	// Default middleware
-	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
-	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
 	r.Route("/api/v1", func(r chi.Router) {
@@ -29,9 +26,9 @@ func New() *chi.Mux {
 		r.Get("/version", api.GetVersion)
 
 		r.Route("/files", func(r chi.Router) {
-			r.Get("/", api.ListFiles)
-			r.Post("/", api.UploadFile)
-			r.Get("/{name}", api.GetFile)
+			r.Get("/list", api.ListFiles)
+			r.Get("/download", api.GetFile)
+			r.Post("/upload", api.UploadFile)
 		})
 
 		r.Route("/system", func(r chi.Router) {

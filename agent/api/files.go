@@ -13,14 +13,36 @@ import (
 	"github.com/go-chi/render"
 )
 
-// ListFiles returns a list of files in the given directory
+// ListFiles returns a list of files in the given directory, or the shared directory if not specified
 func ListFiles(w http.ResponseWriter, r *http.Request) {
-	if config.Get().SharedFilesDir == "" {
-		ErrorResponse(w, r, errors.New("shared files directory not configured"), http.StatusNotImplemented, "Shared files directory not configured")
+	path := r.FormValue("path")
+	if path == "" {
+		path = config.Get().SharedFilesDir
+		if path == "" {
+			ErrorResponse(w, r, errors.New("shared files directory not configured"), http.StatusNotImplemented, "Shared files directory not configured")
+			return
+		}
+	}
+
+	// Make sure path exists
+	stat, err := os.Stat(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			ErrorResponse(w, r, errors.New("directory not found"), http.StatusNotFound, "directory not found")
+			return
+		}
+
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Unknown error while checking directory")
 		return
 	}
 
-	filesList, err := files.ListFiles(config.Get().SharedFilesDir)
+	// Make sure it is a directory, not file
+	if !stat.IsDir() {
+		ErrorResponse(w, r, errors.New("path is not a directory"), http.StatusNotFound, "path is not a directory")
+		return
+	}
+
+	filesList, err := files.ListFiles(path)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to list files")
 		return
@@ -29,52 +51,57 @@ func ListFiles(w http.ResponseWriter, r *http.Request) {
 	render.JSON(w, r, filesList)
 }
 
+// GetFile returns the contents of the file specified by `path` or the file in the shared directory named `name`
 func GetFile(w http.ResponseWriter, r *http.Request) {
 	if config.Get().SharedFilesDir == "" {
 		ErrorResponse(w, r, errors.New("shared files directory not configured"), http.StatusNotImplemented, "Shared files directory not configured")
 		return
 	}
 
-	filename := r.PathValue("name")
-	if filename == "" {
-		ErrorResponse(w, r, errors.New("file is required"), http.StatusBadRequest, "File is required")
-		return
+	path := r.FormValue("path")
+	if path == "" {
+		name := r.FormValue("name")
+		if name == "" {
+			ErrorResponse(w, r, errors.New("file or path is required"), http.StatusBadRequest, "File or path is required")
+			return
+		}
+
+		// If specified via name, the better way would be to use a secure filepath function,
+		// but go doesn't have that yet (https://github.com/golang/go/issues/67002)
+		path = filepath.Join(config.Get().SharedFilesDir, name)
 	}
 
-	// Check if the file is in the shared files directory
-	// The better way would be to use a secure filepath function,
-	// but go doesn't have that yet (https://github.com/golang/go/issues/67002)
-	items, err := os.ReadDir(config.Get().SharedFilesDir)
+	// Make sure file exists
+	stat, err := os.Stat(path)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to list files")
+		if os.IsNotExist(err) {
+			ErrorResponse(w, r, errors.New("file not found"), http.StatusNotFound, "File not found")
+			return
+		}
+
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Unknown error while checking file")
 		return
 	}
 
-	for _, item := range items {
-		itemInfo, err := item.Info()
-		if err != nil {
-			continue
-		}
-
-		if itemInfo.IsDir() {
-			continue
-		}
-
-		if item.Name() != filename {
-			continue
-		}
-
-		http.ServeFile(w, r, filepath.Join(config.Get().SharedFilesDir, item.Name()))
+	// Make sure it is a file, not directory
+	if stat.IsDir() {
+		ErrorResponse(w, r, errors.New("file is a directory"), http.StatusNotFound, "File is a directory")
 		return
 	}
 
-	ErrorResponse(w, r, errors.New("file not found"), http.StatusNotFound, "File not found")
+	// Send the file contents
+	http.ServeFile(w, r, path)
 }
 
+// UploadFile uploads a file into the specified directory, or the shared directory if not specified
 func UploadFile(w http.ResponseWriter, r *http.Request) {
-	if config.Get().SharedFilesDir == "" {
-		ErrorResponse(w, r, errors.New("shared files directory not configured"), http.StatusNotImplemented, "Shared files directory not configured")
-		return
+	dir := r.FormValue("dir")
+	if dir == "" {
+		dir = config.Get().SharedFilesDir
+		if dir == "" {
+			ErrorResponse(w, r, errors.New("shared files directory not configured"), http.StatusNotImplemented, "Shared files directory not configured")
+			return
+		}
 	}
 
 	file, header, err := r.FormFile("file")
@@ -92,7 +119,7 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Open file handle on disk to write to
-	filePath := filepath.Join(config.Get().SharedFilesDir, filename)
+	filePath := filepath.Join(dir, filename)
 	f, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE, 0o666)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to open file")
