@@ -67,7 +67,8 @@ onMounted(async () => {
     </div>
   </div>
 
-  <DataTable v-if="selectedSource" :loading="filesLoading" :value="files" removableSort size="small" striped-rows>
+  <DataTable v-if="selectedSource" :loading="filesLoading" :sortOrder="-1" :value="files" removableSort size="small"
+             sortField="modified" striped-rows>
     <Column :sortable="true" field="name" header="Name" />
     <Column :sortable="true" field="size" header="Size">
       <template #body="{ data }">
@@ -88,7 +89,8 @@ onMounted(async () => {
                 @click="downloadFile(data, false, $event)">
           <MdIcon :i="mdiDownload" size="1lh" />
         </Button>
-        <Button v-tooltip.top="'Encrypt and download'" aria-haspopup="true" severity="secondary" text
+        <Button v-tooltip.top="'Encrypt and download (password is \'infected\')'" aria-haspopup="true"
+                severity="secondary" text
                 @click="downloadFile(data, true, $event)">
           <MdIcon :i="mdiLock" size="1lh" />
         </Button>
