@@ -15,7 +15,7 @@ import { useTasksStore } from "@/stores/tasks.ts";
 const router = useRouter();
 const tasks = useTasksStore();
 
-const allTemplates = ref<Template[] | null>(null);
+const allTemplates = ref<Template[] | undefined>();
 
 const searchValue = ref("");
 const filteredTemplates = computed(() => {
@@ -34,7 +34,7 @@ const selectedTemplate = ref<Template>();
 const infoDialogVisible = ref(false);
 
 const deploymentId = ref<number>();
-const networks = ref<Networks | null>(null);
+const networks = ref<Networks | undefined>();
 
 type NetworkOption = {
   label: string;
@@ -91,13 +91,13 @@ enum DeployStatus {
 
 const deployDialogVisible = ref(false);
 
-const deployNetwork = ref<NetworkOption | null>(null);
+const deployNetwork = ref<NetworkOption | undefined>();
 
 async function openDeployDialog(template: Template) {
   deployDialogVisible.value = true;
   selectedTemplate.value = template;
 
-  networks.value = null;
+  networks.value = undefined;
   networks.value = await getNetworks();
   if (networkOptions.value.length > 0) {
     deployNetwork.value = networkOptions.value[0];
@@ -122,7 +122,7 @@ async function deploy() {
 
 <template>
   <PageHeader v-model:search-value="searchValue" :search="true" title="Templates" />
-  <div v-if="allTemplates === null">Loading...</div>
+  <div v-if="allTemplates === undefined">Loading...</div>
   <div v-else>
     <div class="template-tiles">
       <Card v-for="template in filteredTemplates" :key="template.id" class="template-tile">
@@ -187,7 +187,7 @@ async function deploy() {
       </div>
       <div class="input-group mb-5">
         <label for="network">Network</label>
-        <Select id="network" v-model="deployNetwork" :loading="networks === null" :options="networkOptions"
+        <Select id="network" v-model="deployNetwork" :loading="networks === undefined" :options="networkOptions"
                 class="w-full" option-label="label" placeholder="Select a network">
           <template #option="{ option }">
             <div class="flex gap-2  w-full">

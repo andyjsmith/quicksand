@@ -31,12 +31,12 @@
 		{
 			"name": "Client/Server",
 			"configurations": ["Client", "Server"],
-			"stopAll": true,
+			"stopAll": true
 		},
 		{
 			"name": "All",
 			"configurations": ["Client", "Server", "Docs"],
-			"stopAll": true,
+			"stopAll": true
 		}
 	]
 }

@@ -1,9 +1,9 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import { ref } from "vue";
 import { TemplateAdmin } from "@/models.ts";
 import TemplateEdit from "@/components/TemplateEdit.vue";
 import { createTemplate } from "@/api/templates.ts";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { useMessagesStore } from "@/stores/messages.ts";
 
 const router = useRouter();
@@ -13,7 +13,7 @@ const template = ref<TemplateAdmin>(new TemplateAdmin());
 
 async function saveTemplate() {
   const resp = await createTemplate(template.value);
-  if (resp === null) {
+  if (resp === undefined) {
     window.scrollTo(0, 0);
   } else {
     await router.push("/admin/templates");

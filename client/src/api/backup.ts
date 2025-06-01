@@ -1,11 +1,11 @@
 import { API_BASE } from "@/api/api.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
 
-export async function generateBackup(): Promise<any | null> {
+export async function generateBackup(): Promise<any | undefined> {
   const resp = await fetch(`${API_BASE}/admin/config/backup`, { method: "POST" });
   if (!resp.ok) {
     await useMessagesStore().showError("Failed to backup configuration", resp);
-    return null;
+    return;
   }
 
   return await resp.json();

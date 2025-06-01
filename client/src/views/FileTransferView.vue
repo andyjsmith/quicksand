@@ -10,11 +10,11 @@ import Button from "primevue/button";
 import MdIcon from "@/components/MdIcon.vue";
 import { humanFileSize, timeAgo } from "@/helpers";
 
-const deployments = ref<Deployment[] | null>(null);
-const selectedSource = ref<Deployment | null>(null);
+const deployments = ref<Deployment[] | undefined>();
+const selectedSource = ref<Deployment | undefined>();
 
 const filesLoading = ref<boolean>(false);
-const files = ref<FileItem[] | null>(null);
+const files = ref<FileItem[] | undefined>();
 
 async function selectedDeploymentChanged(event: SelectChangeEvent) {
   if (!selectedSource.value) return;
@@ -22,12 +22,12 @@ async function selectedDeploymentChanged(event: SelectChangeEvent) {
   files.value = [];
   const listedFiles = await agentListFiles(selectedSource.value.id);
   filesLoading.value = false;
-  if (listedFiles === null) return;
+  if (listedFiles === undefined) return;
   files.value = listedFiles;
 }
 
 async function downloadFile(data: FileItem, encrypt: boolean, e: Event) {
-  if (selectedSource.value === null) return;
+  if (selectedSource.value === undefined) return;
   await agentDownloadFile(selectedSource.value.id, data.name, encrypt);
 }
 
@@ -42,7 +42,7 @@ onMounted(async () => {
   <div class="flex gap-10">
     <div class="flex flex-col gap-2">
       <label>Deployment</label>
-      <Select v-model="selectedSource" :loading="deployments === null" :options="deployments"
+      <Select v-model="selectedSource" :loading="deployments === undefined" :options="deployments"
               class="w-60"
               empty-message="No deployments found" placeholder="Select a deployment"
               @change="selectedDeploymentChanged">

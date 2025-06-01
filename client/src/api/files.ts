@@ -8,7 +8,7 @@ import { useMessagesStore } from "@/stores/messages.ts";
  * @param path The path on the VM to list, or the shared folder by default
  * @returns List of FileItem, else null
  */
-export async function agentListFiles(deploymentId: number | string, path?: string): Promise<FileItem[] | null> {
+export async function agentListFiles(deploymentId: number | string, path?: string): Promise<FileItem[] | undefined> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}/agent/files/list?` + new URLSearchParams({ path: path || "" }).toString());
 
   if (!resp.ok) {
@@ -17,7 +17,7 @@ export async function agentListFiles(deploymentId: number | string, path?: strin
     } else {
       await useMessagesStore().showError("Failed to list files", resp);
     }
-    return null;
+    return;
   }
 
   return await resp.json();

@@ -35,7 +35,7 @@ import { useTasksStore } from "@/stores/tasks.ts";
 
 const confirm = useConfirm();
 
-const deployments = ref<Deployment[] | null>(null);
+const deployments = ref<Deployment[] | undefined>();
 
 const tasks = useTasksStore();
 
@@ -171,7 +171,7 @@ const thumbnails = reactive(new Map<string, string>());
 
 function loadThumbnails() {
   // Get thumbnails for each deployment
-  if (deployments.value === null) return;
+  if (deployments.value === undefined) return;
   for (const deployment of deployments.value) {
     const thumbnail = localStorage.getItem(`thumbnail:${deployment.id}`);
     if (thumbnail !== null) {
@@ -253,7 +253,7 @@ onMounted(async () => {
           <div class="flex gap-2">
             <Button v-if="deployment.status === DeploymentStatus.RUNNING" v-slot="slotProps" asChild
                     severity="contrast">
-              <RouterLink :class="slotProps.class" :to="`/deployments/${deployment.id}`">
+              <RouterLink :class="(slotProps as any).class" :to="`/deployments/${deployment.id}`">
                 <MdIcon :i="mdiConnection" size="1lh" />
                 Connect
               </RouterLink>

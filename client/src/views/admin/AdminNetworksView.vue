@@ -1,17 +1,17 @@
-<script setup lang="ts">
-import InterfaceSelector from '@/components/InterfaceSelector.vue';
-import MdIcon from '@/components/MdIcon.vue';
-import type {ProxmoxInterface} from '@/models';
-import {mdiClose} from '@mdi/js';
-import Button from 'primevue/button';
-import Card from 'primevue/card';
-import Column from 'primevue/column';
-import DataTable from 'primevue/datatable';
-import InputText from 'primevue/inputtext';
-import ToggleSwitch from 'primevue/toggleswitch';
-import {useToast} from 'primevue/usetoast';
-import {ref} from 'vue';
-import {getInterfaces} from "@/api/networks.ts";
+<script lang="ts" setup>
+import InterfaceSelector from "@/components/InterfaceSelector.vue";
+import MdIcon from "@/components/MdIcon.vue";
+import type { ProxmoxInterface } from "@/models";
+import { mdiClose } from "@mdi/js";
+import Button from "primevue/button";
+import Card from "primevue/card";
+import Column from "primevue/column";
+import DataTable from "primevue/datatable";
+import InputText from "primevue/inputtext";
+import ToggleSwitch from "primevue/toggleswitch";
+import { useToast } from "primevue/usetoast";
+import { ref } from "vue";
+import { getInterfaces } from "@/api/networks.ts";
 
 type NetworkConfig = {
   management: {
@@ -40,7 +40,7 @@ const networkConfig = ref<NetworkConfig>({
     ip: ""
   },
   isolated: {
-    enabled: true,
+    enabled: true
   },
   internet: {
     enabled: true,
@@ -55,10 +55,10 @@ const networkConfig = ref<NetworkConfig>({
   ]
 });
 
-const availableInterfaces = ref<ProxmoxInterface[] | null>(null);
+const availableInterfaces = ref<ProxmoxInterface[] | undefined>();
 
 async function getBridgeInterfaces() {
-  availableInterfaces.value = null;
+  availableInterfaces.value = undefined;
   availableInterfaces.value = await getInterfaces();
 }
 
@@ -67,7 +67,7 @@ function addNetwork() {
     name: "",
     bridge: "",
     enabled: true
-  })
+  });
 }
 
 getBridgeInterfaces();
@@ -79,7 +79,7 @@ toast.add({
   detail: "Network configuration saved",
   life: 3000,
   closable: false
-})
+});
 
 </script>
 
@@ -91,12 +91,12 @@ toast.add({
         RDP) and Quicksand agent communications.</p>
       <div class="input-group">
         <label for="management-interface">Interface</label>
-        <InterfaceSelector v-model="networkConfig.management.bridge" :options="availableInterfaces"
-                           id="management-interface"/>
+        <InterfaceSelector id="management-interface" v-model="networkConfig.management.bridge"
+                           :options="availableInterfaces" />
       </div>
       <div class="input-group">
         <label for="management-ip">IP Address</label>
-        <InputText type="text" id="management-ip" v-model="networkConfig.management.ip"/>
+        <InputText id="management-ip" v-model="networkConfig.management.ip" type="text" />
       </div>
     </template>
     <template #footer>
@@ -115,20 +115,20 @@ toast.add({
       <p>This network only allows the VM to communicate with the controller. In most cases, there should be no need to
         disable this option.</p>
       <div class="input-inline">
-        <ToggleSwitch v-model="networkConfig.isolated.enabled" aria-labelledby="isolated-switch"/>
+        <ToggleSwitch v-model="networkConfig.isolated.enabled" aria-labelledby="isolated-switch" />
         <span id="isolated-switch">{{ networkConfig.isolated.enabled ? "Enabled" : "Disabled" }}</span>
       </div>
 
       <h3>Internet</h3>
       <p>This network allows the VM to access the internet directly.</p>
       <div class="input-inline">
-        <ToggleSwitch v-model="networkConfig.internet.enabled" aria-labelledby="internet-switch"/>
+        <ToggleSwitch v-model="networkConfig.internet.enabled" aria-labelledby="internet-switch" />
         <span id="internet-switch">{{ networkConfig.internet.enabled ? "Enabled" : "Disabled" }}</span>
       </div>
       <div class="input-group">
         <label for="internet-interface">Interface</label>
-        <InterfaceSelector v-model="networkConfig.internet.bridge" :options="availableInterfaces"
-                           id="internet-interface"/>
+        <InterfaceSelector id="internet-interface" v-model="networkConfig.internet.bridge"
+                           :options="availableInterfaces" />
       </div>
     </template>
     <template #footer>
@@ -141,27 +141,27 @@ toast.add({
     <template #content>
       <p>You can specify additional custom egress networks here. Each network should be available as a bridge in
         Proxmox. See the <a>documentation</a> for more information.</p>
-      <DataTable :value="networkConfig.custom" v-if="networkConfig.custom.length > 0">
+      <DataTable v-if="networkConfig.custom.length > 0" :value="networkConfig.custom">
         <Column field="name" header="Name">
           <template #body="{ data }">
-            <InputText v-model="data.name" class="w-full" placeholder="Name"/>
+            <InputText v-model="data.name" class="w-full" placeholder="Name" />
           </template>
         </Column>
         <Column field="bridge" header="Bridge">
           <template #body="{ data }">
-            <InterfaceSelector v-model="data.bridge" :options="availableInterfaces" class="w-full"/>
+            <InterfaceSelector v-model="data.bridge" :options="availableInterfaces" class="w-full" />
           </template>
         </Column>
         <Column field="enabled" header="Enabled">
           <template #body="{ data }">
-            <ToggleSwitch v-model="data.enabled" aria-labelledby="custom-switch"/>
+            <ToggleSwitch v-model="data.enabled" aria-labelledby="custom-switch" />
           </template>
         </Column>
         <Column header="Delete">
           <template #body="{ index }">
             <Button aria-label="Delete" severity="secondary" size="small"
                     @click="networkConfig.custom.splice(index, 1)">
-              <MdIcon :i="mdiClose" size="16"/>
+              <MdIcon :i="mdiClose" size="16" />
             </Button>
           </template>
         </Column>

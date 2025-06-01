@@ -19,11 +19,11 @@ export enum DeploymentStatus {
  * Get an array of deployments the user has access to
  * @returns Array of deployments
  */
-export async function getDeployments(): Promise<Deployment[] | null> {
+export async function getDeployments(): Promise<Deployment[] | undefined> {
   const resp = await fetch(`${API_BASE}/deployments`);
   if (!resp.ok) {
     await useMessagesStore().showError("Failed to get deployments", resp);
-    return null;
+    return;
   }
 
   return await resp.json();
@@ -34,7 +34,7 @@ export async function getDeployments(): Promise<Deployment[] | null> {
  * @param deploymentId The ID of the deployment
  * @returns Deployment if successful and found, else null
  */
-export async function getDeployment(deploymentId: number | string): Promise<Deployment | null> {
+export async function getDeployment(deploymentId: number | string): Promise<Deployment | undefined> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}`);
 
   if (!resp.ok) {
@@ -43,7 +43,7 @@ export async function getDeployment(deploymentId: number | string): Promise<Depl
     } else {
       await useMessagesStore().showError("Failed to get deployment", resp);
     }
-    return null;
+    return;
   }
 
   return await resp.json();

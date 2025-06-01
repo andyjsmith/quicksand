@@ -38,7 +38,7 @@ func New() *chi.Mux {
 		})
 
 		r.Route("/exec", func(r chi.Router) {
-			r.Post("/cmd", api.ExecCommand) // should take a output parameter for whether to wait for cmd to finish and return output or to run async
+			r.Post("/cmd", api.ExecCommand) // should take an output parameter for whether to wait for cmd to finish and return output or to run async
 			r.Post("/shell", api.ExecShell)
 		})
 	})

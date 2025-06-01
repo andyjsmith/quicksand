@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import { deleteDeployment, getDeployment } from "@/api/deployments";
 import MdIcon from "@/components/MdIcon.vue";
 import Clipboard from "@/guac/clipboard";
@@ -18,9 +18,7 @@ import {
 } from "@mdi/js";
 import Guacamole from "guacamole-common-js";
 import Accordion from "primevue/accordion";
-import AccordionTab from "primevue/accordiontab";
 import Button from "primevue/button";
-import Dropdown from "primevue/dropdown";
 import ProgressBar from "primevue/progressbar";
 import Textarea from "primevue/textarea";
 import { useConfirm } from "primevue/useconfirm";
@@ -35,7 +33,7 @@ const confirm = useConfirm();
 const messages = useMessagesStore();
 
 const deploymentId = Array.isArray(route.params.id) ? route.params.id[0] : route.params.id;
-const deployment = ref<Deployment | null>(null);
+const deployment = ref<Deployment | undefined>();
 
 const wsUrl = `ws://${API_HOST}/${API_PATH}/guac/tunnel`;
 
@@ -504,78 +502,66 @@ function generateThumbnail(maxHeight = 216): string | null {
 </script>
 
 <template>
-  <div @mouseup="expanderMoving = false" @mousemove="moveExpander">
-    <div class="deployment-sidebar" :class="{ 'expanded': sidebarExpanded }"
-         v-if="connectionState === states.CONNECTED">
+  <div @mousemove="moveExpander" @mouseup="expanderMoving = false">
+    <div v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }"
+         class="deployment-sidebar">
       <div class="flex justify-between">
         <RouterLink :to="`/deployments`">
-          <Button label="Back" class="gap-1.5" text>
+          <Button class="gap-1.5" label="Back" text>
             <MdIcon :i="mdiArrowLeft" />
             Exit Session
           </Button>
         </RouterLink>
-        <Button label="Back" class="gap-1.5" severity="danger" @click="destroy($event)" text>
+        <Button class="gap-1.5" label="Back" severity="danger" text @click="destroy($event)">
           <MdIcon :i="mdiTrashCan" />
           Destroy
         </Button>
       </div>
       <hr class="mt-2 mb-4 opacity-20">
       <div class="flex justify-evenly">
-        <Button label="Fullscreen" @click="toggleFullscreen" v-tooltip.bottom="'Toggle Fullscreen'">
+        <Button v-tooltip.bottom="'Toggle Fullscreen'" label="Fullscreen" @click="toggleFullscreen">
           <MdIcon :i="mdiFullscreen" />
         </Button>
-        <Button label="Take Screenshot" @click="downloadScreenshot" v-tooltip.bottom="'Take Screenshot'">
+        <Button v-tooltip.bottom="'Take Screenshot'" label="Take Screenshot" @click="downloadScreenshot">
           <MdIcon :i="mdiCamera" />
         </Button>
-        <Button label="Mute Volume" @click="toggleVolumeMuted" v-tooltip.bottom="'Mute Volume'">
+        <Button v-tooltip.bottom="'Mute Volume'" label="Mute Volume" @click="toggleVolumeMuted">
           <MdIcon v-if="volumeMuted" :i="mdiVolumeHigh" />
           <MdIcon v-else :i="mdiVolumeOff" />
         </Button>
-        <Button label="Clipboard Sharing" v-tooltip.bottom="'Clipboard Sharing'">
+        <Button v-tooltip.bottom="'Clipboard Sharing'" label="Clipboard Sharing">
           <MdIcon :i="mdiClipboardOutline" />
         </Button>
       </div>
       <hr class="mt-4 mb-4 opacity-20">
       <Accordion :value="['0']" multiple>
-        <AccordionTab value="0">
-          <template #header>
-            Clipboard
-          </template>
-          <template #default>
-            <div><Textarea type="text" v-model="clipboardText" class="w-full" /></div>
+        <AccordionPanel value="0">
+          <AccordionHeader>Clipboard</AccordionHeader>
+          <AccordionContent>
+            <div><Textarea v-model="clipboardText" class="w-full" type="text" /></div>
             <Button label=" Copy" @click="copyClipboard"></Button>
             <Button label="Paste" @click="pasteClipboard"></Button>
-            <Button label="Type" @click="typeClipboardText" :disabled="currentlyTyping || !clipboardText"></Button>
-          </template>
-        </AccordionTab>
-        <AccordionTab value="1">
-          <template #header>
-            Keyboard
-          </template>
-          <template #default>
+            <Button :disabled="currentlyTyping || !clipboardText" label="Type" @click="typeClipboardText"></Button>
+          </AccordionContent>
+        </AccordionPanel>
+        <AccordionPanel value="1">
+          <AccordionHeader>Keyboard</AccordionHeader>
+          <AccordionContent>
             <div class="flex gap-2">
-              <Dropdown v-model="selectedKeyCombo" :options="keyCombos" optionLabel="name"
-                        placeholder="Select a Key Combo" class="w-full md:w-14rem" />
-              <Button label="Send" @click="sendKeyCombo(selectedKeyCombo.value);" :disabled="currentlyTyping"></Button>
+              <Select v-model="selectedKeyCombo" :options="keyCombos" class="w-full md:w-14rem"
+                      optionLabel="name" placeholder="Select a Key Combo" />
+              <Button :disabled="currentlyTyping" label="Send" @click="sendKeyCombo(selectedKeyCombo.value);"></Button>
             </div>
-          </template>
-        </AccordionTab>
-        <AccordionTab value="2">
-          <template #header>
-            Header incididunt
-          </template>
-          <template #default>
-            asdf
-          </template>
-        </AccordionTab>
+          </AccordionContent>
+        </AccordionPanel>
       </Accordion>
     </div>
-    <div class="expander" :style="{ 'top': expanderOffset + 'px' }" :class="{ 'expanded': sidebarExpanded }"
-         ref="expanderEl" v-if="connectionState === states.CONNECTED">
-      <div class="dragger" @mousedown="expanderMoving = true" ref="draggerEl">
+    <div v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }"
+         :style="{ 'top': expanderOffset + 'px' }" class="expander">
+      <div ref="draggerEl" class="dragger" @mousedown="expanderMoving = true">
         <MdIcon :i="mdiDrag" />
       </div>
-      <div @click="sidebarExpanded = !sidebarExpanded" class="cursor-pointer">
+      <div class="cursor-pointer" @click="sidebarExpanded = !sidebarExpanded">
         <div v-if="sidebarExpanded">
           <MdIcon :i="mdiChevronLeft" />
         </div>
@@ -585,17 +571,17 @@ function generateThumbnail(maxHeight = 216): string | null {
       </div>
     </div>
 
-    <div class="connection-status-container" v-if="connectionState !== states.CONNECTED">
+    <div v-if="connectionState !== states.CONNECTED" class="connection-status-container">
       <div class="connection-status">
         <div class="text-2xl">{{ connectionDescription }}</div>
-        <ProgressBar mode="indeterminate" style="height: 0.5rem;"
-                     v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2" />
+        <ProgressBar v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2"
+                     mode="indeterminate" style="height: 0.5rem;" />
         <div v-if="errorMessage" class="mt-2">{{ errorMessage }}</div>
       </div>
     </div>
 
-    <div class="viewport" ref="viewportEl" @click="() => { if (sidebarExpanded) { sidebarExpanded = false; } }">
-      <div ref="displayEl" @mouseup="expanderMoving = false" class="display" tabindex="0"></div>
+    <div ref="viewportEl" class="viewport" @click="() => { if (sidebarExpanded) { sidebarExpanded = false; } }">
+      <div ref="displayEl" class="display" tabindex="0" @mouseup="expanderMoving = false"></div>
     </div>
   </div>
 </template>
