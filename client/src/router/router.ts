@@ -43,6 +43,11 @@ const router = createRouter({
       ]
     },
     {
+      path: "/files",
+      name: "files",
+      component: () => import("@/views/FileTransferView.vue")
+    },
+    {
       path: "/admin",
       meta: { layout: AdminLayout },
       children: [

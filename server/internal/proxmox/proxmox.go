@@ -299,7 +299,7 @@ func (c *Client) SuspendVM(vmid int) (*proxmox.Task, error) {
 	return task, nil
 }
 
-func (c *Client) GetIPAddress(vmid int, iface string) (string, error) {
+func (c *Client) GetIPAddressForVMID(vmid int, iface string) (string, error) {
 	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
 	if err != nil {
 		return "", err

@@ -72,7 +72,7 @@ func (gs *GuacServer) guacConnect(request *http.Request) (guac.Tunnel, error) {
 	}
 
 	// Get IP from Proxmoxfor deployment
-	ip, err := gs.Api.ProxClient.GetIPAddress(int(deployment.Vmid), template.Iface)
+	ip, err := gs.Api.ProxClient.GetIPAddressForVMID(int(deployment.Vmid), template.Iface)
 	if err != nil {
 		slog.Error("Failed to get IP address from interface '" + template.Iface + "', " + err.Error())
 		return nil, errors.New("failed to get IP address")

@@ -61,6 +61,14 @@ func New(server *app.Server) *chi.Mux {
 				r.Post("/start", a.StartDeployment)
 				r.Post("/restart", a.RestartDeployment)
 				r.Post("/suspend", a.SuspendDeployment)
+
+				r.Route("/agent", func(r chi.Router) {
+					r.Route("/files", func(r chi.Router) {
+						r.Get("/list", a.ListFiles)
+						r.Get("/download", a.GetFile)
+						r.Post("/upload", a.UploadFile)
+					})
+				})
 			})
 		})
 

@@ -28,7 +28,7 @@ const items = ref<MenuItem[]>([
   {
     label: "File Transfer",
     icon: mdiSwapHorizontal,
-    route: ""
+    route: "/files"
   },
   {
     label: "Administration",

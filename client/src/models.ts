@@ -106,3 +106,16 @@ export type Task = {
   progress: number
   start_time: string
 }
+
+enum FileType {
+  FileTypeUnknown = 0,
+  FileTypeFile = 1,
+  FileTypeDirectory = 2
+}
+
+export type FileItem = {
+  name: string
+  size: number
+  modified: number
+  type: FileType
+}
