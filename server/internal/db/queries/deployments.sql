@@ -73,3 +73,18 @@ UPDATE "deployments"
 SET "status" = $2
 WHERE "id" = $1
 RETURNING *;
+
+-- name: GetDeploymentAndTemplate :one
+SELECT deployments.*, sqlc.embed(templates)
+FROM deployments
+JOIN templates ON deployments.template_id = templates.id
+WHERE deployments.id = $1
+LIMIT 1;
+
+-- name: GetUserDeploymentAndTemplate :one
+SELECT deployments.*, sqlc.embed(templates)
+FROM deployments
+JOIN templates ON deployments.template_id = templates.id
+WHERE deployments.id = $1
+  AND deployments.user_id = $2
+LIMIT 1;

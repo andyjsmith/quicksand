@@ -126,6 +126,59 @@ func (q *Queries) GetDeployment(ctx context.Context, id uuid.UUID) (Deployment, 
 	return i, err
 }
 
+const getDeploymentAndTemplate = `-- name: GetDeploymentAndTemplate :one
+SELECT deployments.id, deployments.user_id, deployments.template_id, deployments.vmid, deployments.name, deployments.successful, deployments.completed, deployments.status, deployments.network, deployments.created_at, templates.id, templates.enabled, templates.vmid, templates.name, templates.subtitle, templates.description, templates.software, templates.icon, templates.iface, templates.username, templates.password, templates.created_at, templates.created_by
+FROM deployments
+JOIN templates ON deployments.template_id = templates.id
+WHERE deployments.id = $1
+LIMIT 1
+`
+
+type GetDeploymentAndTemplateRow struct {
+	ID         uuid.UUID        `json:"id"`
+	UserID     uuid.UUID        `json:"user_id"`
+	TemplateID uuid.UUID        `json:"template_id"`
+	Vmid       int32            `json:"vmid"`
+	Name       string           `json:"name"`
+	Successful bool             `json:"successful"`
+	Completed  bool             `json:"completed"`
+	Status     DeploymentStatus `json:"status"`
+	Network    string           `json:"network"`
+	CreatedAt  pgtype.Timestamp `json:"created_at"`
+	Template   Template         `json:"template"`
+}
+
+func (q *Queries) GetDeploymentAndTemplate(ctx context.Context, id uuid.UUID) (GetDeploymentAndTemplateRow, error) {
+	row := q.db.QueryRow(ctx, getDeploymentAndTemplate, id)
+	var i GetDeploymentAndTemplateRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TemplateID,
+		&i.Vmid,
+		&i.Name,
+		&i.Successful,
+		&i.Completed,
+		&i.Status,
+		&i.Network,
+		&i.CreatedAt,
+		&i.Template.ID,
+		&i.Template.Enabled,
+		&i.Template.Vmid,
+		&i.Template.Name,
+		&i.Template.Subtitle,
+		&i.Template.Description,
+		&i.Template.Software,
+		&i.Template.Icon,
+		&i.Template.Iface,
+		&i.Template.Username,
+		&i.Template.Password,
+		&i.Template.CreatedAt,
+		&i.Template.CreatedBy,
+	)
+	return i, err
+}
+
 const getUserDeployment = `-- name: GetUserDeployment :one
 SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
 FROM deployments
@@ -153,6 +206,65 @@ func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentPa
 		&i.Status,
 		&i.Network,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getUserDeploymentAndTemplate = `-- name: GetUserDeploymentAndTemplate :one
+SELECT deployments.id, deployments.user_id, deployments.template_id, deployments.vmid, deployments.name, deployments.successful, deployments.completed, deployments.status, deployments.network, deployments.created_at, templates.id, templates.enabled, templates.vmid, templates.name, templates.subtitle, templates.description, templates.software, templates.icon, templates.iface, templates.username, templates.password, templates.created_at, templates.created_by
+FROM deployments
+JOIN templates ON deployments.template_id = templates.id
+WHERE deployments.id = $1
+  AND deployments.user_id = $2
+LIMIT 1
+`
+
+type GetUserDeploymentAndTemplateParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+type GetUserDeploymentAndTemplateRow struct {
+	ID         uuid.UUID        `json:"id"`
+	UserID     uuid.UUID        `json:"user_id"`
+	TemplateID uuid.UUID        `json:"template_id"`
+	Vmid       int32            `json:"vmid"`
+	Name       string           `json:"name"`
+	Successful bool             `json:"successful"`
+	Completed  bool             `json:"completed"`
+	Status     DeploymentStatus `json:"status"`
+	Network    string           `json:"network"`
+	CreatedAt  pgtype.Timestamp `json:"created_at"`
+	Template   Template         `json:"template"`
+}
+
+func (q *Queries) GetUserDeploymentAndTemplate(ctx context.Context, arg GetUserDeploymentAndTemplateParams) (GetUserDeploymentAndTemplateRow, error) {
+	row := q.db.QueryRow(ctx, getUserDeploymentAndTemplate, arg.ID, arg.UserID)
+	var i GetUserDeploymentAndTemplateRow
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.TemplateID,
+		&i.Vmid,
+		&i.Name,
+		&i.Successful,
+		&i.Completed,
+		&i.Status,
+		&i.Network,
+		&i.CreatedAt,
+		&i.Template.ID,
+		&i.Template.Enabled,
+		&i.Template.Vmid,
+		&i.Template.Name,
+		&i.Template.Subtitle,
+		&i.Template.Description,
+		&i.Template.Software,
+		&i.Template.Icon,
+		&i.Template.Iface,
+		&i.Template.Username,
+		&i.Template.Password,
+		&i.Template.CreatedAt,
+		&i.Template.CreatedBy,
 	)
 	return i, err
 }

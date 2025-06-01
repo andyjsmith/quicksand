@@ -91,6 +91,24 @@ func (api *API) getDeploymentFromURL(w http.ResponseWriter, r *http.Request) (uu
 	return id, deployment, nil
 }
 
+func (api *API) getDeploymentAndTemplateFromURL(w http.ResponseWriter, r *http.Request) (uuid.UUID, db.GetDeploymentAndTemplateRow, error) {
+	// Get ID
+	id, err := uuid.Parse(chi.URLParam(r, "id"))
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to parse deployment id")
+		return uuid.UUID{}, db.GetDeploymentAndTemplateRow{}, err
+	}
+
+	// Get deployment from DB
+	deployment, err := api.DB.GetDeploymentAndTemplate(r.Context(), id)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusNotFound, "Failed to get deployment")
+		return uuid.UUID{}, db.GetDeploymentAndTemplateRow{}, err
+	}
+
+	return id, deployment, nil
+}
+
 func (api *API) DeleteDeployment(w http.ResponseWriter, r *http.Request) {
 	// Get ID and deployment
 	id, deployment, err := api.getDeploymentFromURL(w, r)
