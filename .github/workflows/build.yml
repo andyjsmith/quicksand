@@ -43,6 +43,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.23'
+          cache-dependency-path: ./server/go.sum
 
       - name: Build
         run: go build -v ./...
@@ -64,6 +65,7 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version: '1.23'
+          cache-dependency-path: ./agent/go.sum
 
       - name: Build
         run: go build -v ./...
