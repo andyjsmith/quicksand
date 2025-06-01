@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"mime"
 	"mime/multipart"
 	"net/http"
 	"os"
@@ -91,8 +92,17 @@ func GetFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	file, err := os.Open(path)
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to open file")
+		return
+	}
+	defer file.Close()
+
 	// Send the file contents
-	http.ServeFile(w, r, path)
+	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": stat.Name()})
+	w.Header().Set("Content-Disposition", disposition)
+	http.ServeContent(w, r, "", stat.ModTime(), file)
 }
 
 // UploadFile uploads a file into the specified directory, or the shared directory if not specified
