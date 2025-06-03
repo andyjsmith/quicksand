@@ -40,3 +40,37 @@ export async function agentDownloadFile(deploymentId: number | string, path: str
   link.click();
   link.remove();
 }
+
+/**
+ *
+ * @param deploymentId The ID of the deployment
+ * @param file The file to upload
+ * @param progressCallback Optional callback that updates with progress percent
+ */
+export async function agentUploadFile(deploymentId: number | string, file: File, progressCallback?: (percent: number) => void): Promise<void> {
+  const req = new XMLHttpRequest();
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const success = await new Promise((resolve: (s: boolean) => void) => {
+    req.upload.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        progressCallback && progressCallback(event.loaded / event.total);
+      }
+    });
+    req.addEventListener("progress", (event) => {
+      if (event.lengthComputable) {
+        progressCallback && progressCallback(event.loaded / event.total);
+      }
+    });
+    req.addEventListener("loadend", () => {
+      resolve(req.readyState === 4 && req.status === 200);
+    });
+    req.open("POST", `${API_BASE}/deployments/${deploymentId}/agent/files/upload`, true);
+    req.send(formData);
+  });
+
+  if (!success) {
+    throw new Error("Upload failed.");
+  }
+}
