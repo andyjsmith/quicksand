@@ -13,6 +13,7 @@ func New() *chi.Mux {
 	r := chi.NewRouter()
 
 	// Default middleware
+	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
 	r.Route("/api/v1", func(r chi.Router) {
