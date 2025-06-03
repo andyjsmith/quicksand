@@ -1,6 +1,7 @@
 package api
 
 import (
+	"archive/zip"
 	"errors"
 	"io"
 	"log/slog"
@@ -45,7 +46,7 @@ func ListFiles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filesList, err := files.ListFiles(path)
+	filesList, err := files.List(path)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to list files")
 		return
@@ -88,21 +89,63 @@ func GetFile(w http.ResponseWriter, r *http.Request) {
 
 	// Make sure it is a file, not directory
 	if stat.IsDir() {
-		ErrorResponse(w, r, errors.New("file is a directory"), http.StatusNotFound, "File is a directory")
-		return
-	}
+		// Directory
+		// Send the zipped dir name
+		disposition := mime.FormatMediaType("attachment", map[string]string{"filename": stat.Name() + ".zip"})
+		w.Header().Set("Content-Disposition", disposition)
+		w.Header().Set("Content-Type", "application/zip")
+		w := zip.NewWriter(w)
+		defer w.Close()
 
-	file, err := os.Open(path)
-	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to open file")
-		return
-	}
-	defer file.Close()
+		walker := func(itemPath string, info os.FileInfo, err error) error {
+			if err != nil {
+				return err
+			}
+			if info.IsDir() {
+				return nil
+			}
+			file, err := os.Open(itemPath)
+			if err != nil {
+				return err
+			}
+			defer file.Close()
 
-	// Send the file contents
-	disposition := mime.FormatMediaType("attachment", map[string]string{"filename": stat.Name()})
-	w.Header().Set("Content-Disposition", disposition)
-	http.ServeContent(w, r, "", stat.ModTime(), file)
+			// Need to make itemPath relative so the zip doesn't have the whole directory structure
+			relativePath, err := filepath.Rel(path, itemPath)
+			if err != nil {
+				return err
+			}
+
+			f, err := w.Create(relativePath)
+			if err != nil {
+				return err
+			}
+
+			_, err = io.Copy(f, file)
+			if err != nil {
+				return err
+			}
+
+			return nil
+		}
+		err = filepath.Walk(path, walker)
+		if err != nil {
+			panic(err)
+		}
+	} else {
+		// File
+		file, err := os.Open(path)
+		if err != nil {
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to open file")
+			return
+		}
+		defer file.Close()
+
+		// Send the file contents
+		disposition := mime.FormatMediaType("attachment", map[string]string{"filename": stat.Name()})
+		w.Header().Set("Content-Disposition", disposition)
+		http.ServeContent(w, r, "", stat.ModTime(), file)
+	}
 }
 
 // UploadFile uploads a file into the specified directory, or the shared directory if not specified
