@@ -91,8 +91,9 @@ toast.add({
         RDP) and Quicksand agent communications.</p>
       <div class="input-group">
         <label for="management-interface">Interface</label>
-        <InterfaceSelector id="management-interface" v-model="networkConfig.management.bridge"
-                           :options="availableInterfaces" />
+        <InterfaceSelector
+          id="management-interface" v-model="networkConfig.management.bridge"
+          :options="availableInterfaces" />
       </div>
       <div class="input-group">
         <label for="management-ip">IP Address</label>
@@ -127,8 +128,9 @@ toast.add({
       </div>
       <div class="input-group">
         <label for="internet-interface">Interface</label>
-        <InterfaceSelector id="internet-interface" v-model="networkConfig.internet.bridge"
-                           :options="availableInterfaces" />
+        <InterfaceSelector
+          id="internet-interface" v-model="networkConfig.internet.bridge"
+          :options="availableInterfaces" />
       </div>
     </template>
     <template #footer>
@@ -159,8 +161,9 @@ toast.add({
         </Column>
         <Column header="Delete">
           <template #body="{ index }">
-            <Button aria-label="Delete" severity="secondary" size="small"
-                    @click="networkConfig.custom.splice(index, 1)">
+            <Button
+              aria-label="Delete" severity="secondary" size="small"
+              @click="networkConfig.custom.splice(index, 1)">
               <MdIcon :i="mdiClose" size="16" />
             </Button>
           </template>

@@ -39,16 +39,6 @@ const deployments = ref<Deployment[] | undefined>();
 
 const tasks = useTasksStore();
 
-function deploymentStatusString(deployment: Deployment) {
-  if (deployment.completed && deployment.successful) {
-    return "Running";
-  } else if (deployment.completed && !deployment.successful) {
-    return "Failed";
-  } else if (!deployment.completed) {
-    return "Deploying";
-  }
-}
-
 async function destroy(event: MouseEvent, deployment: Deployment) {
   confirm.require({
     target: event.currentTarget as HTMLElement,
@@ -204,14 +194,15 @@ onMounted(async () => {
   <Menu ref="deploymentMenu" :model="deploymentMenuItems" :popup="true" class="w-full md:w-60">
     <template #item="{ item, props }">
       <a v-if="!item.enabled || item.enabled()" class="flex items-center" v-bind="props.action" @click="item.action">
-        <MdIcon :i="item.icon" size="1lh" />
+        <MdIcon v-if="item.icon" :i="item.icon" size="1lh" />
         <span>{{ item.label }}</span>
       </a>
     </template>
   </Menu>
 
-  <Dialog v-model:visible="infoDialogVisible" :header="selectedDeployment?.name" :style="{ width: '50rem' }" maximizable
-          modal>
+  <Dialog
+    v-model:visible="infoDialogVisible" :header="selectedDeployment?.name" :style="{ width: '50rem' }" maximizable
+    modal>
     <div v-tooltip.top="(new Date(selectedDeployment?.created_at + 'Z' || 0)).toLocaleString()">
       Created {{ timeAgo((new Date()).getTime() - (new Date(selectedDeployment?.created_at + "Z" || 0)).getTime()) }}
     </div>
@@ -233,7 +224,7 @@ onMounted(async () => {
         <template #content>
           <div class="flex gap-4 items-center">
             <div v-if="deployment.template_icon" class="h-20 aspect-square">
-              <img :src="deployment.template_icon" class="min-h-full min-w-full" />
+              <img :src="deployment.template_icon" alt="Template icon" class="min-h-full min-w-full" />
             </div>
             <div>
               <div class="text-2xl font-bold">{{ deployment.name }}</div>
@@ -242,8 +233,9 @@ onMounted(async () => {
           </div>
 
           <div class="mt-5 aspect-video w-full preview-image">
-            <img v-if="thumbnails.has(deployment.id)" :src="thumbnails.get(deployment.id)"
-                 class="rounded-md aspect-video object-cover" />
+            <img
+              v-if="thumbnails.has(deployment.id)" :src="thumbnails.get(deployment.id)"
+              alt="Deployment preview" class="rounded-md aspect-video object-cover" />
             <div v-else class="rounded-md no-preview-image flex items-center flex-col aspect-video justify-center">
               <em class="opacity-80">No preview available</em>
             </div>
@@ -251,8 +243,9 @@ onMounted(async () => {
         </template>
         <template #footer>
           <div class="flex gap-2">
-            <Button v-if="deployment.status === DeploymentStatus.RUNNING" v-slot="slotProps" asChild
-                    severity="contrast">
+            <Button
+              v-if="deployment.status === DeploymentStatus.RUNNING" v-slot="slotProps" as-child
+              severity="contrast">
               <RouterLink :class="(slotProps as any).class" :to="`/deployments/${deployment.id}`">
                 <MdIcon :i="mdiConnection" size="1lh" />
                 Connect

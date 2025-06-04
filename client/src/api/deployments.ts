@@ -22,7 +22,7 @@ export enum DeploymentStatus {
 export async function getDeployments(): Promise<Deployment[] | undefined> {
   const resp = await fetch(`${API_BASE}/deployments`);
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to get deployments", resp);
+    await useMessagesStore().showErrorResponse("Failed to get deployments", resp);
     return;
   }
 
@@ -39,9 +39,9 @@ export async function getDeployment(deploymentId: number | string): Promise<Depl
 
   if (!resp.ok) {
     if (resp.status === 404) {
-      await useMessagesStore().showError("Deployment not found");
+      useMessagesStore().showError("Deployment not found");
     } else {
-      await useMessagesStore().showError("Failed to get deployment", resp);
+      await useMessagesStore().showErrorResponse("Failed to get deployment", resp);
     }
     return;
   }
@@ -58,7 +58,7 @@ export async function getDeployment(deploymentId: number | string): Promise<Depl
 export async function deleteDeployment(deploymentId: number | string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}`, { method: "DELETE" });
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to destroy deployment", resp);
+    await useMessagesStore().showErrorResponse("Failed to destroy deployment", resp);
   }
   return resp.ok;
 }
@@ -71,7 +71,7 @@ export async function deleteDeployment(deploymentId: number | string): Promise<b
 export async function stopDeployment(deploymentId: number | string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}/stop`, { method: "POST" });
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to stop deployment", resp);
+    await useMessagesStore().showErrorResponse("Failed to stop deployment", resp);
   }
   return resp.ok;
 }
@@ -84,7 +84,7 @@ export async function stopDeployment(deploymentId: number | string): Promise<boo
 export async function startDeployment(deploymentId: number | string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}/start`, { method: "POST" });
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to start deployment", resp);
+    await useMessagesStore().showErrorResponse("Failed to start deployment", resp);
   }
   return resp.ok;
 }
@@ -97,7 +97,7 @@ export async function startDeployment(deploymentId: number | string): Promise<bo
 export async function restartDeployment(deploymentId: number | string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}/restart`, { method: "POST" });
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to restart deployment", resp);
+    await useMessagesStore().showErrorResponse("Failed to restart deployment", resp);
   }
   return resp.ok;
 }
@@ -110,7 +110,7 @@ export async function restartDeployment(deploymentId: number | string): Promise<
 export async function suspendDeployment(deploymentId: number | string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}/suspend`, { method: "POST" });
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to suspend deployment", resp);
+    await useMessagesStore().showErrorResponse("Failed to suspend deployment", resp);
   }
   return resp.ok;
 }

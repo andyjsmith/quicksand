@@ -30,8 +30,9 @@ const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(
     </template>
     <template #content>
       <p>All templates are available below. Click a template to edit it or remove it.</p>
-      <DataTable :value="templates" removableSort selectionMode="single"
-                 @row-select="e => $router.push(`/admin/templates/${e.data.id}`)">
+      <DataTable
+        :value="templates" removable-sort selection-mode="single"
+        @row-select="e => $router.push(`/admin/templates/${e.data.id}`)">
         <Column :sortable="true" field="name" header="Name"></Column>
         <Column :sortable="true" field="enabled" header="Enabled">
           <template #body="{ data }">
@@ -40,7 +41,7 @@ const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(
         </Column>
         <Column field="icon" header="Icon">
           <template #body="{ data }">
-            <img :src="data.icon" style="width: auto; height: 1lh;" />
+            <img :src="data.icon" alt="Template icon" style="width: auto; height: 1lh;" />
           </template>
         </Column>
         <Column :sortable="true" field="created_at" header="Created">

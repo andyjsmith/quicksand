@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script lang="ts" setup>
 import MdIcon from "@/components/MdIcon.vue";
 import TooltipChip from "@/components/TooltipChip.vue";
 import { TemplateAdmin } from "@/models";
@@ -14,7 +14,7 @@ import { useConfirm } from "primevue/useconfirm";
 
 
 const props = defineProps({
-  template: { type: Object as PropType<TemplateAdmin> },
+  template: { type: Object as PropType<TemplateAdmin>, required: true },
   remove: { type: Boolean, default: false }
 });
 
@@ -28,7 +28,7 @@ const confirm = useConfirm();
 const addSoftware = () => {
   props.template?.software.push("");
   nextTick(() => {
-    let newElement = document.querySelector("#software-list > .software-item:last-of-type .p-inputtext");
+    const newElement = document.querySelector("#software-list > .software-item:last-of-type .p-inputtext");
     if (newElement) {
       (newElement as HTMLInputElement).focus();
     }
@@ -76,7 +76,7 @@ function onDelete(event: MouseEvent) {
     <Card>
       <template #title>Template Info</template>
       <template #content>
-        <div class="mb-4 opacity-70" v-if="template.id">ID: {{ template.id }}</div>
+        <div v-if="template.id" class="mb-4 opacity-70">ID: {{ template.id }}</div>
         <div class="field">
           <label for="name">Status</label>
           <div class="flex items-center gap-2">
@@ -87,26 +87,28 @@ function onDelete(event: MouseEvent) {
         </div>
         <div class="field">
           <label for="name">Name</label>
-          <InputText type="text" v-model="template.name" id="name" />
+          <InputText id="name" v-model="template.name" type="text" />
         </div>
         <div class="field">
           <label for="name">Subtitle</label>
-          <InputText type="text" v-model="template.subtitle" id="subtitle" />
+          <InputText id="subtitle" v-model="template.subtitle" type="text" />
         </div>
         <div class="field">
           <label for="description">Description</label>
-          <Textarea v-model="template.description" id="description" rows="5" />
+          <Textarea id="description" v-model="template.description" rows="5" />
         </div>
         <div class="field items-start">
           <label for="icon">Icon</label>
-          <img :src="template.icon" width="68" height="68" v-if="template.icon" />
-          <Button size="small" severity="secondary" aria-label="Clear icon" @click="template.icon = ''"
-                  v-if="template.icon">
+          <img v-if="template.icon" :src="template.icon" alt="Tempalte icon" height="68" width="68" />
+          <Button
+            v-if="template.icon" aria-label="Clear icon" severity="secondary" size="small"
+            @click="template.icon = ''">
             <MdIcon :i="mdiClose" size="1lh" />
           </Button>
-          <FileUpload mode="basic" customUpload accept="image/*" :maxFileSize="1048576" @select="onIconUpload"
-                      v-if="!template.icon"
-                      :auto="true" chooseLabel="Browse" />
+          <FileUpload
+            v-if="!template.icon" :auto="true" :max-file-size="1048576" accept="image/*" choose-label="Browse"
+            custom-upload
+            mode="basic" @select="onIconUpload" />
         </div>
         <div class="field">
           <label for="software">Software
@@ -115,7 +117,7 @@ function onDelete(event: MouseEvent) {
           <div id="software-list">
             <div v-for="(_, i) in template.software" :key="i" class="software-item">
               <div class="flex items-center gap-2">
-                <InputText type="text" v-model="template.software[i]" @keypress.enter="addSoftware" />
+                <InputText v-model="template.software[i]" type="text" @keydown.enter="addSoftware" />
                 <Button aria-label="Delete" severity="secondary" size="small" @click="template.software.splice(i, 1)">
                   <MdIcon :i="mdiClose" size="1lh" />
                 </Button>
@@ -138,34 +140,35 @@ function onDelete(event: MouseEvent) {
             VMID
             <TooltipChip text="The VMID of the template in Proxmox, e.g. 101" />
           </label>
-          <InputNumber v-model="template.vmid" inputId="vmid" :useGrouping="false" />
+          <InputNumber v-model="template.vmid" :use-grouping="false" input-id="vmid" />
         </div>
         <div class="field">
           <label for="username">Username
             <TooltipChip text="Username for the user on the VM" />
           </label>
-          <InputText type="text" v-model="template.username" id="username" />
+          <InputText id="username" v-model="template.username" type="text" />
         </div>
         <div class="field">
           <label for="password">Password
             <TooltipChip
               text="Password for the user on the VM. Note that this will be stored in plaintext and may be accessible by the user." />
           </label>
-          <InputText type="password" v-model="template.password" id="password" />
+          <InputText id="password" v-model="template.password" type="password" />
         </div>
         <div class="field">
           <label for="iface">Interface Name
             <TooltipChip
               text="Name of the network interface on the VM used to connect, e.g. 'eth0' on Linux or 'Ethernet' on Windows" />
           </label>
-          <InputText type="text" v-model="template.iface" id="iface" />
+          <InputText id="iface" v-model="template.iface" type="text" />
         </div>
       </template>
     </Card>
 
-    <Button type="submit" value="Save" @click="emit('save')" label="Save" severity="success" />
-    <Button type="submit" value="Delete" @click="onDelete" label="Delete" severity="danger" v-if="props.remove"
-            class="ml-4" />
+    <Button label="Save" severity="success" type="submit" value="Save" @click="emit('save')" />
+    <Button
+      v-if="props.remove" class="ml-4" label="Delete" severity="danger" type="submit" value="Delete"
+      @click="onDelete" />
   </div>
 </template>
 

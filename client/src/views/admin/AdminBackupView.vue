@@ -26,6 +26,7 @@ const confirmRestore = () => {
       severity: "danger"
     },
     accept: async () => {
+      if (!src.value) return;
       const result = await restoreBackup(src.value);
       if (result) {
         messages.showMessage("Backup has been restored successfully. You should probably restart all services.", "success");
@@ -60,8 +61,8 @@ function onRestoreFileSelect(event: FileUploadSelectEvent) {
       <Message severity="warn">Warning: Backups contain sensitive information, such as user credentials and VM
         passwords.
       </Message>
-      <form :action="backupUrl" method="POST" id="form">
-        <Button type="submit" class="mt-4">Download Backup</Button>
+      <form id="form" :action="backupUrl" method="POST">
+        <Button class="mt-4" type="submit">Download Backup</Button>
       </form>
     </template>
   </Card>
@@ -70,8 +71,9 @@ function onRestoreFileSelect(event: FileUploadSelectEvent) {
     <template #title>Restore</template>
     <template #content>
       Restore a backup of your database and configuration. All existing configuration will be deleted.
-      <FileUpload custom-upload mode="basic" accept=".conf" @select="onRestoreFileSelect" choose-label="Restore Backup"
-                  auto class="p-button-danger mt-4" />
+      <FileUpload
+        accept=".conf" auto choose-label="Restore Backup" class="p-button-danger mt-4" custom-upload
+        mode="basic" @select="onRestoreFileSelect" />
     </template>
   </Card>
 </template>

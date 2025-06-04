@@ -1,12 +1,11 @@
 /**
  * Converts a time delta in milliseconds to a human-readable string.
  *
- * @param {number} milliseconds - The time delta in milliseconds. Negative values
- *                                represent future times, while positive values
- *                                represent past times.
- * @returns {string} A human-readable string representing the time delta.
+ * @param milliseconds - The time delta in milliseconds. Negative values
+ * represent future times, while positive values represent past times.
+ * @returns A human-readable string representing the time delta.
  */
-export function timeAgo(milliseconds: number) {
+export function timeAgo(milliseconds: number): string {
   // Define the time units in milliseconds
   const units = [
     { name: "year", ms: 365 * 24 * 60 * 60 * 1000 },
@@ -34,6 +33,7 @@ export function timeAgo(milliseconds: number) {
       return milliseconds < 0 ? `in ${count} ${unitName}` : `${count} ${unitName} ago`;
     }
   }
+  return "infinity ago";
 }
 
 /**

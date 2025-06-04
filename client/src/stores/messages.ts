@@ -3,19 +3,24 @@ import { ref } from "vue";
 
 type MessageSeverity = "success" | "info" | "warn" | "error" | "secondary" | "contrast" | "";
 
-export const parseError = async (message: string, error?: object | string | Response): Promise<string> => {
+export const parseErrorResponse = async (message: string, error: Response): Promise<string> => {
   let errorText = message;
-  if (error instanceof Response) {
-    // Try to get message from JSON, otherwise set status text
-    try {
-      const errorJSON = await error.json();
-      if ("error" in errorJSON) {
-        errorText += ": " + errorJSON.error;
-      }
-    } catch (e) {
-      errorText += ": " + error.statusText;
+  // Try to get message from JSON, otherwise set status text
+  try {
+    const errorJSON = await error.json();
+    if ("error" in errorJSON) {
+      errorText += ": " + errorJSON.error;
     }
-  } else if (error && typeof error === "string") {
+  } catch (_) {
+    errorText += ": " + error.statusText;
+  }
+
+  return errorText;
+};
+
+export const parseError = (message: string, error?: object | string): string => {
+  let errorText = message;
+  if (error && typeof error === "string") {
     errorText += ": " + error;
   } else if (error && typeof error === "object" && "error" in error) {
     errorText += ": " + error.error;
@@ -28,8 +33,13 @@ export const useMessagesStore = defineStore("messages", () => {
   const text = ref("");
   const severity = ref<MessageSeverity>("");
 
-  async function showError(message: string, error?: object | string | Response) {
-    text.value = await parseError(message, error);
+  async function showErrorResponse(message: string, error: | Response) {
+    text.value = await parseErrorResponse(message, error);
+    severity.value = "error";
+  }
+
+  function showError(message: string, error?: object | string) {
+    text.value = parseError(message, error);
     severity.value = "error";
   }
 
@@ -43,7 +53,7 @@ export const useMessagesStore = defineStore("messages", () => {
     severity.value = "";
   }
 
-  return { text, severity, showError, showMessage, clear };
+  return { text, severity, showError, showErrorResponse, showMessage, clear };
 });
 
 if (import.meta.hot) {

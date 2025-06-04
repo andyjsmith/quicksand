@@ -33,7 +33,6 @@ onMounted(async () => {
 const selectedTemplate = ref<Template>();
 const infoDialogVisible = ref(false);
 
-const deploymentId = ref<number>();
 const networks = ref<Networks | undefined>();
 
 type NetworkOption = {
@@ -81,14 +80,6 @@ const networkOptions = computed<NetworkOption[]>(() => {
   return availableNetworks;
 });
 
-
-enum DeployStatus {
-  NotDeployed = 0,
-  Deploying = 1,
-  Deployed = 2,
-  Failed = 3
-}
-
 const deployDialogVisible = ref(false);
 
 const deployNetwork = ref<NetworkOption | undefined>();
@@ -129,7 +120,7 @@ async function deploy() {
         <template #content>
           <div class="flex gap-4 items-center">
             <div v-if="template.icon" class="h-20 aspect-square">
-              <img :src="template.icon" class="min-h-full min-w-full" />
+              <img :src="template.icon" alt="Template icon" class="min-h-full min-w-full" />
             </div>
             <div>
               <div class="text-2xl font-bold">{{ template.name }}</div>
@@ -143,7 +134,7 @@ async function deploy() {
               <MdIcon :i="mdiPlay" />
               Deploy
             </Button>
-            <Button severity="secondary" text @click="() => {selectedTemplate = template; infoDialogVisible = true;}">
+            <Button severity="secondary" text @click="selectedTemplate = template; infoDialogVisible = true;">
               <MdIcon :i="mdiInformation" />
             </Button>
           </div>
@@ -151,8 +142,9 @@ async function deploy() {
       </Card>
     </div>
 
-    <Dialog v-model:visible="infoDialogVisible" :header="selectedTemplate?.name" :style="{ width: '50rem' }" maximizable
-            modal>
+    <Dialog
+      v-model:visible="infoDialogVisible" :header="selectedTemplate?.name" :style="{ width: '50rem' }" maximizable
+      modal>
       <h3 class="mb-2">Description</h3>
       <p v-if="selectedTemplate?.description">
         {{ selectedTemplate?.description }}
@@ -179,16 +171,18 @@ async function deploy() {
     <div v-if="allTemplates.length === 0">No templates found.</div>
 
 
-    <Dialog v-model:visible="deployDialogVisible" :draggable="false" :header="'Deploy ' + selectedTemplate?.name"
-            modal>
+    <Dialog
+      v-model:visible="deployDialogVisible" :draggable="false" :header="'Deploy ' + selectedTemplate?.name"
+      modal>
       <div class="input-group mb-5">
         <label for="name">Name</label>
         <InputText v-model="deployOptions.name" class="w-full" placeholder="Optional" type="text" />
       </div>
       <div class="input-group mb-5">
         <label for="network">Network</label>
-        <Select id="network" v-model="deployNetwork" :loading="networks === undefined" :options="networkOptions"
-                class="w-full" option-label="label" placeholder="Select a network">
+        <Select
+          id="network" v-model="deployNetwork" :loading="networks === undefined" :options="networkOptions"
+          class="w-full" option-label="label" placeholder="Select a network">
           <template #option="{ option }">
             <div class="flex gap-2  w-full">
               <MdIcon :i="option.icon" size="1lh" />
@@ -224,8 +218,9 @@ async function deploy() {
               </div>
               <div class="flex gap-4 mb-4 items-center">
                 <MdIcon :i="mdiChip" class="shrink" />
-                <Slider v-model="deployOptions.memory" :max="16 * 1024" :min="512" :step="512" class="grow"
-                        name="memory" />
+                <Slider
+                  v-model="deployOptions.memory" :max="16 * 1024" :min="512" :step="512" class="grow"
+                  name="memory" />
               </div>
             </AccordionContent>
           </AccordionPanel>

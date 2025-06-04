@@ -13,9 +13,9 @@ export async function agentListFiles(deploymentId: number | string, path?: strin
 
   if (!resp.ok) {
     if (resp.status === 404) {
-      await useMessagesStore().showError("Deployment not found");
+      useMessagesStore().showError("Deployment not found");
     } else {
-      await useMessagesStore().showError("Failed to list files", resp);
+      await useMessagesStore().showErrorResponse("Failed to list files", resp);
     }
     return;
   }
@@ -55,12 +55,12 @@ export async function agentUploadFile(deploymentId: number | string, file: File,
   const success = await new Promise((resolve: (s: boolean) => void) => {
     req.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
-        progressCallback && progressCallback(event.loaded / event.total);
+        progressCallback?.(event.loaded / event.total);
       }
     });
     req.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
-        progressCallback && progressCallback(event.loaded / event.total);
+        progressCallback?.(event.loaded / event.total);
       }
     });
     req.addEventListener("loadend", () => {

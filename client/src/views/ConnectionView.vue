@@ -169,7 +169,7 @@ function resize() {
     return;
   }
 
-  let pixelDensity = window.devicePixelRatio || 1;
+  const pixelDensity = window.devicePixelRatio || 1;
   const width = elm.clientWidth * pixelDensity;
   const height = elm.clientHeight * pixelDensity;
   if (display.value.getWidth() !== width || display.value.getHeight() !== height) {
@@ -211,14 +211,12 @@ function uninstallKeyboard() {
 function connect() {
   if (!displayEl.value) return;
 
-  let tunnel;
-
   if (!window.WebSocket) {
     alert("WebSockets are not supported in this browser.");
     return;
   }
 
-  tunnel = new Guacamole.WebSocketTunnel(wsUrl);
+  const tunnel = new Guacamole.WebSocketTunnel(wsUrl);
 
   if (client.value && display.value) {
     display.value.scale(1);
@@ -231,7 +229,6 @@ function connect() {
   clipboard.install();
 
   tunnel.onerror = status => {
-    // eslint-disable-next-line no-console
     console.error(`Tunnel failed ${JSON.stringify(status)}`);
     connectionState.value = states.TUNNEL_ERROR;
   };
@@ -298,7 +295,6 @@ function connect() {
     if (!client.value) return;
 
     client.value.disconnect();
-    // eslint-disable-next-line no-console
     console.error(`Client error ${JSON.stringify(error)}`);
     errorMessage.value = error.message;
     connectionState.value = states.CLIENT_ERROR;
@@ -382,9 +378,9 @@ function toggleFullscreen() {
     document.exitFullscreen();
   } else {
     document.documentElement.requestFullscreen();
-    // @ts-ignore
+    // @ts-expect-error keyboard is added to navigator by Guac
     if (navigator.keyboard) {
-      // @ts-ignore
+      // @ts-expect-error keyboard is added to navigator by Guac
       navigator.keyboard.lock(["Escape"]);
     }
   }
@@ -503,8 +499,9 @@ function generateThumbnail(maxHeight = 216): string | null {
 
 <template>
   <div @mousemove="moveExpander" @mouseup="expanderMoving = false">
-    <div v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }"
-         class="deployment-sidebar">
+    <div
+      v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }"
+      class="deployment-sidebar">
       <div class="flex justify-between">
         <RouterLink :to="`/deployments`">
           <Button class="gap-1.5" label="Back" text>
@@ -548,16 +545,18 @@ function generateThumbnail(maxHeight = 216): string | null {
           <AccordionHeader>Keyboard</AccordionHeader>
           <AccordionContent>
             <div class="flex gap-2">
-              <Select v-model="selectedKeyCombo" :options="keyCombos" class="w-full md:w-14rem"
-                      optionLabel="name" placeholder="Select a Key Combo" />
+              <Select
+                v-model="selectedKeyCombo" :options="keyCombos" class="w-full md:w-14rem"
+                option-label="name" placeholder="Select a Key Combo" />
               <Button :disabled="currentlyTyping" label="Send" @click="sendKeyCombo(selectedKeyCombo.value);"></Button>
             </div>
           </AccordionContent>
         </AccordionPanel>
       </Accordion>
     </div>
-    <div v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }"
-         :style="{ 'top': expanderOffset + 'px' }" class="expander">
+    <div
+      v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }"
+      :style="{ 'top': expanderOffset + 'px' }" class="expander">
       <div ref="draggerEl" class="dragger" @mousedown="expanderMoving = true">
         <MdIcon :i="mdiDrag" />
       </div>
@@ -574,8 +573,9 @@ function generateThumbnail(maxHeight = 216): string | null {
     <div v-if="connectionState !== states.CONNECTED" class="connection-status-container">
       <div class="connection-status">
         <div class="text-2xl">{{ connectionDescription }}</div>
-        <ProgressBar v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2"
-                     mode="indeterminate" style="height: 0.5rem;" />
+        <ProgressBar
+          v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2"
+          mode="indeterminate" style="height: 0.5rem;" />
         <div v-if="errorMessage" class="mt-2">{{ errorMessage }}</div>
       </div>
     </div>

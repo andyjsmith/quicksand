@@ -34,7 +34,7 @@ export async function getEvents(query?: EventQuery): Promise<EventsResponse | un
 
   const resp = await fetch(url);
   if (!resp.ok) {
-    await messages.showError("Failed to get events", resp);
+    await messages.showErrorResponse("Failed to get events", resp);
     return;
   }
 

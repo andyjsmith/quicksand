@@ -67,11 +67,11 @@ onMounted(() => {
       </template>
       <template #item="{ item, props }">
         <RouterLink v-if="item.route" :to="item.route" class="p-menu-item-link gap-2">
-          <MdIcon :i="item.icon" size="1.2lh" />
+          <MdIcon v-if="item.icon" :i="item.icon" size="1.2lh" />
           {{ item.label }}
         </RouterLink>
         <a v-else :href="item.url" :target="item.target" class="p-menu-item-link gap-2" v-bind="props.action">
-          <MdIcon :i="item.icon" size="1.2lh" />
+          <MdIcon v-if="item.icon" :i="item.icon" size="1.2lh" />
           {{ item.label }}
         </a>
       </template>
@@ -89,8 +89,9 @@ onMounted(() => {
       <TransitionGroup name="tasks" tag="div">
         <div v-for="task in tasks.tasks" :key="task.id" class="task flex flex-col p-4 gap-4 w-full rounded-lg">
           <strong>{{ task.type }}</strong>
-          <ProgressBar :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :showValue="false"
-                       :style="{ height: '4px' }" :value="task.progress" />
+          <ProgressBar
+            :mode="task.progress === -1 ? 'indeterminate' : 'determinate'" :show-value="false"
+            :style="{ height: '4px' }" :value="task.progress" />
           <label v-if="task.stage" class="text-sm font-bold">{{ task.stage }}</label>
         </div>
       </TransitionGroup>

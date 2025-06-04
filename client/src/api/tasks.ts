@@ -5,7 +5,7 @@ import { useMessagesStore } from "@/stores/messages.ts";
 export async function getTasks(): Promise<Task[] | undefined> {
   const resp = await fetch(`${API_BASE}/tasks`);
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to get tasks", resp);
+    await useMessagesStore().showErrorResponse("Failed to get tasks", resp);
     return;
   }
 
@@ -15,7 +15,7 @@ export async function getTasks(): Promise<Task[] | undefined> {
 export async function getUserTasks(id: number | string): Promise<Task[] | undefined> {
   const resp = await fetch(`${API_BASE}/tasks?userId=${id}`);
   if (!resp.ok) {
-    await useMessagesStore().showError("Failed to get tasks", resp);
+    await useMessagesStore().showErrorResponse("Failed to get tasks", resp);
     return;
   }
 

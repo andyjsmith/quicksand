@@ -31,7 +31,7 @@ async function refreshFileList() {
   files.value = listedFiles;
 }
 
-async function downloadFile(data: FileItem, encrypt: boolean, e: Event) {
+async function downloadFile(data: FileItem, encrypt: boolean) {
   if (selectedSource.value === undefined) return;
   await agentDownloadFile(selectedSource.value.id, data.name, encrypt);
 }
@@ -55,7 +55,7 @@ async function uploadFile(e: FileUploadSelectEvent) {
     });
     await refreshFileList();
     useMessagesStore().showMessage("File uploaded successfully");
-  } catch (error) {
+  } catch (_) {
     useMessagesStore().showError("Failed to upload file");
   }
   uploadProgress.value = undefined;
@@ -73,13 +73,14 @@ onMounted(async () => {
   <div class="flex gap-10">
     <div class="flex flex-col gap-2">
       <label>Deployment</label>
-      <Select v-model="selectedSource" :loading="deployments === undefined" :options="deployments"
-              class="w-60"
-              empty-message="No deployments found" placeholder="Select a deployment"
-              @change="refreshFileList">
+      <Select
+        v-model="selectedSource" :loading="deployments === undefined" :options="deployments"
+        class="w-60"
+        empty-message="No deployments found" placeholder="Select a deployment"
+        @change="refreshFileList">
         <template #value="{ value, placeholder }">
           <div v-if="value" class="flex gap-2">
-            <img v-if="value.template_icon" :src="value.template_icon" class="h-lh aspect-square" />
+            <img v-if="value.template_icon" :src="value.template_icon" alt="Template icon" class="h-lh aspect-square" />
             {{ value.name }}
           </div>
           <span v-else>
@@ -88,7 +89,7 @@ onMounted(async () => {
         </template>
         <template #option="{ option }">
           <div class="flex gap-2">
-            <img :src="option.template_icon" class="h-lh aspect-square" />
+            <img :src="option.template_icon" alt="Template icon" class="h-lh aspect-square" />
             <div>
               {{ option.name }}
             </div>
@@ -97,18 +98,21 @@ onMounted(async () => {
       </Select>
     </div>
 
-    <FileUpload :auto="true" :disabled="!selectedSource || uploadProgress !== undefined"
-                chooseLabel="Upload File" customUpload mode="basic" @select="uploadFile" />
+    <FileUpload
+      :auto="true" :disabled="!selectedSource || uploadProgress !== undefined"
+      choose-label="Upload File" custom-upload mode="basic" @select="uploadFile" />
     <div>
-      <ProgressBar v-if="uploadProgress !== undefined" :mode="uploadProgress === 100 ? 'indeterminate' : 'determinate'"
-                   :showValue="false"
-                   :value="uploadProgress" class="w-50 h-1" />
+      <ProgressBar
+        v-if="uploadProgress !== undefined" :mode="uploadProgress === 100 ? 'indeterminate' : 'determinate'"
+        :show-value="false"
+        :value="uploadProgress" class="w-50 h-1" />
       <div>{{ uploadProgressStr }}</div>
     </div>
   </div>
 
-  <DataTable v-if="selectedSource" :loading="filesLoading" :sortOrder="-1" :value="files" removableSort size="small"
-             sortField="modified" striped-rows>
+  <DataTable
+    v-if="selectedSource" :loading="filesLoading" :sort-order="-1" :value="files" removable-sort size="small"
+    sort-field="modified" striped-rows>
     <Column :sortable="true" field="name" header="Name" />
     <Column :sortable="true" field="size" header="Size">
       <template #body="{ data }">
@@ -125,13 +129,15 @@ onMounted(async () => {
     </Column>
     <Column>
       <template #body="{ data }">
-        <Button v-tooltip.top="'Download'" aria-haspopup="true" severity="secondary" text
-                @click="downloadFile(data, false, $event)">
+        <Button
+          v-tooltip.top="'Download'" aria-haspopup="true" severity="secondary" text
+          @click="downloadFile(data, false)">
           <MdIcon :i="mdiDownload" size="1lh" />
         </Button>
-        <Button v-tooltip.top="'Encrypt and download (password is \'infected\')'" aria-haspopup="true"
-                severity="secondary" text
-                @click="downloadFile(data, true, $event)">
+        <Button
+          v-tooltip.top="'Encrypt and download (password is \'infected\')'" aria-haspopup="true"
+          severity="secondary" text
+          @click="downloadFile(data, true)">
           <MdIcon :i="mdiLock" size="1lh" />
         </Button>
       </template>

@@ -211,8 +211,9 @@ const isAgentFormValid = computed(() => {
       <div class="input-columns">
         <div class="input-group">
           <label for="inputId">Template</label>
-          <Select v-model="selectedTemplate" :options="templates" filter inputId="template"
-                  optionLabel="name" placeholder="Select a template" />
+          <Select
+            v-model="selectedTemplate" :options="templates" filter input-id="template"
+            option-label="name" placeholder="Select a template" />
         </div>
 
         <div v-if="selectedTemplate" class="input-group">
@@ -220,16 +221,17 @@ const isAgentFormValid = computed(() => {
             <TooltipChip
               text="The network interface Quicksand Agent will bind to on the template VM. If you change the template's management interface, you must generate the agent again." />
           </label>
-          <Tag :value="selectedTemplate?.iface" inputId="interface" severity="secondary" />
+          <Tag :value="selectedTemplate?.iface" input-id="interface" severity="secondary" />
         </div>
       </div>
 
       <div class="input-columns">
         <div class="input-group">
           <label>Platform</label>
-          <div v-for="platform in platformOptions.filter(p => p.supported || showUnofficialOptions)"
-               :key="platform.value" class="flex items-center">
-            <RadioButton v-model="selectedPlatform" :inputId="platform.value" :value="platform.value" name="dynamic" />
+          <div
+            v-for="platform in platformOptions.filter(p => p.supported || showUnofficialOptions)"
+            :key="platform.value" class="flex items-center">
+            <RadioButton v-model="selectedPlatform" :input-id="platform.value" :value="platform.value" name="dynamic" />
             <label :for="platform.value" class="ml-2">{{ platform.name }}</label>
           </div>
         </div>
@@ -239,14 +241,14 @@ const isAgentFormValid = computed(() => {
           <div
             v-for="arch in platformOptions.find(p => p.value === selectedPlatform)?.architectures.filter(a => a.supported || showUnofficialOptions)"
             :key="arch.value" class="flex items-center">
-            <RadioButton v-model="selectedArchitecture" :inputId="arch.value" :value="arch" name="dynamic" />
+            <RadioButton v-model="selectedArchitecture" :input-id="arch.value" :value="arch" name="dynamic" />
             <label :for="arch.value" class="ml-2">{{ arch.value }}</label>
           </div>
         </div>
       </div>
 
       <div class="input-inline">
-        <ToggleSwitch v-model="showUnofficialOptions" inputId="show-unofficial-opts" />
+        <ToggleSwitch v-model="showUnofficialOptions" input-id="show-unofficial-opts" />
         <label for="show-unofficial-opts">Show unofficial platforms</label>
       </div>
 
