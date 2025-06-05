@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import PageHeader from "@/components/PageHeader.vue";
-import { onMounted, ref } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { getDeployments } from "@/api/deployments.ts";
 import type { Deployment, FileItem } from "@/models.ts";
 import Select from "primevue/select";
@@ -11,12 +11,17 @@ import MdIcon from "@/components/MdIcon.vue";
 import { humanFileSize, timeAgo } from "@/helpers";
 import type { FileUploadSelectEvent } from "primevue";
 import { useMessagesStore } from "@/stores/messages.ts";
+import Dialog from "primevue/dialog";
 import ProgressBar from "primevue/progressbar";
 
 const deployments = ref<Deployment[] | undefined>();
 const selectedSource = ref<Deployment | undefined>();
-const uploadProgress = ref<number | undefined>();
-const uploadProgressStr = ref<string | undefined>();
+const uploadStatus = reactive({
+  progress: 0,
+  progressStr: "",
+  isUploading: false,
+  fileName: ""
+});
 
 const filesLoading = ref<boolean>(false);
 const files = ref<FileItem[] | undefined>();
@@ -42,13 +47,15 @@ async function uploadFile(e: FileUploadSelectEvent) {
   const file: File = e.files[0];
   useMessagesStore().clear();
 
-  uploadProgress.value = 0;
+  uploadStatus.fileName = file.name;
+  uploadStatus.progress = 0;
+  uploadStatus.isUploading = true;
   let lastProgress = 0;
   let lastTime = new Date().getTime();
   try {
     await agentUploadFile(selectedSource.value.id, file, (progress) => {
-      uploadProgress.value = progress * 100;
-      uploadProgressStr.value = humanFileSize(Math.floor((progress - lastProgress) * file.size / ((new Date().getTime() - lastTime) / 1000))) + "/s";
+      uploadStatus.progress = progress * 100;
+      uploadStatus.progressStr = humanFileSize(Math.floor((progress - lastProgress) * file.size / ((new Date().getTime() - lastTime) / 1000))) + "/s";
 
       lastProgress = progress;
       lastTime = new Date().getTime();
@@ -58,8 +65,9 @@ async function uploadFile(e: FileUploadSelectEvent) {
   } catch (_) {
     useMessagesStore().showError("Failed to upload file");
   }
-  uploadProgress.value = undefined;
-  uploadProgressStr.value = undefined;
+  uploadStatus.progress = 0;
+  uploadStatus.progressStr = "";
+  uploadStatus.isUploading = false;
 }
 
 onMounted(async () => {
@@ -70,7 +78,7 @@ onMounted(async () => {
 <template>
   <PageHeader title="File Transfer" />
 
-  <div class="flex gap-10">
+  <div class="flex gap-10 items-end mb-8">
     <div class="flex flex-col gap-2">
       <label>Deployment</label>
       <Select
@@ -99,27 +107,20 @@ onMounted(async () => {
     </div>
 
     <FileUpload
-      :auto="true" :disabled="!selectedSource || uploadProgress !== undefined"
+      :auto="true" :disabled="!selectedSource || uploadStatus.isUploading"
       choose-label="Upload File" custom-upload mode="basic" @select="uploadFile" />
-    <div>
-      <ProgressBar
-        v-if="uploadProgress !== undefined" :mode="uploadProgress === 100 ? 'indeterminate' : 'determinate'"
-        :show-value="false"
-        :value="uploadProgress" class="w-50 h-1" />
-      <div>{{ uploadProgressStr }}</div>
-    </div>
   </div>
 
   <DataTable
     v-if="selectedSource" :loading="filesLoading" :sort-order="-1" :value="files" removable-sort size="small"
     sort-field="modified" striped-rows>
+    <Column :sortable="true" field="type" />
     <Column :sortable="true" field="name" header="Name" />
     <Column :sortable="true" field="size" header="Size">
       <template #body="{ data }">
         {{ humanFileSize(data.size) }}
       </template>
     </Column>
-    <Column :sortable="true" field="type" header="Type" />
     <Column :sortable="true" field="modified" header="Modified">
       <template #body="{ data }">
         <span v-tooltip.top="new Date(data.modified * 1000).toString()">
@@ -143,6 +144,20 @@ onMounted(async () => {
       </template>
     </Column>
   </DataTable>
+
+  <Dialog
+    v-model:visible="uploadStatus.isUploading" :closable="false" :header="'Uploading File'" :style="{ width: '50rem' }"
+    modal>
+    <div class="flex flex-col gap-4">
+      <p>{{ uploadStatus.fileName }}</p>
+      <ProgressBar
+        v-if="uploadStatus.isUploading" :mode="uploadStatus.progress === 100 ? 'indeterminate' : 'determinate'"
+        :show-value="false"
+        :value="uploadStatus.progress" class="h-1" />
+      <div>{{ uploadStatus.progressStr }}</div>
+    </div>
+  </Dialog>
+
 </template>
 
 <style scoped>

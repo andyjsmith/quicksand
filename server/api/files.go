@@ -1,12 +1,14 @@
 package api
 
 import (
+	"context"
 	"errors"
 	"io"
 	"log/slog"
 	"mime"
 	"mime/multipart"
 	"net/http"
+	"time"
 
 	"github.com/kdungs/zip"
 )
@@ -33,9 +35,13 @@ func (api *API) ListFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Request the list from the agent
-	agentResp, err := http.DefaultClient.Do(agentReq)
+	agentResp, err := (&http.Client{Timeout: 5 * time.Second}).Do(agentReq)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to list file")
+		if errors.Is(err, context.DeadlineExceeded) {
+			ErrorResponse(w, r, err, http.StatusServiceUnavailable, "request to agent timed out")
+		} else {
+			ErrorResponse(w, r, err, http.StatusInternalServerError, "failed to list files from agent")
+		}
 		return
 	}
 

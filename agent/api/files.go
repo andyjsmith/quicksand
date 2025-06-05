@@ -4,7 +4,6 @@ import (
 	"archive/zip"
 	"errors"
 	"io"
-	"log/slog"
 	"mime"
 	"mime/multipart"
 	"net/http"
@@ -159,19 +158,36 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	file, header, err := r.FormFile("file")
-	if err != nil {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to read file")
+	// Parse Content-Type and get boundary
+	contentType := r.Header.Get("Content-Type")
+	mediaType, params, err := mime.ParseMediaType(contentType)
+	if err != nil || mediaType != "multipart/form-data" {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Invalid Content-Type")
 		return
 	}
-	defer func(file multipart.File) {
-		if err = file.Close(); err != nil {
-			slog.Error(err.Error())
-		}
-	}(file)
 
-	filename := strings.ReplaceAll(header.Filename, string(filepath.Separator), "")
+	boundary, ok := params["boundary"]
+	if !ok {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Missing boundary in Content-Type")
+		return
+	}
 
+	// Read the multipart data from the original request
+	mr := multipart.NewReader(r.Body, boundary)
+
+	// TODO TODO TODO:::::
+	// THis doesnt work, it still buffers to disk!!!!!!
+	// Find a way to do this straight from HTTP to our destination file
+	// (does this mean it is actually buffering to disk on the server too? fix as well!!!)
+
+	part, err := mr.NextPart()
+	if err != nil {
+		ErrorResponse(w, r, err, http.StatusBadRequest, "Missing multipart content")
+		return
+	}
+	defer part.Close()
+
+	filename := strings.ReplaceAll(part.FileName(), string(filepath.Separator), "")
 	if filename == "" {
 		ErrorResponse(w, r, errors.New("file is required"), http.StatusBadRequest, "File is required")
 		return
@@ -184,13 +200,9 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to open file")
 		return
 	}
-	defer func(f *os.File) {
-		if err = f.Close(); err != nil {
-			slog.Error(err.Error())
-		}
-	}(f)
+	defer f.Close()
 
-	_, err = io.Copy(f, file)
+	_, err = io.Copy(f, part)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to write file")
 		return
