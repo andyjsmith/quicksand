@@ -4,9 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
-	"log/slog"
 	"mime"
-	"mime/multipart"
 	"net/http"
 	"time"
 
@@ -165,74 +163,33 @@ func (api *API) UploadFile(w http.ResponseWriter, r *http.Request) {
 
 	ipAddress, err := api.ProxClient.GetIPAddressForVMID(int(deployment.Vmid), deployment.Template.Iface)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get IP address")
+		ErrorResponse(w, r, err, http.StatusInternalServerError, "failed to get IP address")
 		return
 	}
 
-	// Parse Content-Type and get boundary
+	// Parse required headers
 	contentType := r.Header.Get("Content-Type")
-	mediaType, params, err := mime.ParseMediaType(contentType)
-	if err != nil || mediaType != "multipart/form-data" {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Invalid Content-Type")
+	if contentType != "application/octet-stream" {
+		ErrorResponse(w, r, nil, http.StatusBadRequest, "invalid Content-Type")
 		return
 	}
 
-	boundary, ok := params["boundary"]
-	if !ok {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Missing boundary in Content-Type")
+	filename := r.Header.Get("X-Quicksand-Filename")
+	if filename == "" {
+		ErrorResponse(w, r, nil, http.StatusBadRequest, "filename is required")
 		return
 	}
-
-	// Pipe used to copy from our request to agent request
-	pr, pw := io.Pipe()
-	writer := multipart.NewWriter(pw)
-
-	// Create a goroutine to stream the file from incoming request to outgoing request
-	go func() {
-		defer pw.Close()
-
-		// Read the multipart data from the original request
-		mr := multipart.NewReader(r.Body, boundary)
-
-		for {
-			part, err := mr.NextPart()
-			if err == io.EOF {
-				break
-			}
-			if err != nil {
-				pw.CloseWithError(err)
-				return
-			}
-
-			// Create the same part in the proxy request
-			fw, err := writer.CreatePart(part.Header)
-			if err != nil {
-				pw.CloseWithError(err)
-				return
-			}
-
-			// Stream part content to new part
-			if _, err := io.Copy(fw, part); err != nil {
-				pw.CloseWithError(err)
-				return
-			}
-		}
-
-		// Finalize multipart form
-		writer.Close()
-	}()
 
 	// Create the outgoing POST request
-	agentReq, err := http.NewRequestWithContext(r.Context(), "POST", "http://"+ipAddress+":8082/api/v1/files/upload", pr)
+	agentReq, err := http.NewRequestWithContext(r.Context(), "POST", "http://"+ipAddress+":8082/api/v1/files/upload", r.Body)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to build agent request")
 		return
 	}
 
-	// Set Content-Type with the boundary from the pipe writer
-	agentReq.Header.Set("Content-Type", writer.FormDataContentType())
-
-	slog.Debug("Uploading file", "URL", agentReq.URL, "Content-Type", contentType)
+	// Set headers from the server request
+	agentReq.Header.Set("Content-Type", "application/octet-stream")
+	agentReq.Header.Set("X-Quicksand-Filename", filename)
 
 	// Send the request
 	agentResp, err := http.DefaultClient.Do(agentReq)
@@ -243,7 +200,10 @@ func (api *API) UploadFile(w http.ResponseWriter, r *http.Request) {
 	defer agentResp.Body.Close()
 
 	if agentResp.StatusCode < 200 || agentResp.StatusCode >= 400 {
-		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to upload file")
+		ErrorResponse(w, r,
+			nil,
+			agentResp.StatusCode,
+			"error status "+agentResp.Status+" when uploading file to agent")
 		return
 	}
 }

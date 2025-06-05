@@ -2,14 +2,13 @@ package api
 
 import (
 	"archive/zip"
+	"encoding/base64"
 	"errors"
 	"io"
 	"mime"
-	"mime/multipart"
 	"net/http"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/andyjsmith/quicksand/agent/config"
 	"github.com/andyjsmith/quicksand/agent/files"
@@ -158,40 +157,24 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// Parse Content-Type and get boundary
+	// Parse required headers
 	contentType := r.Header.Get("Content-Type")
-	mediaType, params, err := mime.ParseMediaType(contentType)
-	if err != nil || mediaType != "multipart/form-data" {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Invalid Content-Type")
+	if contentType != "application/octet-stream" {
+		ErrorResponse(w, r, nil, http.StatusBadRequest, "invalid Content-Type "+contentType)
 		return
 	}
 
-	boundary, ok := params["boundary"]
-	if !ok {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Missing boundary in Content-Type")
+	filenameRaw := r.Header.Get("X-Quicksand-Filename")
+	if filenameRaw == "" {
+		ErrorResponse(w, r, nil, http.StatusBadRequest, "filename is required")
 		return
 	}
-
-	// Read the multipart data from the original request
-	mr := multipart.NewReader(r.Body, boundary)
-
-	// TODO TODO TODO:::::
-	// THis doesnt work, it still buffers to disk!!!!!!
-	// Find a way to do this straight from HTTP to our destination file
-	// (does this mean it is actually buffering to disk on the server too? fix as well!!!)
-
-	part, err := mr.NextPart()
+	filenameBytes, err := base64.StdEncoding.DecodeString(filenameRaw)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Missing multipart content")
+		ErrorResponse(w, r, err, http.StatusBadRequest, "could not decode filename")
 		return
 	}
-	defer part.Close()
-
-	filename := strings.ReplaceAll(part.FileName(), string(filepath.Separator), "")
-	if filename == "" {
-		ErrorResponse(w, r, errors.New("file is required"), http.StatusBadRequest, "File is required")
-		return
-	}
+	filename := string(filenameBytes)
 
 	// Open file handle on disk to write to
 	filePath := filepath.Join(dir, filename)
@@ -202,7 +185,7 @@ func UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
-	_, err = io.Copy(f, part)
+	_, err = io.Copy(f, r.Body)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to write file")
 		return

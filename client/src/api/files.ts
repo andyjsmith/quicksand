@@ -51,7 +51,7 @@ export async function agentUploadFile(deploymentId: number | string, file: File,
   const req = new XMLHttpRequest();
   const formData = new FormData();
   formData.append("file", file);
-
+  
   const success = await new Promise((resolve: (s: boolean) => void) => {
     req.upload.addEventListener("progress", (event) => {
       if (event.lengthComputable) {
@@ -67,7 +67,9 @@ export async function agentUploadFile(deploymentId: number | string, file: File,
       resolve(req.readyState === 4 && req.status === 200);
     });
     req.open("POST", `${API_BASE}/deployments/${deploymentId}/agent/files/upload`, true);
-    req.send(formData);
+    req.setRequestHeader("Content-Type", "application/octet-stream");
+    req.setRequestHeader("X-Quicksand-Filename", btoa(file.name));
+    req.send(file);
   });
 
   if (!success) {
