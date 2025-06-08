@@ -26,7 +26,7 @@ func (api *API) ListFiles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Build the agent request
-	agentReq, err := http.NewRequestWithContext(r.Context(), "GET", "http://"+ipAddress+":8082/api/v1/files/list", nil)
+	agentReq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, "http://"+ipAddress+":8082/api/v1/files/list", nil)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to build agent request")
 		return
@@ -81,7 +81,7 @@ func (api *API) GetFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Build the agent request
-	agentReq, err := http.NewRequestWithContext(r.Context(), "GET", "http://"+ipAddress+":8082/api/v1/files/download", nil)
+	agentReq, err := http.NewRequestWithContext(r.Context(), http.MethodGet, "http://"+ipAddress+":8082/api/v1/files/download", nil)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to build agent request")
 		return
@@ -181,7 +181,7 @@ func (api *API) UploadFile(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Create the outgoing POST request
-	agentReq, err := http.NewRequestWithContext(r.Context(), "POST", "http://"+ipAddress+":8082/api/v1/files/upload", r.Body)
+	agentReq, err := http.NewRequestWithContext(r.Context(), http.MethodPost, "http://"+ipAddress+":8082/api/v1/files/upload", r.Body)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to build agent request")
 		return

@@ -1,10 +1,11 @@
 package api
 
 import (
+	"net/http"
+
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/go-chi/render"
 	"github.com/google/uuid"
-	"net/http"
 )
 
 func (api *API) GetUserTasks(w http.ResponseWriter, r *http.Request) {

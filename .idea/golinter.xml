@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="GoLinterSettings">
+    <option name="concurrency" value="10" />
+    <option name="enabledLinters">
+      <list>
+        <option value="intrange" />
+        <option value="predeclared" />
+        <option value="noctx" />
+        <option value="gocritic" />
+        <option value="goconst" />
+        <option value="reassign" />
+        <option value="errcheck" />
+        <option value="nilnesserr" />
+        <option value="sqlclosecheck" />
+        <option value="loggercheck" />
+        <option value="nilnil" />
+        <option value="ineffassign" />
+        <option value="grouper" />
+        <option value="nilerr" />
+        <option value="prealloc" />
+        <option value="staticcheck" />
+        <option value="govet" />
+        <option value="dupl" />
+        <option value="errorlint" />
+        <option value="sloglint" />
+        <option value="errname" />
+        <option value="nosprintfhostport" />
+        <option value="wastedassign" />
+        <option value="copyloopvar" />
+        <option value="gosec" />
+        <option value="unused" />
+        <option value="unconvert" />
+        <option value="perfsprint" />
+        <option value="usestdlibvars" />
+        <option value="gocheckcompilerdirectives" />
+      </list>
+    </option>
+    <option name="linterSelected" value="true" />
+  </component>
+</project>
