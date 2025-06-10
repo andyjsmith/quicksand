@@ -2,10 +2,10 @@
 import PageHeader from "@/components/PageHeader.vue";
 import { onMounted, reactive, ref } from "vue";
 import { getDeployments } from "@/api/deployments.ts";
-import type { Deployment, FileItem } from "@/models.ts";
+import { type Deployment, type FileItem, FileType } from "@/models.ts";
 import Select from "primevue/select";
 import { agentDownloadFile, agentListFiles, agentUploadFile } from "@/api/files.ts";
-import { mdiDownload, mdiLock } from "@mdi/js";
+import { mdiDownload, mdiFileDocumentOutline, mdiFolder, mdiLock } from "@mdi/js";
 import Button from "primevue/button";
 import MdIcon from "@/components/MdIcon.vue";
 import { humanFileSize, timeAgo } from "@/helpers";
@@ -114,7 +114,12 @@ onMounted(async () => {
   <DataTable
     v-if="selectedSource" :loading="filesLoading" :sort-order="-1" :value="files" removable-sort size="small"
     sort-field="modified" striped-rows>
-    <Column :sortable="true" field="type" />
+    <Column :sortable="true" field="type">
+      <template #body="{ data }">
+        <MdIcon v-if="data.type === FileType.FileTypeDirectory" :i="mdiFolder" />
+        <MdIcon v-if="data.type === FileType.FileTypeFile" :i="mdiFileDocumentOutline" />
+      </template>
+    </Column>
     <Column :sortable="true" field="name" header="Name" />
     <Column :sortable="true" field="size" header="Size">
       <template #body="{ data }">
