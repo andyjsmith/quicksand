@@ -5,7 +5,7 @@ import { getDeployments } from "@/api/deployments.ts";
 import { type Deployment, type FileItem, FileType } from "@/models.ts";
 import Select from "primevue/select";
 import { agentDownloadFile, agentListFiles, agentUploadFile } from "@/api/files.ts";
-import { mdiDownload, mdiFileDocumentOutline, mdiFolder, mdiLock } from "@mdi/js";
+import { mdiDownload, mdiFileDocumentOutline, mdiFolder, mdiLock, mdiRefresh } from "@mdi/js";
 import Button from "primevue/button";
 import MdIcon from "@/components/MdIcon.vue";
 import { humanFileSize, timeAgo } from "@/helpers";
@@ -78,7 +78,7 @@ onMounted(async () => {
 <template>
   <PageHeader title="File Transfer" />
 
-  <div class="flex gap-10 items-end mb-8">
+  <div class="flex gap-6 items-end mb-8">
     <div class="flex flex-col gap-2">
       <label>Deployment</label>
       <Select
@@ -109,6 +109,10 @@ onMounted(async () => {
     <FileUpload
       :auto="true" :disabled="!selectedSource || uploadStatus.isUploading"
       choose-label="Upload File" custom-upload mode="basic" @select="uploadFile" />
+
+    <Button :disabled="filesLoading || !selectedSource" label="Refresh" severity="secondary" @click="refreshFileList">
+      <MdIcon :i="mdiRefresh" size="1lh" />
+    </Button>
   </div>
 
   <DataTable
