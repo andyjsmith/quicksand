@@ -127,7 +127,7 @@ func main() {
 
 	if numTables == 0 {
 		// Create tables
-		dbSchemaFromEnv := getEnvDefault("QS_DB_SCHEMA", "")
+		dbSchemaFromEnv := getEnvDefault("QUICKSAND_DB_SCHEMA", "")
 		if dbSchemaFromEnv != "" {
 			s, err := os.ReadFile(dbSchemaFromEnv)
 			if err != nil {
