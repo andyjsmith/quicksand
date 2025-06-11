@@ -9,6 +9,7 @@ import (
 	"github.com/andyjsmith/quicksand/api/router"
 	"github.com/andyjsmith/quicksand/internal/app"
 	"github.com/andyjsmith/quicksand/internal/config"
+	dbschema "github.com/andyjsmith/quicksand/internal/db"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
 	"github.com/andyjsmith/quicksand/internal/events"
 	"github.com/andyjsmith/quicksand/internal/proxmox"
@@ -126,12 +127,16 @@ func main() {
 
 	if numTables == 0 {
 		// Create tables
-		dbSchema, err := os.ReadFile("server/internal/db/schema.sql")
-		if err != nil {
-			slog.Error("Failed to read db schema: " + err.Error())
-			return
+		dbSchemaFromEnv := getEnvDefault("QS_DB_SCHEMA", "")
+		if dbSchemaFromEnv != "" {
+			s, err := os.ReadFile(dbSchemaFromEnv)
+			if err != nil {
+				slog.Error("Failed to read db schema: " + err.Error())
+				return
+			}
+			dbschema.Schema = string(s)
 		}
-		_, err = pool.Exec(context.Background(), string(dbSchema))
+		_, err = pool.Exec(context.Background(), dbschema.Schema)
 		if err != nil {
 			slog.Error("Failed to create DB: " + err.Error())
 			return
