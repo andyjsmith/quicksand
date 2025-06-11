@@ -1,5 +1,6 @@
 services:
-  db:
+  quicksand-db:
+    container_name: quicksand-db
     image: postgres:17
     restart: unless-stopped
     volumes:
@@ -9,15 +10,40 @@ services:
     ports:
       - "5432:5432"
 
-  guacd:
+  quicksand-guacd:
+    container_name: quicksand-guacd
     image: guacamole/guacd:1.5.5
     restart: unless-stopped
     ports:
       - "4822:4822"
 
-  redis:
-    image: redis:7
+  quicksand-server:
+    container_name: quicksand-server
+    build:
+      context: server
     restart: unless-stopped
+    depends_on:
+      - quicksand-db
+      - quicksand-guacd
+
+  quicksand-client:
+    container_name: quicksand-client
+    build:
+      context: client
+      dockerfile: dev.Dockerfile
+    restart: unless-stopped
+
+  quicksand-proxy:
+    container_name: quicksand-proxy
+    image: nginx:latest
+    restart: unless-stopped
+    volumes:
+      - ./nginx/nginx.dev.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "8082:80"
+    depends_on:
+      - quicksand-client
+      - quicksand-server
 
 volumes:
   postgres-data:

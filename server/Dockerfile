@@ -1,17 +1,13 @@
-FROM golang:1.22-alpine
+FROM golang:1.24-alpine AS builder
 
 WORKDIR /build
 
-# COPY ca.crt /etc/ssl/certs/ca-cert-yourca.pem
-# RUN update-ca-certificates
+COPY . .
 
-# # pre-copy/cache go.mod for pre-downloading dependencies and only redownloading them in subsequent builds if they change
-# COPY go.mod go.sum ./
-# RUN go mod download && go mod verify && mkdir -p /dashboard
+RUN go build -v -o / ./...
 
-# COPY . .
-# RUN go build -v -o /dashboard ./...
+FROM scratch
 
-# CMD ["/dashboard/dashboard-api"]
+COPY --from=builder /server /server
 
-CMD sleep infinity
+CMD ["/server"]
