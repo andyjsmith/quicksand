@@ -59,7 +59,7 @@ const availableInterfaces = ref<ProxmoxInterface[] | undefined>();
 
 async function getBridgeInterfaces() {
   availableInterfaces.value = undefined;
-  availableInterfaces.value = await getInterfaces();
+  availableInterfaces.value = await getInterfaces("any_bridge");
 }
 
 function addNetwork() {
