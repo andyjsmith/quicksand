@@ -107,7 +107,7 @@ export type Task = {
   start_time: string
 }
 
-enum FileType {
+export enum FileType {
   FileTypeUnknown = 0,
   FileTypeFile = 1,
   FileTypeDirectory = 2
