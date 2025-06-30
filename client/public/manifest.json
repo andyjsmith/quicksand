@@ -1,0 +1,51 @@
+{
+  "$schema": "https://www.schemastore.org/web-manifest.json",
+  "short_name": "Quicksand",
+  "name": "Quicksand",
+  "id": "/",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay"],
+  "theme_color": "#000000",
+  "background_color": "#ffffff",
+  "description": "Hi",
+  "screenshots": [
+    {
+      "src": "/favicon-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "form_factor": "wide"
+    },
+    {
+      "src": "/favicon-512x512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "New Task",
+      "short_name": "Add",
+      "description": "Quickly add a new task",
+      "url": "/tasks/new"
+    },
+    {
+      "name": "Today's Tasks",
+      "short_name": "Today",
+      "description": "View your tasks for today",
+      "url": "/tasks/today"
+    }
+  ]
+}
