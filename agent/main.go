@@ -50,9 +50,13 @@ func main() {
 		for _, addr := range addrs {
 			switch v := addr.(type) {
 			case *net.IPNet:
-				ip = v.IP
+				if v.IP.To4() != nil {
+					ip = v.IP
+				}
 			case *net.IPAddr:
-				ip = v.IP
+				if v.IP.To4() != nil {
+					ip = v.IP
+				}
 			}
 		}
 		if ip == nil {
