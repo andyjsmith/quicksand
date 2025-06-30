@@ -1,4 +1,4 @@
-package api
+package exec
 
 import (
 	"bytes"
@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"time"
 
+	"github.com/andyjsmith/quicksand/agent/api"
 	"github.com/go-chi/render"
 )
 
@@ -32,18 +33,18 @@ type execResult struct {
 const maxTimeout = 60_000 // in milliseconds
 const waitDelay = 5 * time.Second
 
-func ExecCommand(w http.ResponseWriter, r *http.Request) {
+func Command(w http.ResponseWriter, r *http.Request) {
 	decoder := json.NewDecoder(r.Body)
 
 	var params execParams
 	err := decoder.Decode(&params)
 	if err != nil {
-		ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse request body")
+		api.ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to parse request body")
 		return
 	}
 
 	if params.Program == "" {
-		ErrorResponse(w, r, errors.New("program is required"), http.StatusBadRequest, "Program is required")
+		api.ErrorResponse(w, r, errors.New("program is required"), http.StatusBadRequest, "Program is required")
 		return
 	}
 
@@ -56,12 +57,12 @@ func ExecCommand(w http.ResponseWriter, r *http.Request) {
 		cmd := exec.Command(params.Program, params.Args...)
 		err = cmd.Start()
 		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start program")
+			api.ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to start program")
 			return
 		}
 		err = cmd.Process.Release()
 		if err != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to release process")
+			api.ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to release process")
 			return
 		}
 	} else {
@@ -73,7 +74,7 @@ func ExecCommand(w http.ResponseWriter, r *http.Request) {
 		cmd.Dir = params.Cwd
 
 		if cmd.Stdout != nil || cmd.Stderr != nil {
-			ErrorResponse(w, r, err, http.StatusInternalServerError, "Stdout or stderr already set")
+			api.ErrorResponse(w, r, err, http.StatusInternalServerError, "Stdout or stderr already set")
 			return
 		}
 
@@ -89,7 +90,7 @@ func ExecCommand(w http.ResponseWriter, r *http.Request) {
 			cmd.Stderr = &stderr
 		}
 		if err := cmd.Start(); err != nil {
-			ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to start program: "+err.Error())
+			api.ErrorResponse(w, r, err, http.StatusBadRequest, "Failed to start program: "+err.Error())
 			return
 		}
 
@@ -102,8 +103,4 @@ func ExecCommand(w http.ResponseWriter, r *http.Request) {
 			Stderr:   stderr.String(),
 		})
 	}
-}
-
-func ExecShell(w http.ResponseWriter, r *http.Request) {
-	// TODO
 }

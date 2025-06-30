@@ -68,6 +68,9 @@ func New(server *app.Server) *chi.Mux {
 						r.Get("/download", a.GetFile)
 						r.Post("/upload", a.UploadFile)
 					})
+					r.Route("/exec", func(r chi.Router) {
+						r.Get("/shell", a.OpenShell)
+					})
 				})
 			})
 		})

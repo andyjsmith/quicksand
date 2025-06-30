@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/andyjsmith/quicksand/agent/api"
+	"github.com/andyjsmith/quicksand/agent/api/exec"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
@@ -39,8 +40,8 @@ func New() *chi.Mux {
 		})
 
 		r.Route("/exec", func(r chi.Router) {
-			r.Post("/cmd", api.ExecCommand) // should take an output parameter for whether to wait for cmd to finish and return output or to run async
-			r.Post("/shell", api.ExecShell)
+			r.Post("/cmd", exec.Command) // should take an output parameter for whether to wait for cmd to finish and return output or to run async
+			r.Get("/shell", exec.Shell)
 		})
 	})
 
