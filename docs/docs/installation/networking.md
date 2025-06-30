@@ -134,3 +134,26 @@ This will still allow traffic on your LAN interface, such as for accessing Quick
 If you want your VM's Input Policy to stay on `DENY` for slightly increased safety, you will instead need to manually configure firewall rules to allow inbound traffic to Quicksand's web interface.
 
 :::
+
+## DHCP
+
+You need to configure dnsmasq on Proxmox to hand out the correct routes in its DHCP offers.
+
+This step needs to be performed after you configure SDN and enable its DHCP server.
+
+Open a terminal on your Proxmox host and list your files in `/etc/dnsmasq.d/qsand/`. One should be named `10-qsvm.conf`.
+
+Any changes to the SDN config in Proxmox will overwrite any changes to this file, so create a new file in that directory named `99-qsvm-override.conf`.  Add the following configuration: 
+
+```ini
+dhcp-option=tag:qsand-10.10.1.0-24,option:router
+dhcp-option=tag:qsand-10.10.1.0-24,option:classless-static-route,10.10.0.0/24,10.10.1.1,10.10.1.0/24,10.10.1.1
+```
+
+Line 1 overrides the router option to being unset. We do not want the `qsvm` interface to install static routes which Proxmox tries to do by default.
+
+Line 2 adds two static routes, one for the `qsvm` network itself, and a second for accessing `qsmgr` through the `qsvm` gateway.
+
+// TODO: Add configuration for qsmgr and remove the Debian static route stuff above
+
+Now restart dnsmasq with `systemctl restart dnsmasq@qsand.service`.
