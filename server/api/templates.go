@@ -194,7 +194,7 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		fmt.Sprintf("User TODO created deployment %s (VMID %d)", deployment.ID, newVmid),
 	)
 
-	render.JSON(w, r, DeploymentResponse(deployment))
+	render.JSON(w, r, deployment)
 }
 
 func validateTemplate(template TemplateEdit) error {
