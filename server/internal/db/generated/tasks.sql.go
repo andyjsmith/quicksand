@@ -15,19 +15,17 @@ const createTask = `-- name: CreateTask :one
 INSERT INTO "tasks" ("deployment_id",
                      "user_id",
                      "upid",
-                     "vmid",
                      "type",
                      "stage",
                      "progress")
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
+VALUES ($1, $2, $3, $4, $5, $6)
+RETURNING id, deployment_id, user_id, upid, type, stage, progress, start_time
 `
 
 type CreateTaskParams struct {
 	DeploymentID uuid.UUID `json:"deployment_id"`
 	UserID       uuid.UUID `json:"user_id"`
 	Upid         string    `json:"upid"`
-	Vmid         int32     `json:"vmid"`
 	Type         string    `json:"type"`
 	Stage        string    `json:"stage"`
 	Progress     int32     `json:"progress"`
@@ -38,7 +36,6 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 		arg.DeploymentID,
 		arg.UserID,
 		arg.Upid,
-		arg.Vmid,
 		arg.Type,
 		arg.Stage,
 		arg.Progress,
@@ -49,7 +46,6 @@ func (q *Queries) CreateTask(ctx context.Context, arg CreateTaskParams) (Task, e
 		&i.DeploymentID,
 		&i.UserID,
 		&i.Upid,
-		&i.Vmid,
 		&i.Type,
 		&i.Stage,
 		&i.Progress,
@@ -70,7 +66,7 @@ func (q *Queries) DeleteTask(ctx context.Context, id uuid.UUID) error {
 }
 
 const getTask = `-- name: GetTask :one
-SELECT id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
+SELECT id, deployment_id, user_id, upid, type, stage, progress, start_time
 FROM tasks
 WHERE id = $1
 LIMIT 1
@@ -84,7 +80,6 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 		&i.DeploymentID,
 		&i.UserID,
 		&i.Upid,
-		&i.Vmid,
 		&i.Type,
 		&i.Stage,
 		&i.Progress,
@@ -94,7 +89,7 @@ func (q *Queries) GetTask(ctx context.Context, id uuid.UUID) (Task, error) {
 }
 
 const listTasks = `-- name: ListTasks :many
-SELECT id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
+SELECT id, deployment_id, user_id, upid, type, stage, progress, start_time
 FROM tasks
 `
 
@@ -112,7 +107,6 @@ func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
 			&i.DeploymentID,
 			&i.UserID,
 			&i.Upid,
-			&i.Vmid,
 			&i.Type,
 			&i.Stage,
 			&i.Progress,
@@ -129,7 +123,7 @@ func (q *Queries) ListTasks(ctx context.Context) ([]Task, error) {
 }
 
 const listUserTasks = `-- name: ListUserTasks :many
-SELECT id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
+SELECT id, deployment_id, user_id, upid, type, stage, progress, start_time
 FROM tasks
 WHERE "user_id" = $1
 `
@@ -148,7 +142,6 @@ func (q *Queries) ListUserTasks(ctx context.Context, userID uuid.UUID) ([]Task, 
 			&i.DeploymentID,
 			&i.UserID,
 			&i.Upid,
-			&i.Vmid,
 			&i.Type,
 			&i.Stage,
 			&i.Progress,
@@ -170,7 +163,7 @@ SET "upid"     = $2,
     "stage"    = $3,
     "progress" = $4
 WHERE "id" = $1
-RETURNING id, deployment_id, user_id, upid, vmid, type, stage, progress, start_time
+RETURNING id, deployment_id, user_id, upid, type, stage, progress, start_time
 `
 
 type UpdateTaskParams struct {
@@ -193,7 +186,6 @@ func (q *Queries) UpdateTask(ctx context.Context, arg UpdateTaskParams) (Task, e
 		&i.DeploymentID,
 		&i.UserID,
 		&i.Upid,
-		&i.Vmid,
 		&i.Type,
 		&i.Stage,
 		&i.Progress,

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"strconv"
 
 	"github.com/andyjsmith/quicksand/internal/config"
 	db "github.com/andyjsmith/quicksand/internal/db/generated"
@@ -39,14 +38,14 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 
 			// Configure the new VM
 			if bridge != "" {
-				err = m.ProxClient.UpdateVMConfig(int(task.Vmid), NetworkInterface, "e1000,bridge="+bridge+",firewall=1")
+				err = m.ProxClient.UpdateVMConfig(deployment.ID, NetworkInterface, "e1000,bridge="+bridge+",firewall=1")
 				if err != nil {
 					return fmt.Errorf("could not configure the VM: %w", err)
 				}
 			}
 
 			// Start the start task and update this DB task Upid
-			startTask, err := m.ProxClient.StartVM(int(task.Vmid))
+			startTask, err := m.ProxClient.StartVM(task.DeploymentID)
 			if err != nil {
 				return fmt.Errorf("failed to start VM: %w", err)
 			}
@@ -97,7 +96,7 @@ func (m *Manager) UpdateDeploy(task db.Task, stage TaskStage, successful bool) e
 		}
 	} else {
 		// Task failed
-		slog.Error("Deploy failed for VM " + strconv.Itoa(int(task.Vmid)))
+		slog.Error("Deploy failed for VM " + task.DeploymentID.String())
 
 		// Delete task from DB
 		err := m.DB.DeleteTask(context.Background(), task.ID)
@@ -125,7 +124,7 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 		if stage == TaskStageStop {
 			// Stop is successful
 			// Start new delete task
-			deleteTask, err := m.ProxClient.DeleteVM(int(task.Vmid))
+			deleteTask, err := m.ProxClient.DeleteVM(task.DeploymentID)
 			if err != nil {
 				return fmt.Errorf("failed to delete VM: %w", err)
 			}
@@ -152,7 +151,7 @@ func (m *Manager) UpdateDestroy(task db.Task, stage TaskStage, successful bool) 
 	} else {
 		// Destroy failed
 		// Delete task from DB
-		slog.Error("Destroy failed for VM " + strconv.Itoa(int(task.Vmid)))
+		slog.Error("Destroy failed for VM " + task.DeploymentID.String())
 
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {
@@ -183,7 +182,7 @@ func (m *Manager) UpdateStop(task db.Task, successful bool) error {
 	} else {
 		// Stop failed
 		// Delete task from DB
-		slog.Error("Stop failed for VM " + strconv.Itoa(int(task.Vmid)))
+		slog.Error("Stop failed for VM " + task.DeploymentID.String())
 
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {
@@ -213,7 +212,7 @@ func (m *Manager) UpdateStart(task db.Task, successful bool) error {
 	} else {
 		// Start failed
 		// Delete task from DB
-		slog.Error("Start failed for VM " + strconv.Itoa(int(task.Vmid)))
+		slog.Error("Start failed for VM " + task.DeploymentID.String())
 
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {
@@ -243,7 +242,7 @@ func (m *Manager) UpdateRestart(task db.Task, successful bool) error {
 	} else {
 		// Restart failed
 		// Delete task from DB
-		slog.Error("Restart failed for VM " + strconv.Itoa(int(task.Vmid)))
+		slog.Error("Restart failed for VM " + task.DeploymentID.String())
 
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {
@@ -273,7 +272,7 @@ func (m *Manager) UpdateSuspend(task db.Task, successful bool) error {
 	} else {
 		// Suspend failed
 		// Delete task from DB
-		slog.Error("Suspend failed for VM " + strconv.Itoa(int(task.Vmid)))
+		slog.Error("Suspend failed for VM " + task.DeploymentID.String())
 
 		err := m.DB.DeleteTask(context.Background(), task.ID)
 		if err != nil {

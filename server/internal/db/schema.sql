@@ -47,15 +47,13 @@ CREATE TABLE "deployments"
     "id"          uuid              NOT NULL DEFAULT gen_random_uuid(),
     "user_id"     uuid              NOT NULL,
     "template_id" uuid              NOT NULL,
-    "vmid"        integer           NOT NULL,
     "name"        text              NOT NULL,
     "successful"  bool              NOT NULL,
     "completed"   bool              NOT NULL,
     "status"      deployment_status NOT NULL,
     "network"     text              NOT NULL,
     "created_at"  timestamp         NOT NULL DEFAULT NOW(),
-    CONSTRAINT "deployments_pk" PRIMARY KEY ("id"),
-    CONSTRAINT "deployments_vmid_unique" UNIQUE ("vmid")
+    CONSTRAINT "deployments_pk" PRIMARY KEY ("id")
 );
 
 CREATE TABLE "tasks"
@@ -64,7 +62,6 @@ CREATE TABLE "tasks"
     "deployment_id" uuid      NOT NULL,
     "user_id"       uuid      NOT NULL,
     "upid"          text      NOT NULL,
-    "vmid"          integer   NOT NULL,
     "type"          text      NOT NULL,
     "stage"         text      NOT NULL,
     "progress"      integer   NOT NULL DEFAULT -1,

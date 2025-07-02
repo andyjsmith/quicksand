@@ -13,22 +13,22 @@ import (
 )
 
 const createDeployment = `-- name: CreateDeployment :one
-INSERT INTO "deployments" ("user_id",
+INSERT INTO "deployments" ("id",
+                           "user_id",
                            "template_id",
-                           "vmid",
                            "name",
                            "successful",
                            "completed",
                            "status",
                            "network")
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
+RETURNING id, user_id, template_id, name, successful, completed, status, network, created_at
 `
 
 type CreateDeploymentParams struct {
+	ID         uuid.UUID        `json:"id"`
 	UserID     uuid.UUID        `json:"user_id"`
 	TemplateID uuid.UUID        `json:"template_id"`
-	Vmid       int32            `json:"vmid"`
 	Name       string           `json:"name"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
@@ -38,9 +38,9 @@ type CreateDeploymentParams struct {
 
 func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentParams) (Deployment, error) {
 	row := q.db.QueryRow(ctx, createDeployment,
+		arg.ID,
 		arg.UserID,
 		arg.TemplateID,
-		arg.Vmid,
 		arg.Name,
 		arg.Successful,
 		arg.Completed,
@@ -52,7 +52,6 @@ func (q *Queries) CreateDeployment(ctx context.Context, arg CreateDeploymentPara
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,
@@ -102,7 +101,7 @@ func (q *Queries) DeleteUserDeployment(ctx context.Context, arg DeleteUserDeploy
 }
 
 const getDeployment = `-- name: GetDeployment :one
-SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
+SELECT id, user_id, template_id, name, successful, completed, status, network, created_at
 FROM deployments
 WHERE id = $1
 LIMIT 1
@@ -115,7 +114,6 @@ func (q *Queries) GetDeployment(ctx context.Context, id uuid.UUID) (Deployment, 
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,
@@ -127,9 +125,9 @@ func (q *Queries) GetDeployment(ctx context.Context, id uuid.UUID) (Deployment, 
 }
 
 const getDeploymentAndTemplate = `-- name: GetDeploymentAndTemplate :one
-SELECT deployments.id, deployments.user_id, deployments.template_id, deployments.vmid, deployments.name, deployments.successful, deployments.completed, deployments.status, deployments.network, deployments.created_at, templates.id, templates.enabled, templates.vmid, templates.name, templates.subtitle, templates.description, templates.software, templates.icon, templates.iface, templates.username, templates.password, templates.created_at, templates.created_by
+SELECT deployments.id, deployments.user_id, deployments.template_id, deployments.name, deployments.successful, deployments.completed, deployments.status, deployments.network, deployments.created_at, templates.id, templates.enabled, templates.vmid, templates.name, templates.subtitle, templates.description, templates.software, templates.icon, templates.iface, templates.username, templates.password, templates.created_at, templates.created_by
 FROM deployments
-JOIN templates ON deployments.template_id = templates.id
+         JOIN templates ON deployments.template_id = templates.id
 WHERE deployments.id = $1
 LIMIT 1
 `
@@ -138,7 +136,6 @@ type GetDeploymentAndTemplateRow struct {
 	ID         uuid.UUID        `json:"id"`
 	UserID     uuid.UUID        `json:"user_id"`
 	TemplateID uuid.UUID        `json:"template_id"`
-	Vmid       int32            `json:"vmid"`
 	Name       string           `json:"name"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
@@ -155,7 +152,6 @@ func (q *Queries) GetDeploymentAndTemplate(ctx context.Context, id uuid.UUID) (G
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,
@@ -180,7 +176,7 @@ func (q *Queries) GetDeploymentAndTemplate(ctx context.Context, id uuid.UUID) (G
 }
 
 const getUserDeployment = `-- name: GetUserDeployment :one
-SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
+SELECT id, user_id, template_id, name, successful, completed, status, network, created_at
 FROM deployments
 WHERE id = $1
   AND user_id = $2
@@ -199,7 +195,6 @@ func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentPa
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,
@@ -211,9 +206,9 @@ func (q *Queries) GetUserDeployment(ctx context.Context, arg GetUserDeploymentPa
 }
 
 const getUserDeploymentAndTemplate = `-- name: GetUserDeploymentAndTemplate :one
-SELECT deployments.id, deployments.user_id, deployments.template_id, deployments.vmid, deployments.name, deployments.successful, deployments.completed, deployments.status, deployments.network, deployments.created_at, templates.id, templates.enabled, templates.vmid, templates.name, templates.subtitle, templates.description, templates.software, templates.icon, templates.iface, templates.username, templates.password, templates.created_at, templates.created_by
+SELECT deployments.id, deployments.user_id, deployments.template_id, deployments.name, deployments.successful, deployments.completed, deployments.status, deployments.network, deployments.created_at, templates.id, templates.enabled, templates.vmid, templates.name, templates.subtitle, templates.description, templates.software, templates.icon, templates.iface, templates.username, templates.password, templates.created_at, templates.created_by
 FROM deployments
-JOIN templates ON deployments.template_id = templates.id
+         JOIN templates ON deployments.template_id = templates.id
 WHERE deployments.id = $1
   AND deployments.user_id = $2
 LIMIT 1
@@ -228,7 +223,6 @@ type GetUserDeploymentAndTemplateRow struct {
 	ID         uuid.UUID        `json:"id"`
 	UserID     uuid.UUID        `json:"user_id"`
 	TemplateID uuid.UUID        `json:"template_id"`
-	Vmid       int32            `json:"vmid"`
 	Name       string           `json:"name"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
@@ -245,7 +239,6 @@ func (q *Queries) GetUserDeploymentAndTemplate(ctx context.Context, arg GetUserD
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,
@@ -270,7 +263,7 @@ func (q *Queries) GetUserDeploymentAndTemplate(ctx context.Context, arg GetUserD
 }
 
 const listDeployments = `-- name: ListDeployments :many
-SELECT id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
+SELECT id, user_id, template_id, name, successful, completed, status, network, created_at
 FROM deployments
 `
 
@@ -287,7 +280,6 @@ func (q *Queries) ListDeployments(ctx context.Context) ([]Deployment, error) {
 			&i.ID,
 			&i.UserID,
 			&i.TemplateID,
-			&i.Vmid,
 			&i.Name,
 			&i.Successful,
 			&i.Completed,
@@ -309,7 +301,6 @@ const listUserDeployments = `-- name: ListUserDeployments :many
 SELECT d.id,
        d.user_id,
        d.template_id,
-       d.vmid,
        d.name,
        d.successful,
        d.completed,
@@ -328,7 +319,6 @@ type ListUserDeploymentsRow struct {
 	ID           uuid.UUID        `json:"id"`
 	UserID       uuid.UUID        `json:"user_id"`
 	TemplateID   uuid.UUID        `json:"template_id"`
-	Vmid         int32            `json:"vmid"`
 	Name         string           `json:"name"`
 	Successful   bool             `json:"successful"`
 	Completed    bool             `json:"completed"`
@@ -352,7 +342,6 @@ func (q *Queries) ListUserDeployments(ctx context.Context, userID uuid.UUID) ([]
 			&i.ID,
 			&i.UserID,
 			&i.TemplateID,
-			&i.Vmid,
 			&i.Name,
 			&i.Successful,
 			&i.Completed,
@@ -378,7 +367,7 @@ SET "successful" = $2,
     "completed"  = $3,
     "status"     = $4
 WHERE "id" = $1
-RETURNING id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
+RETURNING id, user_id, template_id, name, successful, completed, status, network, created_at
 `
 
 type UpdateDeploymentParams struct {
@@ -400,7 +389,6 @@ func (q *Queries) UpdateDeployment(ctx context.Context, arg UpdateDeploymentPara
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,
@@ -415,7 +403,7 @@ const updateDeploymentStatus = `-- name: UpdateDeploymentStatus :one
 UPDATE "deployments"
 SET "status" = $2
 WHERE "id" = $1
-RETURNING id, user_id, template_id, vmid, name, successful, completed, status, network, created_at
+RETURNING id, user_id, template_id, name, successful, completed, status, network, created_at
 `
 
 type UpdateDeploymentStatusParams struct {
@@ -430,7 +418,6 @@ func (q *Queries) UpdateDeploymentStatus(ctx context.Context, arg UpdateDeployme
 		&i.ID,
 		&i.UserID,
 		&i.TemplateID,
-		&i.Vmid,
 		&i.Name,
 		&i.Successful,
 		&i.Completed,

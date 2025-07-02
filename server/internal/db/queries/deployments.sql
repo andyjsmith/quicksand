@@ -19,7 +19,6 @@ FROM deployments;
 SELECT d.id,
        d.user_id,
        d.template_id,
-       d.vmid,
        d.name,
        d.successful,
        d.completed,
@@ -34,9 +33,9 @@ FROM deployments d
 WHERE d.user_id = $1;
 
 -- name: CreateDeployment :one
-INSERT INTO "deployments" ("user_id",
+INSERT INTO "deployments" ("id",
+                           "user_id",
                            "template_id",
-                           "vmid",
                            "name",
                            "successful",
                            "completed",
@@ -77,14 +76,14 @@ RETURNING *;
 -- name: GetDeploymentAndTemplate :one
 SELECT deployments.*, sqlc.embed(templates)
 FROM deployments
-JOIN templates ON deployments.template_id = templates.id
+         JOIN templates ON deployments.template_id = templates.id
 WHERE deployments.id = $1
 LIMIT 1;
 
 -- name: GetUserDeploymentAndTemplate :one
 SELECT deployments.*, sqlc.embed(templates)
 FROM deployments
-JOIN templates ON deployments.template_id = templates.id
+         JOIN templates ON deployments.template_id = templates.id
 WHERE deployments.id = $1
   AND deployments.user_id = $2
 LIMIT 1;

@@ -126,16 +126,16 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	name := r.FormValue("name")
-	if name == "" {
-		name = template.Name
-	}
-
 	// Get template from DB
 	template, err := api.DB.GetTemplate(r.Context(), id)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to get template.")
 		return
+	}
+
+	name := r.FormValue("name")
+	if name == "" {
+		name = template.Name
 	}
 
 	// Get VM for template from Proxmox
@@ -145,8 +145,11 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Create a new UUID for the VM
+	deploymentId := uuid.New()
+
 	// Clone VM
-	newVmid, proxTask, err := api.ProxClient.Clone(vm)
+	newVmid, proxTask, err := api.ProxClient.Clone(vm, deploymentId)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "Failed to clone template VM")
 		return
@@ -156,9 +159,9 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 
 	// Add deployment to DB
 	deployment, err := api.DB.CreateDeployment(r.Context(), db.CreateDeploymentParams{
+		ID:         deploymentId,
 		UserID:     uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa"), // TODO
 		TemplateID: template.ID,
-		Vmid:       int32(newVmid),
 		Name:       name,
 		// TaskID:     string(task.UPID),
 		Successful: false,
@@ -176,7 +179,6 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 		DeploymentID: deployment.ID,
 		UserID:       uuid.MustParse("38de6de7-322c-4b44-8d00-56476b13c1fa"), // TODO
 		Upid:         string(proxTask.UPID),
-		Vmid:         int32(newVmid),
 		Type:         string(tasks.TaskTypeDeploy),
 		Stage:        string(tasks.TaskStageClone),
 	})

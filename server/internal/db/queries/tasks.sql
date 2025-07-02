@@ -17,11 +17,10 @@ WHERE "user_id" = $1;
 INSERT INTO "tasks" ("deployment_id",
                      "user_id",
                      "upid",
-                     "vmid",
                      "type",
                      "stage",
                      "progress")
-VALUES ($1, $2, $3, $4, $5, $6, $7)
+VALUES ($1, $2, $3, $4, $5, $6)
 RETURNING *;
 
 -- name: DeleteTask :exec

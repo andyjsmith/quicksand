@@ -42,7 +42,7 @@ func (api *API) OpenShell(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ipAddress, err := api.ProxClient.GetIPAddressForVMID(int(deployment.Vmid), deployment.Template.Iface)
+	ipAddress, err := api.ProxClient.GetIPAddressForDeployment(deployment.ID, deployment.Template.Iface)
 	if err != nil {
 		ErrorResponse(w, r, err, http.StatusInternalServerError, "failed to get IP address")
 		return

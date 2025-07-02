@@ -3,6 +3,7 @@ package proxmox
 import (
 	"context"
 	"crypto/tls"
+	"encoding/base32"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/luthermonson/go-proxmox"
 )
 
@@ -40,6 +42,38 @@ const (
 	TaskTypeAptUpdate TaskType = "aptupdate"
 	TaskTypeVncShell  TaskType = "vncshell"
 )
+
+const VMIdentifierPrefix = "QUICKSAND-"
+
+var b32Encoding = base32.StdEncoding.WithPadding(base32.NoPadding)
+
+// Base32ToUUID decodes a Base32 string to a UUID
+func Base32ToUUID(s string) (uuid.UUID, error) {
+	b, err := b32Encoding.DecodeString(s)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	return uuid.FromBytes(b)
+}
+
+// UUIDToBase32 encodes a UUID to a Base32 string
+func UUIDToBase32(u uuid.UUID) string {
+	return b32Encoding.EncodeToString(u[:])
+}
+
+// IDToVMName converts a UUID to the Proxmox name for the VM
+func IDToVMName(id uuid.UUID) string {
+	return VMIdentifierPrefix + UUIDToBase32(id)
+}
+
+// VMNameToID converts a Proxmox VM name to its UUID
+func VMNameToID(name string) (uuid.UUID, error) {
+	id := strings.TrimPrefix(name, VMIdentifierPrefix)
+	if len(id) == len(VMIdentifierPrefix) {
+		return uuid.Nil, errors.New("VM name does not contain prefix")
+	}
+	return Base32ToUUID(id)
+}
 
 /*
 Upid is the Proxmox task UPID
@@ -145,13 +179,35 @@ func New(opts ClientOptions) (*Client, error) {
 	}, nil
 }
 
+// GetVMByUUID finds a VM in Proxmox by its UUID
+func (c *Client) GetVMByUUID(id uuid.UUID) (*proxmox.VirtualMachine, error) {
+	vms, err := c.Node.VirtualMachines(context.Background())
+	if err != nil {
+		return nil, err
+	}
+
+	name := IDToVMName(id)
+
+	var vm *proxmox.VirtualMachine
+	for _, v := range vms {
+		if v.Name == name {
+			vm = v
+		}
+	}
+	if vm == nil {
+		return nil, errors.New("VM " + name + " not found")
+	}
+
+	return vm, nil
+}
+
 // Clone creates a new VM from an existing VM
-func (c *Client) Clone(vm *proxmox.VirtualMachine) (vmid int, task *proxmox.Task, err error) {
+func (c *Client) Clone(vm *proxmox.VirtualMachine, id uuid.UUID) (vmid int, task *proxmox.Task, err error) {
 	nextid, err := c.Cluster.NextID(context.Background())
 	if err != nil {
 		return 0, nil, err
 	}
-	_, task, err = vm.Clone(context.Background(), &proxmox.VirtualMachineCloneOptions{Full: 0, NewID: nextid, Name: "SANDBOX"})
+	_, task, err = vm.Clone(context.Background(), &proxmox.VirtualMachineCloneOptions{Full: 0, NewID: nextid, Name: IDToVMName(id)})
 	return nextid, task, err
 }
 
@@ -198,8 +254,8 @@ func (c *Client) Tasks(limit uint) ([]*proxmox.Task, error) {
 	return tasks, err
 }
 
-func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) DeleteVM(id uuid.UUID) (*proxmox.Task, error) {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +264,7 @@ func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
 		return nil, errors.New("cannot delete a template")
 	}
 
-	slog.Info("Deleting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	slog.Info("Deleting VM: " + vm.Name + " (VMID " + strconv.Itoa(int(vm.VMID)) + ")")
 	task, err := vm.Delete(context.Background())
 	if err != nil {
 		return nil, err
@@ -217,8 +273,8 @@ func (c *Client) DeleteVM(vmid int) (*proxmox.Task, error) {
 	return task, nil
 }
 
-func (c *Client) StartVM(vmid int) (*proxmox.Task, error) {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) StartVM(id uuid.UUID) (*proxmox.Task, error) {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -229,10 +285,10 @@ func (c *Client) StartVM(vmid int) (*proxmox.Task, error) {
 
 	var task *proxmox.Task
 	if vm.IsPaused() {
-		slog.Info("Resuming VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+		slog.Info("Resuming VM: " + vm.Name + " (VMID " + strconv.Itoa(int(vm.VMID)) + ")")
 		task, err = vm.Resume(context.Background())
 	} else {
-		slog.Info("Starting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+		slog.Info("Starting VM: " + vm.Name + " (VMID " + strconv.Itoa(int(vm.VMID)) + ")")
 		task, err = vm.Start(context.Background())
 	}
 	if err != nil {
@@ -242,8 +298,8 @@ func (c *Client) StartVM(vmid int) (*proxmox.Task, error) {
 	return task, nil
 }
 
-func (c *Client) StopVM(vmid int) (*proxmox.Task, error) {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) StopVM(id uuid.UUID) (*proxmox.Task, error) {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -252,7 +308,7 @@ func (c *Client) StopVM(vmid int) (*proxmox.Task, error) {
 		return nil, errors.New("cannot stop a template")
 	}
 
-	slog.Info("Stopping VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	slog.Info("Stopping VM: " + vm.Name + " (VMID " + strconv.Itoa(int(vm.VMID)) + ")")
 	task, err := vm.Stop(context.Background())
 	if err != nil {
 		return nil, err
@@ -261,8 +317,8 @@ func (c *Client) StopVM(vmid int) (*proxmox.Task, error) {
 	return task, nil
 }
 
-func (c *Client) RestartVM(vmid int) (*proxmox.Task, error) {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) RestartVM(id uuid.UUID) (*proxmox.Task, error) {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -271,7 +327,7 @@ func (c *Client) RestartVM(vmid int) (*proxmox.Task, error) {
 		return nil, errors.New("cannot restart a template")
 	}
 
-	slog.Info("Restarting VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	slog.Info("Restarting VM: " + vm.Name + " (VMID " + strconv.Itoa(int(vm.VMID)) + ")")
 	task, err := vm.Reset(context.Background())
 	if err != nil {
 		return nil, err
@@ -280,8 +336,8 @@ func (c *Client) RestartVM(vmid int) (*proxmox.Task, error) {
 	return task, nil
 }
 
-func (c *Client) SuspendVM(vmid int) (*proxmox.Task, error) {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) SuspendVM(id uuid.UUID) (*proxmox.Task, error) {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +346,7 @@ func (c *Client) SuspendVM(vmid int) (*proxmox.Task, error) {
 		return nil, errors.New("cannot suspend a template")
 	}
 
-	slog.Info("Suspending VM: " + vm.Name + " (" + strconv.Itoa(vmid) + ")")
+	slog.Info("Suspending VM: " + vm.Name + " (VMID " + strconv.Itoa(int(vm.VMID)) + ")")
 	task, err := vm.Pause(context.Background())
 	if err != nil {
 		return nil, err
@@ -299,8 +355,8 @@ func (c *Client) SuspendVM(vmid int) (*proxmox.Task, error) {
 	return task, nil
 }
 
-func (c *Client) GetIPAddressForVMID(vmid int, iface string) (string, error) {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) GetIPAddressForDeployment(id uuid.UUID, iface string) (string, error) {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return "", err
 	}
@@ -325,14 +381,14 @@ func (c *Client) GetIPAddressForVMID(vmid int, iface string) (string, error) {
 	return "", errors.New("interface not found")
 }
 
-func (c *Client) UpdateVMConfig(vmid int, name string, value interface{}) error {
-	vm, err := c.Node.VirtualMachine(context.Background(), vmid)
+func (c *Client) UpdateVMConfig(id uuid.UUID, newName string, value interface{}) error {
+	vm, err := c.GetVMByUUID(id)
 	if err != nil {
 		return err
 	}
 
 	_, err = vm.Config(context.Background(), proxmox.VirtualMachineOption{
-		Name:  name,
+		Name:  newName,
 		Value: value,
 	})
 	if err != nil {

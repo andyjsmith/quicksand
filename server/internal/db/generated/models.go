@@ -66,7 +66,6 @@ type Deployment struct {
 	ID         uuid.UUID        `json:"id"`
 	UserID     uuid.UUID        `json:"user_id"`
 	TemplateID uuid.UUID        `json:"template_id"`
-	Vmid       int32            `json:"vmid"`
 	Name       string           `json:"name"`
 	Successful bool             `json:"successful"`
 	Completed  bool             `json:"completed"`
@@ -88,7 +87,6 @@ type Task struct {
 	DeploymentID uuid.UUID        `json:"deployment_id"`
 	UserID       uuid.UUID        `json:"user_id"`
 	Upid         string           `json:"upid"`
-	Vmid         int32            `json:"vmid"`
 	Type         string           `json:"type"`
 	Stage        string           `json:"stage"`
 	Progress     int32            `json:"progress"`
