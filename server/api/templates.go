@@ -128,7 +128,7 @@ func (api *API) DeployTemplate(w http.ResponseWriter, r *http.Request) {
 
 	name := r.FormValue("name")
 	if name == "" {
-		name = "VM-003" // TODO: Randomly generate
+		name = template.Name
 	}
 
 	// Get template from DB

@@ -199,7 +199,7 @@ async function deploy() {
       </div>
 
       <div class="card">
-        <Accordion value="0">
+        <Accordion>
           <AccordionPanel value="0">
             <AccordionHeader>More options</AccordionHeader>
             <AccordionContent>
