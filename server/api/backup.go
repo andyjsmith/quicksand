@@ -3,13 +3,14 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"github.com/andyjsmith/quicksand/internal/config"
-	db "github.com/andyjsmith/quicksand/internal/db/generated"
-	"github.com/go-chi/render"
 	"log/slog"
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/andyjsmith/quicksand/internal/config"
+	db "github.com/andyjsmith/quicksand/internal/db/generated"
+	"github.com/go-chi/render"
 )
 
 type Backup struct {
@@ -93,6 +94,7 @@ func (api *API) RestoreConfiguration(w http.ResponseWriter, r *http.Request) {
 				Enabled:     t.Enabled,
 				Vmid:        t.Vmid,
 				Name:        t.Name,
+				Subtitle:    t.Subtitle,
 				Description: t.Description,
 				Software:    t.Software,
 				Icon:        t.Icon,
