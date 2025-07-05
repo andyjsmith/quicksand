@@ -3,9 +3,11 @@ import { type Task } from "@/models.ts";
 import { ref } from "vue";
 import { getUserTasks } from "@/api/tasks.ts";
 import { useUserStore } from "@/stores/user.ts";
+import { useDeploymentsStore } from "@/stores/deployments.ts";
 
 export const useTasksStore = defineStore("tasks", () => {
   const user = useUserStore();
+  const deployments = useDeploymentsStore();
 
   const tasks = ref<Task[]>([]);
   const fetchInterval = ref<number | null>(null);
@@ -30,7 +32,11 @@ export const useTasksStore = defineStore("tasks", () => {
         return;
       }
       const fetchedTasks = await getUserTasks(user.id);
-      if (fetchedTasks == null || fetchedTasks.length === 0) {
+      if (fetchedTasks !== undefined && tasks.value.length != fetchedTasks.length) {
+        // Tasks changed, reload deployments
+        void deployments.update();
+      }
+      if (fetchedTasks == undefined || fetchedTasks.length === 0) {
         stopSync();
       } else {
         tasks.value = fetchedTasks;
