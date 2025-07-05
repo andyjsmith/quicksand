@@ -2,7 +2,6 @@
 import {
   deleteDeployment,
   DeploymentStatus,
-  getDeployments,
   restartDeployment,
   startDeployment,
   stopDeployment,
@@ -32,10 +31,11 @@ import { onMounted, reactive, ref } from "vue";
 import { RouterLink } from "vue-router";
 import Dialog from "primevue/dialog";
 import { useTasksStore } from "@/stores/tasks.ts";
+import { useDeploymentsStore } from "@/stores/deployments.ts";
 
 const confirm = useConfirm();
 
-const deployments = ref<Deployment[] | undefined>();
+const deployments = useDeploymentsStore();
 
 const tasks = useTasksStore();
 
@@ -57,7 +57,7 @@ async function destroy(event: MouseEvent, deployment: Deployment) {
     accept: async () => {
       await deleteDeployment(deployment.id);
       tasks.startSync();
-      deployments.value = await getDeployments();
+      await deployments.update();
     }
   });
 }
@@ -154,15 +154,15 @@ const infoDialogVisible = ref(false);
 
 const openDeploymentMenu = (id: string, event: MouseEvent) => {
   deploymentMenu.value.toggle(event);
-  selectedDeployment.value = deployments.value?.find(e => e.id === id);
+  selectedDeployment.value = deployments.deployments?.find(e => e.id === id);
 };
 
 const thumbnails = reactive(new Map<string, string>());
 
 function loadThumbnails() {
   // Get thumbnails for each deployment
-  if (deployments.value === undefined) return;
-  for (const deployment of deployments.value) {
+  if (deployments.deployments.length === 0) return;
+  for (const deployment of deployments.deployments) {
     const thumbnail = localStorage.getItem(`thumbnail:${deployment.id}`);
     if (thumbnail !== null) {
       thumbnails.set(deployment.id, thumbnail);
@@ -176,13 +176,13 @@ function loadThumbnails() {
     const key = localStorage.key(i);
     if (key === null || !key.startsWith("thumbnail:")) continue;
     const id = key.slice("thumbnail:".length);
-    if (deployments.value.find(d => d.id === id)) continue;
+    if (deployments.deployments.find(d => d.id === id)) continue;
     localStorage.removeItem(key);
   }
 }
 
 onMounted(async () => {
-  deployments.value = await getDeployments();
+  await deployments.update();
   loadThumbnails();
 });
 
@@ -214,13 +214,13 @@ onMounted(async () => {
 
   <div class="flex gap-5 flex-col">
     <Skeleton v-if="!deployments" height="4rem" width="10rem" />
-    <div v-else-if="deployments.length === 0">You don't have any deployments.
+    <div v-else-if="deployments.count === 0">You don't have any deployments.
       <RouterLink to="/templates">Deploy a template</RouterLink>
       .
     </div>
 
     <div class="flex gap-5 flex-wrap">
-      <Card v-for="deployment in deployments" :key="deployment.id" class="template-tile">
+      <Card v-for="deployment in deployments.deployments" :key="deployment.id" class="template-tile">
         <template #content>
           <div class="flex gap-4 items-center">
             <div v-if="deployment.template_icon" class="h-20 aspect-square">

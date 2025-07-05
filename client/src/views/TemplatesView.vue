@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { deployTemplate, getTemplates } from "@/api/templates";
+import { deployTemplate } from "@/api/templates";
 import PageHeader from "@/components/PageHeader.vue";
 import type { Networks, Template } from "@/models";
 import { computed, onMounted, reactive, ref } from "vue";
@@ -11,22 +11,19 @@ import Dialog from "primevue/dialog";
 import { getNetworks } from "@/api/networks.ts";
 import { useRouter } from "vue-router";
 import { useTasksStore } from "@/stores/tasks.ts";
+import { useTemplatesStore } from "@/stores/templates.ts";
 
 const router = useRouter();
 const tasks = useTasksStore();
-
-const allTemplates = ref<Template[] | undefined>();
+const templates = useTemplatesStore();
 
 const searchValue = ref("");
 const filteredTemplates = computed(() => {
-  if (!allTemplates.value) {
-    return [];
-  }
-  return allTemplates.value.filter(t => t.name.toLowerCase().includes(searchValue.value.toLowerCase()) || t.subtitle.toLowerCase().includes(searchValue.value.toLowerCase()));
+  return templates.templates.filter(t => t.name.toLowerCase().includes(searchValue.value.toLowerCase()) || t.subtitle.toLowerCase().includes(searchValue.value.toLowerCase()));
 });
 
-onMounted(async () => {
-  allTemplates.value = await getTemplates();
+onMounted(() => {
+  templates.update();
 });
 
 
@@ -113,7 +110,7 @@ async function deploy() {
 
 <template>
   <PageHeader v-model:search-value="searchValue" :search="true" title="Templates" />
-  <div v-if="allTemplates === undefined">Loading...</div>
+  <div v-if="templates.loading">Loading...</div>
   <div v-else>
     <div class="template-tiles">
       <Card v-for="template in filteredTemplates" :key="template.id" class="template-tile">
@@ -166,9 +163,9 @@ async function deploy() {
       </p>
     </Dialog>
 
-    <div v-if="filteredTemplates.length === 0 && allTemplates.length > 0">No templates matched your search.</div>
+    <div v-if="filteredTemplates.length === 0 && templates.count > 0">No templates matched your search.</div>
 
-    <div v-if="allTemplates.length === 0">No templates found.</div>
+    <div v-if="templates.count === 0">No templates found.</div>
 
 
     <Dialog

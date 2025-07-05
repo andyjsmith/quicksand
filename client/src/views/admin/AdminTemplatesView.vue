@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { getTemplates } from "@/api/templates";
 import MdIcon from "@/components/MdIcon.vue";
 import { timeAgo } from "@/helpers";
 import type { Template } from "@/models";
@@ -8,12 +7,13 @@ import Button from "primevue/button";
 import Card from "primevue/card";
 import Column from "primevue/column";
 import DataTable from "primevue/datatable";
-import { onMounted, ref } from "vue";
+import { onMounted } from "vue";
+import { useTemplatesStore } from "@/stores/templates.ts";
 
-const templates = ref<Template[] | undefined>();
+const templates = useTemplatesStore();
 
-onMounted(async () => {
-  templates.value = await getTemplates();
+onMounted(() => {
+  templates.update();
 });
 
 const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(time + "Z").getTime());
@@ -31,7 +31,7 @@ const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(
     <template #content>
       <p>All templates are available below. Click a template to edit it or remove it.</p>
       <DataTable
-        :value="templates" removable-sort selection-mode="single"
+        :value="templates.templates" removable-sort selection-mode="single"
         @row-select="e => $router.push(`/admin/templates/${e.data.id}`)">
         <Column :sortable="true" field="name" header="Name"></Column>
         <Column :sortable="true" field="enabled" header="Enabled">

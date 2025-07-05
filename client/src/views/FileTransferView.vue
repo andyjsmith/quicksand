@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import PageHeader from "@/components/PageHeader.vue";
 import { onMounted, reactive, ref } from "vue";
-import { getDeployments } from "@/api/deployments.ts";
 import { type Deployment, type FileItem, FileType } from "@/models.ts";
 import Select from "primevue/select";
 import { agentDownloadFile, agentListFiles, agentUploadFile } from "@/api/files.ts";
@@ -13,8 +12,9 @@ import type { FileUploadSelectEvent } from "primevue";
 import { useMessagesStore } from "@/stores/messages.ts";
 import Dialog from "primevue/dialog";
 import ProgressBar from "primevue/progressbar";
+import { useDeploymentsStore } from "@/stores/deployments.ts";
 
-const deployments = ref<Deployment[] | undefined>();
+const deployments = useDeploymentsStore();
 const selectedSource = ref<Deployment | undefined>();
 const uploadStatus = reactive({
   progress: 0,
@@ -71,7 +71,7 @@ async function uploadFile(e: FileUploadSelectEvent) {
 }
 
 onMounted(async () => {
-  deployments.value = await getDeployments();
+  await deployments.update();
 });
 </script>
 
@@ -82,7 +82,7 @@ onMounted(async () => {
     <div class="flex flex-col gap-2">
       <label>Deployment</label>
       <Select
-        v-model="selectedSource" :loading="deployments === undefined" :options="deployments"
+        v-model="selectedSource" :loading="deployments === undefined" :options="deployments.deployments"
         class="w-60"
         empty-message="No deployments found" placeholder="Select a deployment"
         @change="refreshFileList">

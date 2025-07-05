@@ -6,8 +6,12 @@ import type { MenuItem } from "primevue/menuitem";
 import { onMounted, ref } from "vue";
 import ProgressBar from "primevue/progressbar";
 import { useTasksStore } from "@/stores/tasks.ts";
+import { useDeploymentsStore } from "@/stores/deployments.ts";
+import { storeToRefs } from "pinia";
 
 const tasks = useTasksStore();
+const deployments = useDeploymentsStore();
+const deploymentsRefs = storeToRefs(deployments);
 
 const items = ref<MenuItem[]>([
   {
@@ -18,7 +22,8 @@ const items = ref<MenuItem[]>([
   {
     label: "Deployments",
     icon: mdiMonitor,
-    route: "/deployments"
+    route: "/deployments",
+    badge: deploymentsRefs.count
   },
   {
     label: "Templates",
@@ -51,6 +56,7 @@ const items = ref<MenuItem[]>([
 
 onMounted(() => {
   tasks.startSync();
+  deployments.update();
 });
 </script>
 
@@ -69,6 +75,7 @@ onMounted(() => {
         <RouterLink v-if="item.route" :to="item.route" class="p-menu-item-link gap-2">
           <MdIcon v-if="item.icon" :i="item.icon" size="1.2lh" />
           {{ item.label }}
+          <Badge v-if="item.badge" severity="contrast">{{ item.badge }}</Badge>
         </RouterLink>
         <a v-else :href="item.url" :target="item.target" class="p-menu-item-link gap-2" v-bind="props.action">
           <MdIcon v-if="item.icon" :i="item.icon" size="1.2lh" />
