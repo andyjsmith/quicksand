@@ -13,6 +13,9 @@ import { useMessagesStore } from "@/stores/messages.ts";
 import Dialog from "primevue/dialog";
 import ProgressBar from "primevue/progressbar";
 import { useDeploymentsStore } from "@/stores/deployments.ts";
+import { useRoute } from "vue-router";
+
+const route = useRoute();
 
 const deployments = useDeploymentsStore();
 const selectedSource = ref<Deployment | undefined>();
@@ -72,6 +75,15 @@ async function uploadFile(e: FileUploadSelectEvent) {
 
 onMounted(async () => {
   await deployments.update();
+
+  // Automatically select source if specified in URL
+  if (route.query.deployment) {
+    const foundDeployment = deployments.deployments.find((deployment) => deployment.id === route.query.deployment);
+    if (foundDeployment) {
+      selectedSource.value = foundDeployment;
+      await refreshFileList();
+    }
+  }
 });
 </script>
 

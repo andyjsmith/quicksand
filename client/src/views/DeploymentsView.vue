@@ -28,7 +28,7 @@ import Button from "primevue/button";
 import Skeleton from "primevue/skeleton";
 import { useConfirm } from "primevue/useconfirm";
 import { onMounted, reactive, ref } from "vue";
-import { RouterLink } from "vue-router";
+import { RouterLink, useRouter } from "vue-router";
 import Dialog from "primevue/dialog";
 import { useTasksStore } from "@/stores/tasks.ts";
 import { useDeploymentsStore } from "@/stores/deployments.ts";
@@ -36,8 +36,9 @@ import { useDeploymentsStore } from "@/stores/deployments.ts";
 const confirm = useConfirm();
 
 const deployments = useDeploymentsStore();
-
 const tasks = useTasksStore();
+
+const router = useRouter();
 
 async function destroy(event: MouseEvent, deployment: Deployment) {
   confirm.require({
@@ -123,7 +124,11 @@ const deploymentMenuItems = ref([
       },
       {
         label: "Transfer Files",
-        icon: mdiFileDownload
+        icon: mdiFileDownload,
+        action: () => {
+          if (!selectedDeployment.value) return;
+          router.push(`/files?deployment=${selectedDeployment.value.id}`);
+        }
       }
     ]
   },
@@ -161,6 +166,7 @@ const thumbnails = reactive(new Map<string, string>());
 
 function loadThumbnails() {
   // Get thumbnails for each deployment
+  console.log(deployments.deployments);
   if (deployments.deployments.length === 0) return;
   for (const deployment of deployments.deployments) {
     const thumbnail = localStorage.getItem(`thumbnail:${deployment.id}`);

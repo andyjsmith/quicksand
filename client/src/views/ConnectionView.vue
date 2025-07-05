@@ -451,7 +451,7 @@ async function destroy(event: MouseEvent) {
     },
     accept: async () => {
       await deleteDeployment(deploymentId);
-      router.push("/deployments");
+      void router.push("/deployments");
     }
   });
 }
