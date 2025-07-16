@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/andyjsmith/go-pty"
 	"github.com/andyjsmith/quicksand/agent/api"
-	"github.com/aymanbagabas/go-pty"
 	"github.com/gorilla/websocket"
 )
 
