@@ -16,6 +16,7 @@ require (
 	github.com/luthermonson/go-proxmox v0.2.3-0.20250704032151-92d9fa56db83
 	github.com/sirupsen/logrus v1.9.4-0.20250620175740-70b809335b84
 	github.com/wwt/guac v1.3.2
+	golang.org/x/mod v0.25.0
 )
 
 require (
