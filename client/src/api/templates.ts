@@ -1,5 +1,5 @@
 import { type Deployment, type Template, TemplateAdmin } from "@/models";
-import { API_BASE } from "@/api/api.ts";
+import { API_BASE } from "@/api/constants";
 import { useMessagesStore } from "@/stores/messages.ts";
 
 export async function getTemplates(): Promise<Template[] | undefined> {

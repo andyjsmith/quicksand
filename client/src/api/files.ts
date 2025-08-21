@@ -1,4 +1,4 @@
-import { API_BASE } from "@/api/api.ts";
+import { API_BASE } from "@/api/constants";
 import type { FileItem } from "@/models.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
 

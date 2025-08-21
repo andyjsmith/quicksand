@@ -47,12 +47,12 @@ func main() {
 	slog.SetLogLoggerLevel(logLevel)
 	logrus.SetLevel(logrus.TraceLevel)
 
-	err = config.Load("config.json")
+	err = config.Load("../config.json")
 	if err != nil {
 		slog.Error("Failed to load config: " + err.Error())
 		return
 	}
-	err = config.Save("config.json")
+	err = config.Save("../config.json")
 	if err != nil {
 		slog.Error("Failed to save config: " + err.Error())
 		return

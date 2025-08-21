@@ -1,4 +1,4 @@
-import { API_BASE } from "@/api/api.ts";
+import { API_BASE } from "@/api/constants";
 import { useMessagesStore } from "@/stores/messages.ts";
 
 export async function restoreBackup(backup: string): Promise<boolean> {

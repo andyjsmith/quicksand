@@ -5,9 +5,9 @@ import Select from "primevue/select";
 import type { PropType } from "vue";
 import MdIcon from "./MdIcon.vue";
 
-defineProps({
-  options: { type: Object as PropType<ProxmoxInterface[] | undefined>, required: true }
-});
+defineProps<{
+  options: ProxmoxInterface[] | undefined
+}>();
 
 const model = defineModel({ type: String });
 
@@ -15,7 +15,7 @@ const model = defineModel({ type: String });
 
 <template>
   <Select
-    v-model="model" :loading="options === null" :options="options" empty-message="No interfaces found"
+    v-model="model" :loading="options === undefined" :options="options || []" empty-message="No interfaces found"
     option-label="iface"
     option-value="iface" placeholder="Select an interface">
     <template #value="{ value, placeholder }">

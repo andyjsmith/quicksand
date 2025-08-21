@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"sort"
 
@@ -90,4 +91,24 @@ func (api *API) ValidateNetwork(id string) bool {
 	}
 
 	return false
+}
+
+// GetNetworksAdmin returns the network configuration for all networks.
+func (api *API) GetNetworksAdmin(w http.ResponseWriter, r *http.Request) {
+	cfg := config.Get()
+	render.JSON(w, r, cfg.Networks)
+}
+
+// UpdateNetworksAdmin updates and saves the network config.
+func (api *API) UpdateNetworksAdmin(w http.ResponseWriter, r *http.Request) {
+	cfg := config.Get()
+
+	err := render.DecodeJSON(r.Body, &cfg.Networks)
+	if err != nil {
+		http.Error(w, fmt.Sprintf("%v", err), http.StatusBadRequest)
+		return
+	}
+
+	config.Set(&cfg)
+	render.JSON(w, r, cfg.Networks)
 }

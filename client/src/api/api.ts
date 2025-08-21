@@ -1,4 +1,17 @@
-export const API_SCHEME = import.meta.env.QUICKSAND_API_SCHEME;
-export const API_HOST = import.meta.env.QUICKSAND_API_HOST;
-export const API_PATH = "api/v1"
-export const API_BASE = `${API_SCHEME}://${API_HOST}/${API_PATH}`;
+import * as backup from "./backup"
+import * as deployments from "./deployments"
+import * as events from "./events"
+import * as files from "./files"
+import * as networks from "./networks"
+import * as tasks from "./tasks"
+import * as templates from "./templates"
+
+export const api = {
+  backup,
+  deployments,
+  events,
+  files,
+  networks,
+  tasks,
+  templates
+};

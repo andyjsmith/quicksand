@@ -93,6 +93,8 @@ func New(server *app.Server) *chi.Mux {
 			})
 
 			r.Route("/networks", func(r chi.Router) {
+				r.Get("/", a.GetNetworksAdmin)
+				r.Post("/", a.UpdateNetworksAdmin)
 				r.Get("/interfaces", a.GetAvailableInterfaces)
 			})
 
@@ -101,6 +103,7 @@ func New(server *app.Server) *chi.Mux {
 			})
 
 			r.Route("/config", func(r chi.Router) {
+				r.Get("/", a.GetConfig)
 				r.Post("/backup", a.BackupConfiguration)
 				r.Post("/restore", a.RestoreConfiguration)
 			})
