@@ -94,7 +94,6 @@ func New(server *app.Server) *chi.Mux {
 
 			r.Route("/networks", func(r chi.Router) {
 				r.Get("/", a.ListNetworksAdmin)
-				r.Post("/", a.UpdateNetworksAdmin)
 				r.Get("/interfaces", a.GetAvailableInterfaces)
 			})
 
