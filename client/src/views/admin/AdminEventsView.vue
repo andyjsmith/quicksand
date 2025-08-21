@@ -1,10 +1,12 @@
 <script lang="ts" setup>
-import { getEvents } from "@/api/events";
 import type { EventInfo } from "@/models";
 import Card from "primevue/card";
 import Column from "primevue/column";
 import DataTable, { type DataTablePageEvent } from "primevue/datatable";
 import { onMounted, ref } from "vue";
+import { api } from "@/api/api.ts";
+import type { EventsResponse } from "@/api/event.ts";
+import { useToast } from "primevue";
 
 const virtualEvents = ref<EventInfo[]>([]);
 const totalEvents = ref(0);
@@ -15,12 +17,20 @@ onMounted(() => {
   loadLazy();
 });
 
+const toast = useToast();
+
 async function loadLazy(event?: DataTablePageEvent) {
   loading.value = true;
   const page = event?.page ?? 0;
   const first = event?.first ?? 0;
-  const loadedEvents = await getEvents({ limit: limit.value, offset: page * limit.value });
-  if (!loadedEvents) return;
+  let loadedEvents: EventsResponse;
+  try {
+    loadedEvents = await api.event.list({ limit: limit.value, offset: page * limit.value });
+  } catch (e) {
+    toast.add({ severity: "error", summary: "Error", detail: (e as Error).message, life: 3000 })
+    return;
+  }
+
   totalEvents.value = loadedEvents.total;
 
   const _virtualEvents = Array.from<EventInfo>({ length: loadedEvents.total });

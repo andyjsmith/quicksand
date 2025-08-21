@@ -1,12 +1,4 @@
 <script lang="ts" setup>
-import {
-  deleteDeployment,
-  DeploymentStatus,
-  restartDeployment,
-  startDeployment,
-  stopDeployment,
-  suspendDeployment
-} from "@/api/deployments";
 import MdIcon from "@/components/MdIcon.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import { timeAgo } from "@/helpers";
@@ -32,6 +24,8 @@ import { RouterLink } from "vue-router";
 import Dialog from "primevue/dialog";
 import { useTasksStore } from "@/stores/tasks.ts";
 import { useDeploymentsStore } from "@/stores/deployments.ts";
+import { api } from "@/api/api.ts";
+import { DeploymentStatus } from "@/models";
 
 const confirm = useConfirm();
 
@@ -55,7 +49,7 @@ async function destroy(event: MouseEvent, deployment: Deployment) {
       severity: "danger"
     },
     accept: async () => {
-      await deleteDeployment(deployment.id);
+      await api.deployment.remove(deployment.id);
       tasks.startSync();
       await deployments.update();
     }
@@ -80,7 +74,7 @@ const deploymentMenuItems = ref([
         icon: mdiPlay,
         action: async () => {
           if (!selectedDeployment.value) return;
-          await startDeployment(selectedDeployment.value.id);
+          await api.deployment.start(selectedDeployment.value.id);
           tasks.startSync();
         },
         enabled: () =>
@@ -92,7 +86,7 @@ const deploymentMenuItems = ref([
         icon: mdiStop,
         action: async () => {
           if (!selectedDeployment.value) return;
-          await stopDeployment(selectedDeployment.value.id);
+          await api.deployment.stop(selectedDeployment.value.id);
           tasks.startSync();
         },
         enabled: () =>
@@ -104,7 +98,7 @@ const deploymentMenuItems = ref([
         icon: mdiRestart,
         action: async () => {
           if (!selectedDeployment.value) return;
-          await restartDeployment(selectedDeployment.value.id);
+          await api.deployment.restart(selectedDeployment.value.id);
           tasks.startSync();
         },
         enabled: () =>
@@ -116,7 +110,7 @@ const deploymentMenuItems = ref([
         icon: mdiPause,
         action: async () => {
           if (!selectedDeployment.value) return;
-          await suspendDeployment(selectedDeployment.value.id);
+          await api.deployment.suspend(selectedDeployment.value.id);
           tasks.startSync();
         },
         enabled: () => selectedDeployment.value?.status == DeploymentStatus.RUNNING

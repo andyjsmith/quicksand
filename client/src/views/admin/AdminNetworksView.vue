@@ -11,7 +11,7 @@ const networkConfig = ref<NetworkConfig>();
 
 
 onMounted(async () => {
-  networkConfig.value = await api.networks.listAdmin();
+  networkConfig.value = await api.network.listAdmin();
 });
 
 </script>

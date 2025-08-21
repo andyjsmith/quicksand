@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { deleteDeployment, getDeployment } from "@/api/deployments";
 import MdIcon from "@/components/MdIcon.vue";
 import Clipboard from "@/guac/clipboard";
 import states from "@/guac/states";
@@ -24,8 +23,9 @@ import Textarea from "primevue/textarea";
 import { useConfirm } from "primevue/useconfirm";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { API_HOST, API_PATH } from "@/api/api.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
+import { API_HOST, API_PATH } from "@/api/constants.ts";
+import { api } from "@/api/api.ts";
 
 const route = useRoute();
 const router = useRouter();
@@ -112,7 +112,7 @@ onUnmounted(() => {
 
 onMounted(async () => {
   // Get deployment
-  deployment.value = await getDeployment(deploymentId);
+  deployment.value = await api.deployment.get(deploymentId);
   if (deployment.value === null) {
     errorMessage.value = messages.text;
     return;
@@ -450,8 +450,8 @@ async function destroy(event: MouseEvent) {
       severity: "danger"
     },
     accept: async () => {
-      await deleteDeployment(deploymentId);
-      router.push("/deployments");
+      await api.deployment.remove(deploymentId);
+      await router.push("/deployments");
     }
   });
 }

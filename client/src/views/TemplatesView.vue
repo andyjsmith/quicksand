@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import PageHeader from "@/components/PageHeader.vue";
-import {api} from "@/api/api";
+import { api } from "@/api/api";
 import type { Networks, Template } from "@/models";
 import { computed, onMounted, reactive, ref } from "vue";
 import { mdiChip, mdiInformation, mdiMemory, mdiPlay, mdiShield, mdiWeb } from "@mdi/js";
@@ -85,7 +85,7 @@ async function openDeployDialog(template: Template) {
   selectedTemplate.value = template;
 
   networks.value = undefined;
-  networks.value = await api.networks.list();
+  networks.value = await api.network.list();
   if (networkOptions.value.length > 0) {
     deployNetwork.value = networkOptions.value[0];
   }
@@ -97,7 +97,7 @@ async function deploy() {
     return;
   }
 
-  const deployment = await api.templates.deployTemplate(selectedTemplate.value.id, deployNetwork.value.value, deployOptions.name);
+  const deployment = await api.template.deploy(selectedTemplate.value.id, deployNetwork.value.value, deployOptions.name);
   if (!deployment) {
     return;
   }

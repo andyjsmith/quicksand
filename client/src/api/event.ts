@@ -1,6 +1,5 @@
 import type { EventInfo } from "@/models";
 import { API_BASE } from "@/api/constants";
-import { useMessagesStore } from "@/stores/messages.ts";
 
 type EventQuery = {
   limit?: number;
@@ -9,19 +8,17 @@ type EventQuery = {
   before?: number;
 }
 
-type EventsResponse = {
+export type EventsResponse = {
   events: EventInfo[];
   total: number;
   offset: number;
 }
 
-const messages = useMessagesStore();
-
 /**
  * Get an array of deployments the user has access to
  * @returns Array of deployments
  */
-export async function getEvents(query?: EventQuery): Promise<EventsResponse | undefined> {
+export async function list(query?: EventQuery): Promise<EventsResponse> {
   const url = new URL(`${API_BASE}/admin/events`, location.href);
 
   if (query) {
@@ -34,8 +31,7 @@ export async function getEvents(query?: EventQuery): Promise<EventsResponse | un
 
   const resp = await fetch(url);
   if (!resp.ok) {
-    await messages.showErrorResponse("Failed to get events", resp);
-    return;
+    throw new Error("Failed to get events");
   }
 
   return await resp.json();

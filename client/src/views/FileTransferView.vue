@@ -3,7 +3,6 @@ import PageHeader from "@/components/PageHeader.vue";
 import { onMounted, reactive, ref } from "vue";
 import { type Deployment, type FileItem, FileType } from "@/models.ts";
 import Select from "primevue/select";
-import { agentDownloadFile, agentListFiles, agentUploadFile } from "@/api/files.ts";
 import { mdiDownload, mdiFileDocumentOutline, mdiFolder, mdiLock, mdiRefresh } from "@mdi/js";
 import Button from "primevue/button";
 import MdIcon from "@/components/MdIcon.vue";
@@ -13,6 +12,7 @@ import { useMessagesStore } from "@/stores/messages.ts";
 import Dialog from "primevue/dialog";
 import ProgressBar from "primevue/progressbar";
 import { useDeploymentsStore } from "@/stores/deployments.ts";
+import { api } from "@/api/api.ts";
 
 const deployments = useDeploymentsStore();
 const selectedSource = ref<Deployment | undefined>();
@@ -30,7 +30,7 @@ async function refreshFileList() {
   if (!selectedSource.value) return;
   filesLoading.value = true;
   files.value = [];
-  const listedFiles = await agentListFiles(selectedSource.value.id);
+  const listedFiles = await api.agent.listFiles(selectedSource.value.id);
   filesLoading.value = false;
   if (listedFiles === undefined) return;
   files.value = listedFiles;
@@ -38,7 +38,7 @@ async function refreshFileList() {
 
 async function downloadFile(data: FileItem, encrypt: boolean) {
   if (selectedSource.value === undefined) return;
-  await agentDownloadFile(selectedSource.value.id, data.name, encrypt);
+  await api.agent.downloadFile(selectedSource.value.id, data.name, encrypt);
 }
 
 async function uploadFile(e: FileUploadSelectEvent) {
@@ -53,7 +53,7 @@ async function uploadFile(e: FileUploadSelectEvent) {
   let lastProgress = 0;
   let lastTime = new Date().getTime();
   try {
-    await agentUploadFile(selectedSource.value.id, file, (progress) => {
+    await api.agent.uploadFile(selectedSource.value.id, file, (progress) => {
       uploadStatus.progress = progress * 100;
       uploadStatus.progressStr = humanFileSize(Math.floor((progress - lastProgress) * file.size / ((new Date().getTime() - lastTime) / 1000))) + "/s";
 

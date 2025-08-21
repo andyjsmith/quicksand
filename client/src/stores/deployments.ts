@@ -1,7 +1,7 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { type Deployment } from "@/models.ts";
 import { computed, ref } from "vue";
-import { getDeployments } from "@/api/deployments.ts";
+import { api } from "@/api/api.ts";
 
 export const useDeploymentsStore = defineStore("deployments", () => {
   const deployments = ref<Deployment[]>([]);
@@ -13,7 +13,7 @@ export const useDeploymentsStore = defineStore("deployments", () => {
 
   async function update() {
     loading.value = true;
-    deployments.value = await getDeployments() || [];
+    deployments.value = await api.deployment.list() || [];
     loading.value = false;
   }
 

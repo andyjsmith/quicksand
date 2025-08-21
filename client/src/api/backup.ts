@@ -1,7 +1,7 @@
 import { API_BASE } from "@/api/constants";
 import { useMessagesStore } from "@/stores/messages.ts";
 
-export async function restoreBackup(backup: string): Promise<boolean> {
+export async function restore(backup: string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/admin/config/restore`, {
     method: "POST",
     body: backup,

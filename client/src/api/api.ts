@@ -1,17 +1,17 @@
 import * as backup from "./backup"
-import * as deployments from "./deployments"
-import * as events from "./events"
-import * as files from "./files"
-import * as networks from "./networks"
-import * as tasks from "./tasks"
-import * as templates from "./templates"
+import * as deployment from "./deployment.ts"
+import * as event from "./event.ts"
+import * as agent from "./agent.ts"
+import * as network from "./network.ts"
+import * as task from "./task.ts"
+import * as template from "./template.ts"
 
 export const api = {
   backup,
-  deployments,
-  events,
-  files,
-  networks,
-  tasks,
-  templates
+  deployment,
+  event,
+  agent,
+  network,
+  task,
+  template
 };
