@@ -64,15 +64,6 @@ export type Error = {
   error: string
 }
 
-export type ProxmoxInterface = {
-  iface: string
-  type: string
-  active: boolean
-  comments: string
-  ipv4: string
-  ipv6: string
-}
-
 export type CustomNetwork = {
   id: string
   name: string

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"net/http"
 	"sort"
 
@@ -61,7 +60,8 @@ type NetworksResp struct {
 	Custom   []CustomNetworkResp `json:"custom"`
 }
 
-func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
+// ListNetworks lists all the networks without exposing the bridge.
+func (api *API) ListNetworks(w http.ResponseWriter, r *http.Request) {
 	customNetworks := config.Get().Networks.Custom
 	customNetworksResp := make([]CustomNetworkResp, len(customNetworks))
 	for i := range customNetworks {
@@ -93,22 +93,8 @@ func (api *API) ValidateNetwork(id string) bool {
 	return false
 }
 
-// GetNetworksAdmin returns the network configuration for all networks.
-func (api *API) GetNetworksAdmin(w http.ResponseWriter, r *http.Request) {
+// ListNetworksAdmin returns the network configuration for all networks.
+func (api *API) ListNetworksAdmin(w http.ResponseWriter, r *http.Request) {
 	cfg := config.Get()
-	render.JSON(w, r, cfg.Networks)
-}
-
-// UpdateNetworksAdmin updates and saves the network config.
-func (api *API) UpdateNetworksAdmin(w http.ResponseWriter, r *http.Request) {
-	cfg := config.Get()
-
-	err := render.DecodeJSON(r.Body, &cfg.Networks)
-	if err != nil {
-		http.Error(w, fmt.Sprintf("%v", err), http.StatusBadRequest)
-		return
-	}
-
-	config.Set(&cfg)
 	render.JSON(w, r, cfg.Networks)
 }
