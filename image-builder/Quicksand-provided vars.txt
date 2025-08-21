@@ -1,0 +1,22 @@
+Variables that Quicksand will inject automatically.
+
+Packer:
+iso_storage_pool (isos)
+bridge (vmbr0)
+storage_pool (storage2)
+proxmox_node (violet)
+proxmox_username (root@pam)
+proxmox_password (<proxmox password>)
+proxmox_url (https://<pve host>:8006/api2/json)
+template_description (Auto-generated Quicksand image: {from spec.json})
+template_name (qsand-{from spec.json})
+username (user)
+password (password)
+
+Packer and templates:
+locale (en_US.UTF-8)
+language (en)
+keymap (us)
+country (US)
+hostname (image id?)
+domain (quicksand.corp)
