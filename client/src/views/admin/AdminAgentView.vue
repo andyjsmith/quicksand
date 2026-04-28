@@ -1,5 +1,4 @@
 <script lang="ts" setup>
-import { getTemplatesAdmin } from "@/api/templates";
 import MdIcon from "@/components/MdIcon.vue";
 import TooltipChip from "@/components/TooltipChip.vue";
 import type { TemplateAdmin } from "@/models";
@@ -12,6 +11,7 @@ import Select from "primevue/select";
 import Tag from "primevue/tag";
 import ToggleSwitch from "primevue/toggleswitch";
 import { computed, onMounted, ref } from "vue";
+import { api } from "@/api/api.ts";
 
 type Architecture = {
   value: string,
@@ -169,7 +169,7 @@ const platformOptions: Platform[] = [
 const templates = ref<TemplateAdmin[] | undefined>();
 
 onMounted(async () => {
-  templates.value = await getTemplatesAdmin();
+  templates.value = await api.template.listAdmin();
 });
 
 
@@ -179,7 +179,7 @@ const selectedArchitecture = ref<Architecture | undefined>();
 const showUnofficialOptions = ref(false);
 const sharedFilesPath = ref("");
 
-const isAgentFormValid = computed(() => {
+const isAgentFormValid = computed<boolean>(() => {
   if (
     !selectedPlatform.value ||
     !selectedTemplate.value ||

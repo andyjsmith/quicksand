@@ -47,6 +47,20 @@ export class TemplateAdmin {
 //   created_at: string
 //   created_by: string
 // }
+
+export enum DeploymentStatus {
+  UNKNOWN = "unknown",
+  DEPLOYING = "deploying",
+  RUNNING = "running",
+  DELETING = "deleting",
+  STARTING = "starting",
+  FAILED = "failed",
+  STOPPING = "stopping",
+  STOPPED = "stopped",
+  SUSPENDING = "suspending",
+  SUSPENDED = "suspended"
+}
+
 export type Deployment = {
   id: string
   user_id: string
@@ -62,15 +76,6 @@ export type Deployment = {
 
 export type Error = {
   error: string
-}
-
-export type ProxmoxInterface = {
-  iface: string
-  type: string
-  active: boolean
-  comments: string
-  ipv4: string
-  ipv6: string
 }
 
 export type CustomNetwork = {

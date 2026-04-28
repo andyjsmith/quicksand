@@ -4,7 +4,7 @@ import { computed, type PropType } from "vue";
 
 const props = defineProps({
   i: { type: String, required: true },
-  size: { type: [String, Number], default: 24 },
+  size: { type: [String, Number], default: "1lh" },
   width: { type: [String, Number], default: undefined },
   height: { type: [String, Number], default: undefined },
   viewbox: { type: String, default: "0 0 24 24" },

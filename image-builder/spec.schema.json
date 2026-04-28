@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/andyjsmith/quicksand/spec.schema.json",
+  "title": "Quicksand image build specification",
+  "type": "object",
+  "required": [
+    "$version"
+  ],
+  "properties": {
+    "$version": {
+      "type": "integer",
+      "description": "Version of the Quicksand image specification format",
+      "minimum": 1,
+      "maximum": 1
+    },
+    "meta": {
+      "type": "object",
+      "description": "Metadata about this image",
+      "required": [
+        "version",
+        "name",
+        "description",
+        "id",
+        "author"
+      ],
+      "properties": {
+        "version": {
+          "type": "string",
+          "description": "Version of the image. Must be semver.",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Name of this image"
+        },
+        "subtitle": {
+          "type": "string",
+          "description": "Subtitle of the image"
+        },
+        "description": {
+          "type": "string",
+          "description": "Description of the image"
+        },
+        "url": {
+          "type": "string",
+          "description": "URL for the image or software"
+        },
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for this image. No spaces.",
+          "pattern": "^\\S+$"
+        },
+        "author": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Name of the individual template author or organization"
+            },
+            "email": {
+              "type": "string",
+              "format": "email",
+              "description": "Email address of the template author"
+            },
+            "url": {
+              "type": "string",
+              "description": "URL of the template author's website, social media, etc."
+            }
+          },
+          "required": [
+            "name"
+          ]
+        }
+      }
+    }
+  }
+}

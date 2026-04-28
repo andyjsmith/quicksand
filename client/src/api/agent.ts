@@ -1,4 +1,4 @@
-import { API_BASE } from "@/api/api.ts";
+import { API_BASE } from "@/api/constants";
 import type { FileItem } from "@/models.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
 
@@ -8,7 +8,7 @@ import { useMessagesStore } from "@/stores/messages.ts";
  * @param path The path on the VM to list, or the shared folder by default
  * @returns List of FileItem, else null
  */
-export async function agentListFiles(deploymentId: number | string, path?: string): Promise<FileItem[] | undefined> {
+export async function listFiles(deploymentId: number | string, path?: string): Promise<FileItem[] | undefined> {
   const resp = await fetch(`${API_BASE}/deployments/${deploymentId}/agent/files/list?` + new URLSearchParams({ path: path || "" }).toString());
 
   if (!resp.ok) {
@@ -29,7 +29,7 @@ export async function agentListFiles(deploymentId: number | string, path?: strin
  * @param path The path on the VM to download, or the shared folder by default
  * @param encrypt Encrypt the file before downloading
  */
-export async function agentDownloadFile(deploymentId: number | string, path: string, encrypt: boolean = false): Promise<void> {
+export async function downloadFile(deploymentId: number | string, path: string, encrypt: boolean = false): Promise<void> {
   const link = document.createElement("a");
   link.setAttribute("download", "");
   link.href = `${API_BASE}/deployments/${deploymentId}/agent/files/download?` + new URLSearchParams({
@@ -47,7 +47,7 @@ export async function agentDownloadFile(deploymentId: number | string, path: str
  * @param file The file to upload
  * @param progressCallback Optional callback that updates with progress percent
  */
-export async function agentUploadFile(deploymentId: number | string, file: File, progressCallback?: (percent: number) => void): Promise<void> {
+export async function uploadFile(deploymentId: number | string, file: File, progressCallback?: (percent: number) => void): Promise<void> {
   const req = new XMLHttpRequest();
   const formData = new FormData();
   formData.append("file", file);

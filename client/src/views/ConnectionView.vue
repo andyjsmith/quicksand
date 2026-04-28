@@ -1,9 +1,11 @@
 <script lang="ts" setup>
-import { deleteDeployment, getDeployment } from "@/api/deployments";
+import { api } from "@/api/api.ts";
+import { API_HOST, API_PATH } from "@/api/constants.ts";
 import MdIcon from "@/components/MdIcon.vue";
 import Clipboard from "@/guac/clipboard";
 import states from "@/guac/states";
 import type { Deployment } from "@/models";
+import { useMessagesStore } from "@/stores/messages.ts";
 import {
   mdiArrowLeft,
   mdiCamera,
@@ -24,8 +26,6 @@ import Textarea from "primevue/textarea";
 import { useConfirm } from "primevue/useconfirm";
 import { computed, onMounted, onUnmounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
-import { API_HOST, API_PATH } from "@/api/api.ts";
-import { useMessagesStore } from "@/stores/messages.ts";
 
 const route = useRoute();
 const router = useRouter();
@@ -112,7 +112,7 @@ onUnmounted(() => {
 
 onMounted(async () => {
   // Get deployment
-  deployment.value = await getDeployment(deploymentId);
+  deployment.value = await api.deployment.get(deploymentId);
   if (deployment.value === null) {
     errorMessage.value = messages.text;
     return;
@@ -450,8 +450,8 @@ async function destroy(event: MouseEvent) {
       severity: "danger"
     },
     accept: async () => {
-      await deleteDeployment(deploymentId);
-      void router.push("/deployments");
+      await api.deployment.remove(deploymentId);
+      await router.push("/deployments");
     }
   });
 }
@@ -499,9 +499,7 @@ function generateThumbnail(maxHeight = 216): string | null {
 
 <template>
   <div @mousemove="moveExpander" @mouseup="expanderMoving = false">
-    <div
-      v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }"
-      class="deployment-sidebar">
+    <div v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }" class="deployment-sidebar">
       <div class="flex justify-between">
         <RouterLink :to="`/deployments`">
           <Button class="gap-1.5" label="Back" text>
@@ -545,18 +543,14 @@ function generateThumbnail(maxHeight = 216): string | null {
           <AccordionHeader>Keyboard</AccordionHeader>
           <AccordionContent>
             <div class="flex gap-2">
-              <Select
-                v-model="selectedKeyCombo" :options="keyCombos" class="w-full md:w-14rem"
-                option-label="name" placeholder="Select a Key Combo" />
+              <Select v-model="selectedKeyCombo" :options="keyCombos" class="w-full md:w-14rem" option-label="name" placeholder="Select a Key Combo" />
               <Button :disabled="currentlyTyping" label="Send" @click="sendKeyCombo(selectedKeyCombo.value);"></Button>
             </div>
           </AccordionContent>
         </AccordionPanel>
       </Accordion>
     </div>
-    <div
-      v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }"
-      :style="{ 'top': expanderOffset + 'px' }" class="expander">
+    <div v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }" :style="{ 'top': expanderOffset + 'px' }" class="expander">
       <div ref="draggerEl" class="dragger" @mousedown="expanderMoving = true">
         <MdIcon :i="mdiDrag" />
       </div>
@@ -573,9 +567,7 @@ function generateThumbnail(maxHeight = 216): string | null {
     <div v-if="connectionState !== states.CONNECTED" class="connection-status-container">
       <div class="connection-status">
         <div class="text-2xl">{{ connectionDescription }}</div>
-        <ProgressBar
-          v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2"
-          mode="indeterminate" style="height: 0.5rem;" />
+        <ProgressBar v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2" mode="indeterminate" style="height: 0.5rem;" />
         <div v-if="errorMessage" class="mt-2">{{ errorMessage }}</div>
       </div>
     </div>
@@ -597,7 +589,7 @@ body,
 </style>
 
 <style scoped>
-.viewport > div {
+.viewport>div {
   outline: none;
   border: none;
 }

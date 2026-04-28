@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 
-import { backupUrl, restoreBackup } from "@/api/backup.ts";
 import { ref } from "vue";
 import type { FileUploadSelectEvent } from "primevue";
 import { useConfirm } from "primevue/useconfirm";
 import { useMessagesStore } from "@/stores/messages.ts";
+import { api } from "@/api/api.ts";
 
 const confirm = useConfirm();
 const messages = useMessagesStore();
@@ -27,7 +27,7 @@ const confirmRestore = () => {
     },
     accept: async () => {
       if (!src.value) return;
-      const result = await restoreBackup(src.value);
+      const result = await api.backup.restore(src.value);
       if (result) {
         messages.showMessage("Backup has been restored successfully. You should probably restart all services.", "success");
       }
@@ -61,7 +61,7 @@ function onRestoreFileSelect(event: FileUploadSelectEvent) {
       <Message severity="warn">Warning: Backups contain sensitive information, such as user credentials and VM
         passwords.
       </Message>
-      <form id="form" :action="backupUrl" method="POST">
+      <form id="form" :action="api.backup.backupUrl" method="POST">
         <Button class="mt-4" type="submit">Download Backup</Button>
       </form>
     </template>

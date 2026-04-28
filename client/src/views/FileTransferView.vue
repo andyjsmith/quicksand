@@ -1,18 +1,18 @@
 <script lang="ts" setup>
-import PageHeader from "@/components/PageHeader.vue";
-import { onMounted, reactive, ref } from "vue";
-import { type Deployment, type FileItem, FileType } from "@/models.ts";
-import Select from "primevue/select";
-import { agentDownloadFile, agentListFiles, agentUploadFile } from "@/api/files.ts";
-import { mdiDownload, mdiFileDocumentOutline, mdiFolder, mdiLock, mdiRefresh } from "@mdi/js";
-import Button from "primevue/button";
+import { api } from "@/api/api.ts";
 import MdIcon from "@/components/MdIcon.vue";
+import PageHeader from "@/components/PageHeader.vue";
 import { humanFileSize, timeAgo } from "@/helpers";
-import type { FileUploadSelectEvent } from "primevue";
+import { type Deployment, type FileItem, FileType } from "@/models.ts";
+import { useDeploymentsStore } from "@/stores/deployments.ts";
 import { useMessagesStore } from "@/stores/messages.ts";
+import { mdiDownload, mdiFileDocumentOutline, mdiFolder, mdiLock, mdiRefresh } from "@mdi/js";
+import type { FileUploadSelectEvent } from "primevue";
+import Button from "primevue/button";
 import Dialog from "primevue/dialog";
 import ProgressBar from "primevue/progressbar";
-import { useDeploymentsStore } from "@/stores/deployments.ts";
+import Select from "primevue/select";
+import { onMounted, reactive, ref } from "vue";
 import { useRoute } from "vue-router";
 
 const route = useRoute();
@@ -33,7 +33,7 @@ async function refreshFileList() {
   if (!selectedSource.value) return;
   filesLoading.value = true;
   files.value = [];
-  const listedFiles = await agentListFiles(selectedSource.value.id);
+  const listedFiles = await api.agent.listFiles(selectedSource.value.id);
   filesLoading.value = false;
   if (listedFiles === undefined) return;
   files.value = listedFiles;
@@ -41,7 +41,7 @@ async function refreshFileList() {
 
 async function downloadFile(data: FileItem, encrypt: boolean) {
   if (selectedSource.value === undefined) return;
-  await agentDownloadFile(selectedSource.value.id, data.name, encrypt);
+  await api.agent.downloadFile(selectedSource.value.id, data.name, encrypt);
 }
 
 async function uploadFile(e: FileUploadSelectEvent) {
@@ -56,7 +56,7 @@ async function uploadFile(e: FileUploadSelectEvent) {
   let lastProgress = 0;
   let lastTime = new Date().getTime();
   try {
-    await agentUploadFile(selectedSource.value.id, file, (progress) => {
+    await api.agent.uploadFile(selectedSource.value.id, file, (progress) => {
       uploadStatus.progress = progress * 100;
       uploadStatus.progressStr = humanFileSize(Math.floor((progress - lastProgress) * file.size / ((new Date().getTime() - lastTime) / 1000))) + "/s";
 
@@ -93,19 +93,15 @@ onMounted(async () => {
   <div class="flex gap-6 items-end mb-8">
     <div class="flex flex-col gap-2">
       <label>Deployment</label>
-      <Select
-        v-model="selectedSource" :loading="deployments === undefined" :options="deployments.deployments"
-        class="w-60"
-        empty-message="No deployments found" placeholder="Select a deployment"
-        @change="refreshFileList">
+      <Select v-model="selectedSource" :loading="deployments === undefined" :options="deployments.deployments" class="w-60" empty-message="No deployments found" placeholder="Select a deployment" @change="refreshFileList">
         <template #value="{ value, placeholder }">
           <div v-if="value" class="flex gap-2">
             <img v-if="value.template_icon" :src="value.template_icon" alt="Template icon" class="h-lh aspect-square" />
             {{ value.name }}
           </div>
           <span v-else>
-				{{ placeholder }}
-			</span>
+            {{ placeholder }}
+          </span>
         </template>
         <template #option="{ option }">
           <div class="flex gap-2">
@@ -118,18 +114,14 @@ onMounted(async () => {
       </Select>
     </div>
 
-    <FileUpload
-      :auto="true" :disabled="!selectedSource || uploadStatus.isUploading"
-      choose-label="Upload File" custom-upload mode="basic" @select="uploadFile" />
+    <FileUpload :auto="true" :disabled="!selectedSource || uploadStatus.isUploading" choose-label="Upload File" custom-upload mode="basic" @select="uploadFile" />
 
     <Button :disabled="filesLoading || !selectedSource" label="Refresh" severity="secondary" @click="refreshFileList">
       <MdIcon :i="mdiRefresh" size="1lh" />
     </Button>
   </div>
 
-  <DataTable
-    v-if="selectedSource" :loading="filesLoading" :sort-order="-1" :value="files" removable-sort size="small"
-    sort-field="modified" striped-rows>
+  <DataTable v-if="selectedSource" :loading="filesLoading" :sort-order="-1" :value="files" removable-sort size="small" sort-field="modified" striped-rows>
     <Column :sortable="true" field="type">
       <template #body="{ data }">
         <MdIcon v-if="data.type === FileType.FileTypeDirectory" :i="mdiFolder" />
@@ -151,36 +143,24 @@ onMounted(async () => {
     </Column>
     <Column>
       <template #body="{ data }">
-        <Button
-          v-tooltip.top="'Download'" aria-haspopup="true" severity="secondary" text
-          @click="downloadFile(data, false)">
+        <Button v-tooltip.top="'Download'" aria-haspopup="true" severity="secondary" text @click="downloadFile(data, false)">
           <MdIcon :i="mdiDownload" size="1lh" />
         </Button>
-        <Button
-          v-tooltip.top="'Encrypt and download (password is \'infected\')'" aria-haspopup="true"
-          severity="secondary" text
-          @click="downloadFile(data, true)">
+        <Button v-tooltip.top="'Encrypt and download (password is \'infected\')'" aria-haspopup="true" severity="secondary" text @click="downloadFile(data, true)">
           <MdIcon :i="mdiLock" size="1lh" />
         </Button>
       </template>
     </Column>
   </DataTable>
 
-  <Dialog
-    v-model:visible="uploadStatus.isUploading" :closable="false" :header="'Uploading File'" :style="{ width: '50rem' }"
-    modal>
+  <Dialog v-model:visible="uploadStatus.isUploading" :closable="false" :header="'Uploading File'" :style="{ width: '50rem' }" modal>
     <div class="flex flex-col gap-4">
       <p>{{ uploadStatus.fileName }}</p>
-      <ProgressBar
-        v-if="uploadStatus.isUploading" :mode="uploadStatus.progress === 100 ? 'indeterminate' : 'determinate'"
-        :show-value="false"
-        :value="uploadStatus.progress" class="h-1" />
+      <ProgressBar v-if="uploadStatus.isUploading" :mode="uploadStatus.progress === 100 ? 'indeterminate' : 'determinate'" :show-value="false" :value="uploadStatus.progress" class="h-1" />
       <div>{{ uploadStatus.progressStr }}</div>
     </div>
   </Dialog>
 
 </template>
 
-<style scoped>
-
-</style>
+<style scoped></style>

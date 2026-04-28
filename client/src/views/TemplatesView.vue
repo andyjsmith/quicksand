@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import { deployTemplate } from "@/api/templates";
 import PageHeader from "@/components/PageHeader.vue";
+import { api } from "@/api/api";
 import type { Networks, Template } from "@/models";
 import { computed, onMounted, reactive, ref } from "vue";
 import { mdiChip, mdiInformation, mdiMemory, mdiPlay, mdiShield, mdiWeb } from "@mdi/js";
@@ -8,7 +8,6 @@ import MdIcon from "@/components/MdIcon.vue";
 import Select from "primevue/select";
 import Button from "primevue/button";
 import Dialog from "primevue/dialog";
-import { getNetworks } from "@/api/networks.ts";
 import { useRouter } from "vue-router";
 import { useTasksStore } from "@/stores/tasks.ts";
 import { useTemplatesStore } from "@/stores/templates.ts";
@@ -86,7 +85,7 @@ async function openDeployDialog(template: Template) {
   selectedTemplate.value = template;
 
   networks.value = undefined;
-  networks.value = await getNetworks();
+  networks.value = await api.network.list();
   if (networkOptions.value.length > 0) {
     deployNetwork.value = networkOptions.value[0];
   }
@@ -98,7 +97,7 @@ async function deploy() {
     return;
   }
 
-  const deployment = await deployTemplate(selectedTemplate.value.id, deployNetwork.value.value, deployOptions.name);
+  const deployment = await api.template.deploy(selectedTemplate.value.id, deployNetwork.value.value, deployOptions.name);
   if (!deployment) {
     return;
   }

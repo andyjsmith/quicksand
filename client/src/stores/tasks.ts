@@ -1,9 +1,9 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { type Task } from "@/models.ts";
 import { ref } from "vue";
-import { getUserTasks } from "@/api/tasks.ts";
 import { useUserStore } from "@/stores/user.ts";
 import { useDeploymentsStore } from "@/stores/deployments.ts";
+import { api } from "@/api/api.ts";
 
 export const useTasksStore = defineStore("tasks", () => {
   const user = useUserStore();
@@ -20,7 +20,7 @@ export const useTasksStore = defineStore("tasks", () => {
     if (!user.id) {
       return;
     }
-    tasks.value = await getUserTasks(user.id) || [];
+    tasks.value = await api.task.listForUser(user.id) || [];
   }
 
   function startSync() {
@@ -31,7 +31,7 @@ export const useTasksStore = defineStore("tasks", () => {
         stopSync();
         return;
       }
-      const fetchedTasks = await getUserTasks(user.id);
+      const fetchedTasks = await api.task.listForUser(user.id);
       if (fetchedTasks !== undefined && tasks.value.length != fetchedTasks.length) {
         // Tasks changed, reload deployments
         void deployments.update();

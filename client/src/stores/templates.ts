@@ -1,7 +1,7 @@
 import { acceptHMRUpdate, defineStore } from "pinia";
 import { type Template } from "@/models.ts";
 import { computed, ref } from "vue";
-import { getTemplates } from "@/api/templates.ts";
+import { api } from "@/api/api.ts";
 
 export const useTemplatesStore = defineStore("templates", () => {
   const templates = ref<Template[]>([]);
@@ -13,7 +13,7 @@ export const useTemplatesStore = defineStore("templates", () => {
 
   async function update() {
     loading.value = true;
-    templates.value = await getTemplates() || [];
+    templates.value = await api.template.list() || [];
     loading.value = false;
   }
 

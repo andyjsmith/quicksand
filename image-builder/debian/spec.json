@@ -1,0 +1,22 @@
+{
+  "$schema": "../spec.schema.json",
+  "$version": 1,
+  "meta": {
+    "id": "debian-12",
+    "version": "1.0.0",
+    "name": "Debian 12",
+    "subtitle": "Base Debian 12 install",
+    "description": "Base Debian 12 install",
+    "author": {
+      "name": "Andy Smith",
+      "email": "andy@ajsmith.org",
+      "url": "https://ajsmith.org/"
+    }
+  },
+  "build": {
+    "templatedFiles": [
+      "http/preseed.cfg"
+    ]
+  },
+  "variables": []
+}

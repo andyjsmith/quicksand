@@ -22,27 +22,31 @@ type CustomNetwork struct {
 	Enabled bool   `json:"enabled"`
 }
 
+type NetworkConfig struct {
+	Management struct {
+		Bridge string `json:"bridge"`
+		IP     string `json:"ip"`
+	} `json:"management"`
+	Isolated struct {
+		Enabled bool `json:"enabled"`
+	} `json:"isolated"`
+	Internet struct {
+		Enabled bool   `json:"enabled"`
+		Bridge  string `json:"bridge"`
+	} `json:"internet"`
+	Custom []CustomNetwork `json:"custom"`
+}
+
+type DeploymentConfig struct {
+	Cleanup struct {
+		SuspendAfter uint `json:"suspendAfter"`
+		DestroyAfter uint `json:"destroyAfter"`
+	} `json:"cleanup"`
+}
+
 type Config struct {
-	Networks struct {
-		Management struct {
-			Bridge string `json:"bridge"`
-			IP     string `json:"ip"`
-		} `json:"management"`
-		Isolated struct {
-			Enabled bool `json:"enabled"`
-		} `json:"isolated"`
-		Internet struct {
-			Enabled bool   `json:"enabled"`
-			Bridge  string `json:"bridge"`
-		} `json:"internet"`
-		Custom []CustomNetwork `json:"custom"`
-	} `json:"networks"`
-	Deployments struct {
-		Cleanup struct {
-			SuspendAfter uint `json:"suspendAfter"`
-			DestroyAfter uint `json:"destroyAfter"`
-		} `json:"cleanup"`
-	} `json:"deployments"`
+	Networks    NetworkConfig    `json:"networks"`
+	Deployments DeploymentConfig `json:"deployments"`
 }
 
 type ConfigWithSchema struct {

@@ -1,8 +1,8 @@
 import { type Deployment, type Template, TemplateAdmin } from "@/models";
-import { API_BASE } from "@/api/api.ts";
+import { API_BASE } from "@/api/constants";
 import { useMessagesStore } from "@/stores/messages.ts";
 
-export async function getTemplates(): Promise<Template[] | undefined> {
+export async function list(): Promise<Template[] | undefined> {
   const resp = await fetch(`${API_BASE}/templates`);
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to get templates", resp);
@@ -12,7 +12,7 @@ export async function getTemplates(): Promise<Template[] | undefined> {
   return await resp.json() as Template[];
 }
 
-export async function getTemplate(id: number | string): Promise<Template | undefined> {
+export async function get(id: number | string): Promise<Template | undefined> {
   const resp = await fetch(`${API_BASE}/templates/${id}`);
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to get template", resp);
@@ -22,7 +22,7 @@ export async function getTemplate(id: number | string): Promise<Template | undef
   return await resp.json() as Template;
 }
 
-export async function getTemplatesAdmin(): Promise<TemplateAdmin[] | undefined> {
+export async function listAdmin(): Promise<TemplateAdmin[] | undefined> {
   const resp = await fetch(`${API_BASE}/admin/templates`);
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to get templates", resp);
@@ -32,7 +32,7 @@ export async function getTemplatesAdmin(): Promise<TemplateAdmin[] | undefined> 
   return await resp.json() as TemplateAdmin[];
 }
 
-export async function getTemplateAdmin(id: number | string): Promise<TemplateAdmin | undefined> {
+export async function getAdmin(id: number | string): Promise<TemplateAdmin | undefined> {
   const resp = await fetch(`${API_BASE}/admin/templates/${id}`);
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to get template", resp);
@@ -42,7 +42,7 @@ export async function getTemplateAdmin(id: number | string): Promise<TemplateAdm
   return new TemplateAdmin(await resp.json());
 }
 
-export async function deployTemplate(id: number | string, network: string, name: string = ""): Promise<Deployment | undefined> {
+export async function deploy(id: number | string, network: string, name: string = ""): Promise<Deployment | undefined> {
   const resp = await fetch(
     `${API_BASE}/templates/${id}/deploy`,
     {
@@ -61,7 +61,7 @@ export async function deployTemplate(id: number | string, network: string, name:
   return await resp.json() as Deployment;
 }
 
-export async function updateTemplate(id: number | string, template: TemplateAdmin): Promise<Template | undefined> {
+export async function update(id: number | string, template: TemplateAdmin): Promise<Template | undefined> {
   const resp = await fetch(`${API_BASE}/admin/templates/${id}`, { method: "PUT", body: JSON.stringify(template) });
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to save template", resp);
@@ -70,7 +70,7 @@ export async function updateTemplate(id: number | string, template: TemplateAdmi
   return await resp.json() as Template;
 }
 
-export async function createTemplate(template: TemplateAdmin): Promise<Template | undefined> {
+export async function create(template: TemplateAdmin): Promise<Template | undefined> {
   const resp = await fetch(`${API_BASE}/admin/templates`, { method: "PUT", body: JSON.stringify(template) });
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to create template", resp);
@@ -79,7 +79,7 @@ export async function createTemplate(template: TemplateAdmin): Promise<Template 
   return await resp.json() as Template;
 }
 
-export async function deleteTemplate(id: number | string): Promise<boolean> {
+export async function remove(id: number | string): Promise<boolean> {
   const resp = await fetch(`${API_BASE}/admin/templates/${id}`, { method: "DELETE" });
   if (!resp.ok) {
     await useMessagesStore().showErrorResponse("Failed to delete template", resp);

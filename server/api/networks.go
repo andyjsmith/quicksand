@@ -60,7 +60,8 @@ type NetworksResp struct {
 	Custom   []CustomNetworkResp `json:"custom"`
 }
 
-func (api *API) GetNetworks(w http.ResponseWriter, r *http.Request) {
+// ListNetworks lists all the networks without exposing the bridge.
+func (api *API) ListNetworks(w http.ResponseWriter, r *http.Request) {
 	customNetworks := config.Get().Networks.Custom
 	customNetworksResp := make([]CustomNetworkResp, len(customNetworks))
 	for i := range customNetworks {
@@ -90,4 +91,10 @@ func (api *API) ValidateNetwork(id string) bool {
 	}
 
 	return false
+}
+
+// ListNetworksAdmin returns the network configuration for all networks.
+func (api *API) ListNetworksAdmin(w http.ResponseWriter, r *http.Request) {
+	cfg := config.Get()
+	render.JSON(w, r, cfg.Networks)
 }
