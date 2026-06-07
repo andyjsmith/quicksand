@@ -1,0 +1,36 @@
+{
+  "$schema": "config.schema.json",
+  "networks": {
+    "management": {
+      "bridge": "",
+      "ip": ""
+    },
+    "isolated": {
+      "enabled": true
+    },
+    "internet": {
+      "enabled": true,
+      "bridge": "vmbr0"
+    },
+    "custom": [
+      {
+        "id": "1234asda",
+        "name": "HAZARD",
+        "bridge": "vmbr1",
+        "enabled": true
+      },
+      {
+        "id": "",
+        "name": "",
+        "bridge": "",
+        "enabled": false
+      }
+    ]
+  },
+  "deployments": {
+    "cleanup": {
+      "suspendAfter": 0,
+      "destroyAfter": 0
+    }
+  }
+}
