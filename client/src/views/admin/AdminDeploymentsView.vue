@@ -63,12 +63,11 @@ const destroyTimeoutUnit = ref("days");
         <Column field="name" header="Name"></Column>
         <Column field="user_id" header="User"></Column>
         <Column field="created_at" header="Created"></Column>
-        ...
       </DataTable>
     </template>
   </Card>
 
-  <Card style="background-color: #ff000020; border-color: #ff000020;">
+  <Card class="danger-card">
     <template #title>Danger Zone</template>
     <template #content>
       <Button label="Destroy all deployments" severity="danger" />

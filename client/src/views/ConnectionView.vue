@@ -14,6 +14,8 @@ import {
   mdiClipboardOutline,
   mdiDrag,
   mdiFullscreen,
+  mdiKeyboardOutline,
+  mdiTimerSand,
   mdiTrashCan,
   mdiVolumeHigh,
   mdiVolumeOff
@@ -81,7 +83,7 @@ const keyCombos: KeyCombo[] = [
 
 const selectedKeyCombo = ref<KeyCombo>(keyCombos[0]);
 
-let clipboard: Clipboard;
+let clipboard: Clipboard | undefined;
 
 const connectionDescription = computed<string>(() => {
   switch (connectionState.value) {
@@ -106,6 +108,10 @@ onUnmounted(() => {
   if (client.value) {
     client.value.disconnect();
   }
+
+  // Remove the global clipboard listeners so they don't keep firing (and
+  // triggering clipboard reads) on other screens after we navigate away.
+  clipboard?.uninstall();
 
   clearInterval(thumbnailInterval);
 });
@@ -145,7 +151,7 @@ async function typeClipboardText() {
 }
 
 function pasteClipboard() {
-  if (!client.value) return;
+  if (!client.value || !clipboard) return;
 
   clipboard.cache = {
     type: "text/plain",
@@ -155,7 +161,7 @@ function pasteClipboard() {
 }
 
 function copyClipboard() {
-  if (clipboard.cache && typeof clipboard.cache.data === "string") {
+  if (clipboard?.cache && typeof clipboard.cache.data === "string") {
     clipboardText.value = clipboard.cache.data;
   }
 }
@@ -225,6 +231,9 @@ function connect() {
 
   client.value = new Guacamole.Client(tunnel);
 
+  // Tear down any previous clipboard (e.g. on tunnel reconnect) before
+  // installing a new one, otherwise its global listeners stack up.
+  clipboard?.uninstall();
   clipboard = new Clipboard(client.value);
   clipboard.install();
 
@@ -279,7 +288,7 @@ function connect() {
         viewportEl.value.addEventListener("mouseenter", resize);
 
         if (client.value) {
-          clipboard.setRemoteClipboard();
+          clipboard?.setRemoteClipboard();
         }
 
         break;
@@ -499,76 +508,124 @@ function generateThumbnail(maxHeight = 216): string | null {
 
 <template>
   <div @mousemove="moveExpander" @mouseup="expanderMoving = false">
-    <div v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }" class="deployment-sidebar">
-      <div class="flex justify-between">
-        <RouterLink :to="`/deployments`">
-          <Button class="gap-1.5" label="Back" text>
-            <MdIcon :i="mdiArrowLeft" />
+    <aside
+      v-if="connectionState === states.CONNECTED" :class="{ 'expanded': sidebarExpanded }"
+      class="deployment-sidebar">
+      <!-- Header -->
+      <header class="sidebar-header">
+        <div class="flex items-center gap-3">
+          <div v-if="deployment?.template_icon" class="session-icon">
+            <img :src="deployment.template_icon" alt="Template icon" />
+          </div>
+          <div class="min-w-0">
+            <div class="truncate font-semibold text-base leading-tight">{{ deployment?.name ?? "Session" }}</div>
+            <div class="truncate text-xs opacity-60">{{ deployment?.template_name }}</div>
+          </div>
+        </div>
+        <div class="status-pill">
+          <span class="status-dot"></span>
+          Connected
+        </div>
+      </header>
+
+      <!-- Scrollable content -->
+      <div class="sidebar-content">
+        <div class="quick-actions">
+          <button v-tooltip.bottom="'Toggle Fullscreen'" class="action-tile" @click="toggleFullscreen">
+            <MdIcon :i="mdiFullscreen" size="1.4lh" />
+            <span>Fullscreen</span>
+          </button>
+          <button v-tooltip.bottom="'Take Screenshot'" class="action-tile" @click="downloadScreenshot">
+            <MdIcon :i="mdiCamera" size="1.4lh" />
+            <span>Screenshot</span>
+          </button>
+          <button
+            v-tooltip.bottom="volumeMuted ? 'Unmute Volume' : 'Mute Volume'"
+            :class="{ 'is-active': volumeMuted }" class="action-tile" @click="toggleVolumeMuted">
+            <MdIcon :i="volumeMuted ? mdiVolumeOff : mdiVolumeHigh" size="1.4lh" />
+            <span>{{ volumeMuted ? "Muted" : "Sound" }}</span>
+          </button>
+        </div>
+
+        <Accordion :value="['0']" multiple>
+          <AccordionPanel value="0">
+            <AccordionHeader>
+              <span class="accordion-title">
+                <MdIcon :i="mdiClipboardOutline" size="1.1lh" />
+                Clipboard
+              </span>
+            </AccordionHeader>
+            <AccordionContent>
+              <Textarea
+                v-model="clipboardText" auto-resize class="w-full" rows="3"
+                placeholder="Shared clipboard text…" />
+              <div class="grid grid-cols-3 gap-2 mt-2">
+                <Button label="Copy" severity="secondary" size="small" @click="copyClipboard" />
+                <Button label="Paste" severity="secondary" size="small" @click="pasteClipboard" />
+                <Button
+                  :disabled="currentlyTyping || !clipboardText" label="Type" size="small"
+                  @click="typeClipboardText" />
+              </div>
+              <p class="hint">Copy/Paste syncs the remote clipboard. Type sends the text as keystrokes.</p>
+            </AccordionContent>
+          </AccordionPanel>
+          <AccordionPanel value="1">
+            <AccordionHeader>
+              <span class="accordion-title">
+                <MdIcon :i="mdiKeyboardOutline" size="1.1lh" />
+                Keyboard
+              </span>
+            </AccordionHeader>
+            <AccordionContent>
+              <div class="flex gap-2">
+                <Select
+                  v-model="selectedKeyCombo" :options="keyCombos" class="flex-1" option-label="name"
+                  placeholder="Select a key combo" />
+                <Button
+                  :disabled="currentlyTyping" label="Send"
+                  @click="sendKeyCombo(selectedKeyCombo.value);" />
+              </div>
+              <p class="hint">Sends a key combination the browser would otherwise intercept.</p>
+            </AccordionContent>
+          </AccordionPanel>
+        </Accordion>
+      </div>
+
+      <!-- Footer -->
+      <footer class="sidebar-footer">
+        <RouterLink class="flex-1" to="/deployments">
+          <Button class="w-full gap-1.5" severity="secondary">
+            <MdIcon :i="mdiArrowLeft" size="1lh" />
             Exit Session
           </Button>
         </RouterLink>
-        <Button class="gap-1.5" label="Back" severity="danger" text @click="destroy($event)">
-          <MdIcon :i="mdiTrashCan" />
-          Destroy
+        <Button v-tooltip.top="'Destroy Deployment'" severity="danger" outlined @click="destroy($event)">
+          <MdIcon :i="mdiTrashCan" size="1lh" />
         </Button>
-      </div>
-      <hr class="mt-2 mb-4 opacity-20">
-      <div class="flex justify-evenly">
-        <Button v-tooltip.bottom="'Toggle Fullscreen'" label="Fullscreen" @click="toggleFullscreen">
-          <MdIcon :i="mdiFullscreen" />
-        </Button>
-        <Button v-tooltip.bottom="'Take Screenshot'" label="Take Screenshot" @click="downloadScreenshot">
-          <MdIcon :i="mdiCamera" />
-        </Button>
-        <Button v-tooltip.bottom="'Mute Volume'" label="Mute Volume" @click="toggleVolumeMuted">
-          <MdIcon v-if="volumeMuted" :i="mdiVolumeHigh" />
-          <MdIcon v-else :i="mdiVolumeOff" />
-        </Button>
-        <Button v-tooltip.bottom="'Clipboard Sharing'" label="Clipboard Sharing">
-          <MdIcon :i="mdiClipboardOutline" />
-        </Button>
-      </div>
-      <hr class="mt-4 mb-4 opacity-20">
-      <Accordion :value="['0']" multiple>
-        <AccordionPanel value="0">
-          <AccordionHeader>Clipboard</AccordionHeader>
-          <AccordionContent>
-            <div><Textarea v-model="clipboardText" class="w-full" type="text" /></div>
-            <Button label=" Copy" @click="copyClipboard"></Button>
-            <Button label="Paste" @click="pasteClipboard"></Button>
-            <Button :disabled="currentlyTyping || !clipboardText" label="Type" @click="typeClipboardText"></Button>
-          </AccordionContent>
-        </AccordionPanel>
-        <AccordionPanel value="1">
-          <AccordionHeader>Keyboard</AccordionHeader>
-          <AccordionContent>
-            <div class="flex gap-2">
-              <Select v-model="selectedKeyCombo" :options="keyCombos" class="w-full md:w-14rem" option-label="name" placeholder="Select a Key Combo" />
-              <Button :disabled="currentlyTyping" label="Send" @click="sendKeyCombo(selectedKeyCombo.value);"></Button>
-            </div>
-          </AccordionContent>
-        </AccordionPanel>
-      </Accordion>
-    </div>
-    <div v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }" :style="{ 'top': expanderOffset + 'px' }" class="expander">
-      <div ref="draggerEl" class="dragger" @mousedown="expanderMoving = true">
+      </footer>
+    </aside>
+
+    <div
+      v-if="connectionState === states.CONNECTED" ref="expanderEl" :class="{ 'expanded': sidebarExpanded }"
+      :style="{ 'top': expanderOffset + 'px' }" class="expander">
+      <div ref="draggerEl" v-tooltip.right="'Drag to reposition'" class="dragger" @mousedown="expanderMoving = true">
         <MdIcon :i="mdiDrag" />
       </div>
-      <div class="cursor-pointer" @click="sidebarExpanded = !sidebarExpanded">
-        <div v-if="sidebarExpanded">
-          <MdIcon :i="mdiChevronLeft" />
-        </div>
-        <div v-else>
-          <MdIcon :i="mdiChevronRight" />
-        </div>
-      </div>
+      <button class="expander-toggle" @click="sidebarExpanded = !sidebarExpanded">
+        <MdIcon :i="sidebarExpanded ? mdiChevronLeft : mdiChevronRight" />
+      </button>
     </div>
 
     <div v-if="connectionState !== states.CONNECTED" class="connection-status-container">
       <div class="connection-status">
-        <div class="text-2xl">{{ connectionDescription }}</div>
-        <ProgressBar v-if="connectionState === states.CONNECTING || connectionState === states.WAITING" class="mt-2" mode="indeterminate" style="height: 0.5rem;" />
-        <div v-if="errorMessage" class="mt-2">{{ errorMessage }}</div>
+        <div class="status-spinner" :class="{ 'is-error': connectionState === states.CLIENT_ERROR || connectionState === states.TUNNEL_ERROR }">
+          <MdIcon :i="mdiTimerSand" size="2lh" />
+        </div>
+        <div class="text-xl font-semibold">{{ connectionDescription }}</div>
+        <ProgressBar
+          v-if="connectionState === states.CONNECTING || connectionState === states.WAITING"
+          class="w-full mt-1" mode="indeterminate" style="height: 0.35rem;" />
+        <div v-if="errorMessage" class="text-sm opacity-70 text-center">{{ errorMessage }}</div>
       </div>
     </div>
 
@@ -594,60 +651,242 @@ body,
   border: none;
 }
 
-.expander {
-  position: absolute;
-  z-index: 101;
-  padding: 0.2rem 0;
-  left: 0;
-  background-color: rgba(39, 39, 39, 0.9);
-  width: 1.8rem;
-  text-align: center;
-  border-top-right-radius: 0.5rem;
-  border-bottom-right-radius: 0.5rem;
-  user-select: none;
-  transition: left 0.2s;
-}
-
-.expander.expanded {
-  left: 25rem;
-}
-
-.dragger {
-  cursor: move;
-}
-
+/* ---------- Sidebar ---------- */
 .deployment-sidebar {
   position: absolute;
   top: 0;
-  left: -25rem;
+  left: -23rem;
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  width: 25rem;
-  background-color: rgba(39, 39, 39, 0.9);
+  width: 23rem;
   z-index: 101;
-  transition: left 0.2s;
-  padding: 1rem
+  background-color: color-mix(in srgb, var(--p-content-background), transparent 8%);
+  backdrop-filter: blur(16px);
+  border-right: 1px solid var(--p-content-border-color);
+  box-shadow: 0 0 40px rgba(0, 0, 0, 0.45);
+  transition: left 0.2s ease;
 }
 
 .deployment-sidebar.expanded {
   left: 0;
 }
 
+.sidebar-header {
+  padding: 1rem;
+  border-bottom: 1px solid var(--p-content-border-color);
+}
+
+.session-icon {
+  flex: 0 0 auto;
+  height: 2.5rem;
+  width: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.session-icon img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.75rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--p-green-400, #4ade80);
+  background-color: color-mix(in srgb, var(--p-green-400, #4ade80), transparent 88%);
+}
+
+.status-dot {
+  height: 0.5rem;
+  width: 0.5rem;
+  border-radius: 999px;
+  background-color: currentColor;
+  box-shadow: 0 0 0 0 currentColor;
+  animation: status-pulse 2s infinite;
+}
+
+@keyframes status-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor, transparent 30%); }
+  70% { box-shadow: 0 0 0 0.4rem transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.sidebar-content {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+/* ---------- Quick actions ---------- */
+.quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.action-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.75rem 0.25rem;
+  border-radius: 0.7rem;
+  border: 1px solid var(--p-content-border-color);
+  background-color: transparent;
+  color: var(--p-text-color);
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.action-tile:hover {
+  background-color: var(--p-highlight-background);
+  border-color: transparent;
+}
+
+.action-tile.is-active {
+  color: var(--p-primary-color);
+  border-color: color-mix(in srgb, var(--p-primary-color), transparent 60%);
+}
+
+/* ---------- Accordion ---------- */
+.accordion-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.deployment-sidebar :deep(.p-accordionpanel) {
+  border: none;
+}
+
+.deployment-sidebar :deep(.p-accordionheader) {
+  padding: 0.6rem 0.25rem;
+  font-weight: 600;
+}
+
+.deployment-sidebar :deep(.p-accordioncontent-content) {
+  padding: 0.25rem 0.25rem 0.75rem;
+  background: transparent;
+}
+
+.hint {
+  margin: 0.6rem 0 0;
+  font-size: 0.7rem;
+  line-height: 1.3;
+  opacity: 0.55;
+}
+
+/* ---------- Footer ---------- */
+.sidebar-footer {
+  display: flex;
+  gap: 0.5rem;
+  padding: 1rem;
+  border-top: 1px solid var(--p-content-border-color);
+}
+
+/* ---------- Expander tab ---------- */
+.expander {
+  position: absolute;
+  z-index: 101;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.35rem 0;
+  width: 1.9rem;
+  background-color: color-mix(in srgb, var(--p-content-background), transparent 8%);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--p-content-border-color);
+  border-left: none;
+  border-top-right-radius: 0.6rem;
+  border-bottom-right-radius: 0.6rem;
+  user-select: none;
+  transition: left 0.2s ease;
+}
+
+.expander.expanded {
+  left: 23rem;
+}
+
+.dragger {
+  cursor: move;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+
+.dragger:hover {
+  opacity: 1;
+}
+
+.expander-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.15rem;
+  padding: 0.15rem 0;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--p-text-color);
+  cursor: pointer;
+  transition: color 0.15s;
+}
+
+.expander-toggle:hover {
+  color: var(--p-primary-color);
+}
+
+/* ---------- Connection status overlay ---------- */
 .connection-status-container {
   position: absolute;
-  height: 100vh;
-  width: 100vw;
+  inset: 0;
   z-index: 101;
-  background-color: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(4px);
 }
 
 .connection-status {
-  position: absolute;
-  z-index: 101;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  background-color: rgba(0, 0, 0, 0.9);
-  padding: 1rem;
-  border-radius: 0.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 18rem;
+  max-width: 90vw;
+  padding: 2rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.75rem;
+  background-color: var(--p-content-background);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.status-spinner {
+  color: var(--p-primary-color);
+  animation: status-spin 2.4s ease-in-out infinite;
+}
+
+.status-spinner.is-error {
+  color: var(--p-red-400, #f87171);
+  animation: none;
+}
+
+@keyframes status-spin {
+  0% { transform: rotate(0deg); }
+  50% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
 }
 </style>

@@ -21,7 +21,7 @@ export const useDeploymentsStore = defineStore("deployments", () => {
     return deployments.value.length;
   });
 
-  return { deployments, clear, update, count };
+  return { deployments, loading, clear, update, count };
 });
 
 if (import.meta.hot) {

@@ -90,6 +90,16 @@
   margin-bottom: 2rem;
 }
 
+/* Card variant for destructive/danger sections */
+.danger-card.p-card {
+  border-color: color-mix(in srgb, var(--p-red-500, #ef4444), transparent 65%);
+  background-color: color-mix(in srgb, var(--p-red-500, #ef4444), transparent 92%);
+}
+
+.danger-card.p-card .p-card-title {
+  color: var(--p-red-400, #f87171);
+}
+
 a > .p-card {
   margin-bottom: 0;
 }

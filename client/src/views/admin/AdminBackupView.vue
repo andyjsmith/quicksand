@@ -67,7 +67,7 @@ function onRestoreFileSelect(event: FileUploadSelectEvent) {
     </template>
   </Card>
 
-  <Card style="background-color: #ff000020; border-color: #ff000020;">
+  <Card class="danger-card">
     <template #title>Restore</template>
     <template #content>
       Restore a backup of your database and configuration. All existing configuration will be deleted.

@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import MdIcon from "@/components/MdIcon.vue";
 import { timeAgo } from "@/helpers";
-import type { Template } from "@/models";
 import { mdiCheck, mdiClose, mdiPlus } from "@mdi/js";
 import Button from "primevue/button";
 import Card from "primevue/card";
@@ -22,14 +21,17 @@ const formattedTime = (time: string) => timeAgo(new Date().getTime() - new Date(
 
 <template>
   <Card>
-    <template #title>Templates
-      <Button label="Create Template" @click="$router.push('/admin/templates/new')">
-        <MdIcon :i="mdiPlus" size="1lh" />
-        Create Template
-      </Button>
+    <template #title>
+      <div class="flex items-center justify-between gap-4">
+        <span>Templates</span>
+        <Button class="gap-1.5" @click="$router.push('/admin/templates/new')">
+          <MdIcon :i="mdiPlus" size="1lh" />
+          Create Template
+        </Button>
+      </div>
     </template>
     <template #content>
-      <p>All templates are available below. Click a template to edit it or remove it.</p>
+      <p class="mb-4">All templates are available below. Click a template to edit it or remove it.</p>
       <DataTable
         :value="templates.templates" removable-sort selection-mode="single"
         @row-select="e => $router.push(`/admin/templates/${e.data.id}`)">

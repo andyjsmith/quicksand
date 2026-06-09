@@ -22,11 +22,7 @@ class Clipboard {
     window.addEventListener("load", this.update, true);
     window.addEventListener("copy", this.update);
     window.addEventListener("cut", this.update);
-    window.addEventListener("focus", (e) => {
-      if (e.target === window) {
-        this.update();
-      }
-    }, true);
+    window.addEventListener("focus", this.onFocus, true);
   }
 
   uninstall() {
@@ -34,12 +30,19 @@ class Clipboard {
     window.removeEventListener("load", this.update, true);
     window.removeEventListener("copy", this.update);
     window.removeEventListener("cut", this.update);
-    window.removeEventListener("focus", (e) => {
-      if (e.target === window) {
-        this.update();
-      }
-    }, true);
+    window.removeEventListener("focus", this.onFocus, true);
   }
+
+  /**
+   * Sync the remote clipboard with the browser's clipboard when the window
+   * itself regains focus. Stored as a stable reference so it can be removed
+   * again in {@link uninstall}.
+   */
+  onFocus = (e: FocusEvent) => {
+    if (e.target === window) {
+      this.update();
+    }
+  };
 
   /**
    * Set the remote clipboard to the contents of the browser's clipboard
@@ -75,22 +78,41 @@ class Clipboard {
   }
 
   /**
+   * Whether the browser will let us read the clipboard automatically (i.e. not
+   * in response to an explicit user paste) without showing a prompt.
+   *
+   * This is gated behind the `clipboard-read` permission, which only Chromium
+   * implements. Firefox doesn't support the query (it throws) and would instead
+   * pop up a native "Paste" context menu on every focus/copy event, so we treat
+   * an unsupported query as "not allowed" and skip the automatic read entirely.
+   */
+  async canAutoReadClipboard(): Promise<boolean> {
+    if (!navigator.clipboard?.readText) return false;
+    if (!navigator.permissions?.query) return false;
+
+    try {
+      const status = await navigator.permissions.query({ name: "clipboard-read" as PermissionName });
+      return status.state === "granted" || status.state === "prompt";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /**
    * Get the text from the browser's clipboard
    * @returns Promise<ClipboardData | undefined>
    */
   async getLocalClipboard(): Promise<ClipboardData | undefined> {
-    if (navigator.clipboard && navigator.clipboard.readText) {
-      let text;
-      try {
-        text = await navigator.clipboard.readText();
-      } catch (_) {
-        return undefined;
-      }
+    if (!(await this.canAutoReadClipboard())) return undefined;
 
+    try {
+      const text = await navigator.clipboard.readText();
       return {
         type: "text/plain",
         data: text
       };
+    } catch (_) {
+      return undefined;
     }
   }
 

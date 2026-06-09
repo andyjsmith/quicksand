@@ -117,8 +117,8 @@ const pageTitle = computed(() => {
     <div class="flex gap-8 items-start md:flex-row flex-col">
       <Menu :model="items" class="admin-menu">
         <template #item="{ item }">
-          <RouterLink :to="item.route" class="p-menu-item-link gap-2">
-            <MdIcon v-if="item.icon" :i="item.icon" size="20" />
+          <RouterLink :to="item.route" class="p-menu-item-link gap-2.5">
+            <MdIcon v-if="item.icon" :i="item.icon" size="1.2lh" />
             {{ item.label }}
           </RouterLink>
         </template>
@@ -133,10 +133,48 @@ const pageTitle = computed(() => {
 </template>
 
 <style>
+.admin-menu {
+  min-width: 15rem;
+  align-self: flex-start;
+  position: sticky;
+  top: 1.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: 0.8rem;
+  background-color: var(--p-content-background);
+}
+
+.admin-menu .p-menu-list {
+  gap: 0.15rem;
+}
+
+.admin-menu .p-menu-submenu-label {
+  padding: 0.85rem 0.7rem 0.35rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.5;
+}
+
+.admin-menu .p-menu-item-content {
+  border-radius: 0.6rem;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.admin-menu .p-menu-item-link {
+  padding: 0.55rem 0.7rem;
+}
+
+.admin-menu .p-menu-item:not(.p-highlight):not(.p-disabled) > .p-menu-item-content:hover {
+  background: var(--p-highlight-background);
+}
+
 .admin-menu .p-menu-item:not(.p-highlight):not(.p-disabled):not(:first-of-type) > .p-menu-item-content:has(a.router-link-active),
 .admin-menu .p-menu-item:not(.p-highlight):not(.p-disabled):first-of-type > .p-menu-item-content:has(a.router-link-exact-active) {
-  color: var(--p-menu-item-focus-color);
-  background: var(--p-menu-item-focus-background);
+  color: var(--p-primary-color);
+  background: var(--p-highlight-background);
+  font-weight: 600;
 }
 </style>
 
