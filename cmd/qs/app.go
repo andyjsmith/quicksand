@@ -77,6 +77,8 @@ func newApp() *cli.Command {
 					&cli.BoolFlag{Name: "no-agent", Usage: "deploy without the agent network, fully isolated from Quicksand"},
 					&cli.StringFlag{Name: "url", Usage: "open `URL` in the VM's app, for templates that open links"},
 					&cli.BoolFlag{Name: "no-wait", Usage: "return once the deployment has started"},
+					&cli.BoolFlag{Name: "shell", Aliases: []string{"s"}, Usage: "open a shell in the VM once it has booted, like qs shell"},
+					&cli.BoolFlag{Name: "rm", Usage: "with --shell, destroy the VM and its disks when you leave the shell"},
 				},
 				Action:        cmdDeploy,
 				ShellComplete: completeArgs(map[string]argKind{"network": argNetwork}, argTemplate),

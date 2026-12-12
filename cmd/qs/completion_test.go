@@ -55,6 +55,7 @@ func TestCompletion(t *testing.T) {
 		{[]string{"deploy", "-network"}, []string{"default", "isolated"}},
 		{[]string{"deploy", "--name", "x", "--network"}, []string{"default", "isolated"}},
 		{[]string{"deploy", "--no-wait"}, []string{"debian", "win10"}},
+		{[]string{"deploy", "-s"}, []string{"debian", "win10"}},
 		{[]string{"deploy", "debian"}, []string{"debian", "win10"}},
 		{[]string{"deploy", "--name"}, nil}, // free text
 		{[]string{"shell"}, []string{"scratch", "web1", "web2"}},

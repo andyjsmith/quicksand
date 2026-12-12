@@ -79,7 +79,7 @@ template's ID names it too: with only `win10-2e1782` deployed from `win10`,
 | --- | --- |
 | `qs ls [-a]` | Your VMs (`-a`: everyone's, for administrators) |
 | `qs templates`, `qs networks` | What you can deploy, and onto which networks |
-| `qs deploy [options] <template>` | Deploy and wait until ready. Options: `--name`, `--cpus`, `--memory` (MiB), `--network`, `--no-agent` (no agent NIC: the VM is isolated from Quicksand), `--url` (open a link in the VM's app, for templates that open links), `--no-wait` |
+| `qs deploy [options] <template>` | Deploy and wait until ready. Options: `--name`, `--cpus`, `--memory` (MiB), `--network`, `--no-agent` (no agent NIC: the VM is isolated from Quicksand), `--url` (open a link in the VM's app, for templates that open links), `--no-wait`, `-s`/`--shell` (open a shell in it once it has booted, see [Shells](#shells)), `--rm` (with `-s`: destroy the VM when you leave the shell) |
 | `qs start\|shutdown\|stop\|reboot\|reset\|suspend\|resume\|hibernate <vm>` | Power actions (`start` also resumes a hibernated VM) |
 | `qs destroy [-y] <vm>` | Destroy a VM and its disks |
 | `qs extend <vm>` | Push back a VM's expiry, where the server's `expiry` settings allow it |
@@ -128,6 +128,26 @@ commands, or more output, use `qs shell` instead, which streams.
 Linux, PowerShell on Windows (cmd.exe on releases before Windows 10 1809,
 which lack pseudo-consoles). The shell starts in the guest's files
 directory. Exit it as usual to return.
+
+`qs deploy -s <template>` deploys a VM, waits for it to boot and opens the
+same shell in it, then exits with the shell's exit code. The VM keeps running
+after you leave the shell. VMs without an agent open their serial console
+(see below), as do those whose agent doesn't answer within five minutes.
+
+Add `--rm` for a temporary VM, which is destroyed with its disks, without
+asking, when you leave the shell:
+
+```sh
+qs deploy -s --rm debian
+echo 'uname -a' | qs deploy -s --rm debian    # run a script from stdin
+```
+
+It's also destroyed if it fails to deploy or boot, if you press Ctrl-C before
+the shell opens, or if you close the terminal. If the connection to the shell
+is lost instead (the network drops, or the guest crashes), the VM is
+kept, so you can reconnect with `qs shell` or remove it with `qs destroy`.
+Serial consoles can't tell the difference: the VM is destroyed however the
+console ends.
 
 `qs shell <vm> <command...>` runs one command through the guest's shell
 (`sh -c`, or `cmd /c` on Windows) and exits with its exit code. Like `ssh`,

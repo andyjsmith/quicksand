@@ -470,6 +470,12 @@ func cmdDeploy(ctx context.Context, cmd *cli.Command) error {
 	if cmd.NArg() != 1 {
 		return errors.New("usage: qs deploy [options] <template>")
 	}
+	if cmd.Bool("shell") && cmd.Bool("no-wait") {
+		return errors.New("--shell needs to wait for the VM; it can't be used with --no-wait")
+	}
+	if cmd.Bool("rm") && !cmd.Bool("shell") {
+		return errors.New("--rm destroys the VM when its shell ends; it needs --shell")
+	}
 	c, err := signedIn()
 	if err != nil {
 		return err
@@ -484,6 +490,13 @@ func cmdDeploy(ctx context.Context, cmd *cli.Command) error {
 	if u := cmd.String("url"); u != "" {
 		req["url"] = u
 	}
+	var signals <-chan os.Signal
+	if cmd.Bool("rm") {
+		// From before the VM exists, so that it's never left behind.
+		var stop func()
+		signals, stop = catchSignals()
+		defer stop()
+	}
 	var v vm
 	if err := c.do("POST", "/api/vms", req, &v); err != nil {
 		return err
@@ -492,11 +505,36 @@ func cmdDeploy(ctx context.Context, cmd *cli.Command) error {
 	if cmd.Bool("no-wait") {
 		return nil
 	}
-	return waitDeployed(c, v)
+	if !cmd.Bool("shell") {
+		_, err := waitDeployed(c, v)
+		return err
+	}
+	session := func() (int, error) {
+		v, err := waitDeployed(c, v)
+		if err != nil {
+			return 0, err
+		}
+		if v, err = waitShell(c, v, shellBootTimeout); err != nil {
+			return 0, err
+		}
+		return openShell(c, v, "", shellOptions{})
+	}
+	var code int
+	if cmd.Bool("rm") {
+		code, err = runTemporary(c, v, signals, session)
+	} else {
+		code, err = session()
+	}
+	if err != nil {
+		return err
+	}
+	exit(code)
+	return nil
 }
 
-// waitDeployed polls a deployment until it's ready or failed.
-func waitDeployed(c *client, v vm) error {
+// waitDeployed polls a deployment until it's ready or failed, and returns
+// the VM as it is then.
+func waitDeployed(c *client, v vm) (vm, error) {
 	tty := term.IsTerminal(int(os.Stderr.Fd()))
 	last := ""
 	for v.State == "deploying" {
@@ -505,7 +543,7 @@ func waitDeployed(c *client, v vm) error {
 		// their old values.
 		var now vm
 		if err := c.do("GET", "/api/vms/"+url.PathEscape(v.ID), nil, &now); err != nil {
-			return err
+			return v, err
 		}
 		v = now
 		line := fmt.Sprintf("%3d%% %s", int(v.Progress*100), v.Step)
@@ -522,10 +560,10 @@ func waitDeployed(c *client, v vm) error {
 		fmt.Fprint(os.Stderr, "\r\033[K")
 	}
 	if v.State == "failed" {
-		return fmt.Errorf("deployment failed: %s", v.Error)
+		return v, fmt.Errorf("deployment failed: %s", v.Error)
 	}
 	fmt.Fprintf(os.Stderr, "%s is ready.\n", v.Name)
-	return nil
+	return v, nil
 }
 
 // findVM resolves a VM by Quicksand ID, Proxmox VM ID or name.
