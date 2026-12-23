@@ -308,6 +308,10 @@ type PVE struct {
 	// token its VM privileges on /pool/<pool>: Proxmox deletes a VM's own
 	// ACL entries when the VM is destroyed, but pool permissions persist.
 	Pool string `json:"pool"`
+	// NodeAddresses says where nodes are reached that aren't the one URL
+	// points to, by their names. Slipstream needs it, as it connects to the
+	// node a VM is on.
+	NodeAddresses map[string]string `json:"nodeAddresses"`
 }
 
 type VMIDRange struct {

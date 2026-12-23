@@ -65,6 +65,12 @@
         "pool": {
           "type": "string",
           "description": "Resource pool deployed VMs are created in. Grant the API token its VM privileges on /pool/<pool>. Required to deploy templates."
+        },
+        "nodeAddresses": {
+          "type": "object",
+          "additionalProperties": { "type": "string" },
+          "description": "Host names or IP addresses of cluster nodes other than the one in url, by node name. Slipstream consoles need them, as they connect to the node the VM is on.",
+          "examples": [{ "pve2": "10.0.0.12" }]
         }
       }
     },

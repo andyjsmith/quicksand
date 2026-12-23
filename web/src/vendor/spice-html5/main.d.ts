@@ -6,7 +6,8 @@ export interface SpiceMainConnOptions {
   screen_id?: string
   message_id?: string
   dump_id?: string
-  onerror?: (this: SpiceMainConn, e: Error | Event) => void
+  /** Called by the channel it happened on. */
+  onerror?: (this: { type?: number }, e: Error | Event) => void
   onagent?: (this: SpiceMainConn, sc: SpiceMainConn) => void
   onsuccess?: (this: SpiceMainConn) => void
 }

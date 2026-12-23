@@ -2,9 +2,9 @@
 //
 // A console session is created through the API, which fetches a short-lived
 // ticket from Proxmox and returns an opaque session ID. The browser then
-// opens one or more websockets for that ID; each is relayed byte-for-byte to
-// a fresh upstream connection. The browser speaks the display protocol
-// (SPICE, RFB) itself; the server only provides transport.
+// opens one or more websockets for that ID; each is carried to a fresh upstream
+// connection, byte for byte for SPICE and VNC. The browser speaks the display
+// protocol (SPICE, RFB, Slipstream) itself; the server only provides transport.
 package console
 
 import (
@@ -16,6 +16,8 @@ import (
 	"net"
 	"sync"
 	"time"
+
+	"github.com/coder/websocket"
 )
 
 type Protocol string
@@ -23,10 +25,27 @@ type Protocol string
 const (
 	Spice Protocol = "spice"
 	VNC   Protocol = "vnc"
+	// Slipstream is only there on VMs whose QEMU shares its display with it.
+	Slipstream Protocol = "slipstream"
 )
 
+// Upstream is a connection to a guest display.
+type Upstream interface {
+	io.Closer
+	// Serve carries the connection over ws until either side closes, and
+	// closes both.
+	Serve(ctx context.Context, ws *websocket.Conn)
+}
+
+// Stream is an Upstream whose bytes go over the websocket as they are.
+type Stream struct{ net.Conn }
+
+func (s Stream) Serve(ctx context.Context, ws *websocket.Conn) {
+	Relay(websocket.NetConn(ctx, ws, websocket.MessageBinary), s.Conn)
+}
+
 // Dialer opens a new upstream connection for a session.
-type Dialer func(ctx context.Context) (net.Conn, error)
+type Dialer func(ctx context.Context) (Upstream, error)
 
 type Session struct {
 	ID       string
@@ -83,7 +102,7 @@ func (m *Manager) Create(owner int64, protocol Protocol, password, title string,
 
 // Open dials a new upstream connection for the session with the given ID,
 // which must have been issued to owner.
-func (m *Manager) Open(ctx context.Context, id string, owner int64) (*Session, net.Conn, error) {
+func (m *Manager) Open(ctx context.Context, id string, owner int64) (*Session, Upstream, error) {
 	m.mu.Lock()
 	m.sweep()
 	s, ok := m.sessions[id]

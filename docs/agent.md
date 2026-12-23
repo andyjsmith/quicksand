@@ -174,7 +174,7 @@ All endpoints require the authenticated TLS connection described above.
   a `seq` that changes with it; when `seq` is still `after`, waits up to `wait`
   seconds (at most 25) for a change first. `PUT /v1/clipboard` with
   `{ "text": "..." }` sets it. Consoles use these when their protocol can't
-  share the clipboard (VNC, or SPICE without spice-vdagent): copies in the guest
+  share the clipboard (VNC, Slipstream, or SPICE without spice-vdagent): copies in the guest
   reach the user's clipboard, and the user's clipboard reaches the guest only
   when they press Ctrl+V in the console. On Windows the agent reaches the
   console session's clipboard through a helper copy of itself; on Linux it runs
@@ -210,7 +210,7 @@ the protocol can't resize the guest itself. The response gives the size
 set, the `adapter` used, and whether it was `exact`; widths are rounded down
 to a multiple of 8, and sizes kept between 640×480 and 8192×8192.
 
-**Windows.** The console uses the agent over VNC (QEMU's resize requests
+**Windows.** The console uses the agent over VNC and Slipstream (QEMU's resize requests
 don't reach a Windows guest) and over SPICE until the SPICE agent connects.
 The agent runs as a service in session 0, which has no access to the screen,
 so for each change it starts a copy of itself (`quicksand-agent set-display
@@ -228,7 +228,7 @@ virtio-win's `viogpuap` do:
 
 **Linux.** With a `virtio` or `qxl` display, the console protocols resize
 Linux desktops exactly on their own: QEMU passes the client's size to the
-virtual GPU (from VNC, or from SPICE through spice-vdagent), and the desktop
+virtual GPU (from VNC or Slipstream, or from SPICE through spice-vdagent), and the desktop
 follows it. GNOME follows it by itself; on other X11 desktops (a bare
 Openbox session, say) the agent does: it keeps each display on its preferred
 mode, which is the console's size, and restarts spice-vdagent when the

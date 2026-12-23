@@ -14,6 +14,7 @@ import (
 	"quicksand/internal/auth"
 	"quicksand/internal/console"
 	"quicksand/internal/pve"
+	"quicksand/internal/slipstream"
 	"quicksand/internal/store"
 )
 
@@ -28,6 +29,9 @@ type createConsoleResponse struct {
 	Title    string           `json:"title"`
 	// Path is the websocket path the browser client connects to.
 	Path string `json:"path"`
+	// Clipboard is whether Slipstream can share the guest's clipboard and
+	// should. The Quicksand agent does it better where there is one.
+	Clipboard bool `json:"clipboard,omitempty"`
 }
 
 func (s *Server) handleCreateConsole(w http.ResponseWriter, r *http.Request) {
@@ -67,7 +71,9 @@ func (s *Server) handleCreateConsole(w http.ResponseWriter, r *http.Request) {
 			writeServiceError(w, err)
 			return
 		}
-		dial := func(ctx context.Context) (net.Conn, error) { return pve.DialSpice(ctx, t) }
+		dial := func(ctx context.Context) (console.Upstream, error) {
+			return stream(pve.DialSpice(ctx, t))
+		}
 		sess = s.consoles.Create(owner, console.Spice, t.Password, vm.Name, 0, s.inUse(vm.ID, dial))
 	case console.VNC:
 		t, err := s.pve.VNCProxy(r.Context(), vm.Node, vm.VMID)
@@ -76,42 +82,68 @@ func (s *Server) handleCreateConsole(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		node, vmid := vm.Node, vm.VMID
-		dial := func(ctx context.Context) (net.Conn, error) { return s.pve.DialVNC(ctx, node, vmid, t) }
+		dial := func(ctx context.Context) (console.Upstream, error) {
+			return stream(s.pve.DialVNC(ctx, node, vmid, t))
+		}
 		// vncproxy serves exactly one connection.
 		sess = s.consoles.Create(owner, console.VNC, t.Password, vm.Name, 1, s.inUse(vm.ID, dial))
+	case console.Slipstream:
+		node, vmid := vm.Node, vm.VMID
+		dial := func(ctx context.Context) (console.Upstream, error) {
+			conn, err := s.pve.DialSlipstream(ctx, node, vmid)
+			if err != nil {
+				return nil, err
+			}
+			return conn, nil
+		}
+		// The server logs in, so there is no password for the browser.
+		sess = s.consoles.Create(owner, console.Slipstream, "", vm.Name, 1, s.inUse(vm.ID, dial))
 	}
 	slog.Info("console session created", "vm", vm.ID, "vmid", strconv.Itoa(vm.VMID), "protocol", req.Protocol)
 	writeJSON(w, http.StatusCreated, createConsoleResponse{
-		ID:       sess.ID,
-		Protocol: sess.Protocol,
-		Password: sess.Password,
-		Title:    sess.Title,
-		Path:     "/api/console/" + sess.ID + "/ws",
+		ID:        sess.ID,
+		Protocol:  sess.Protocol,
+		Password:  sess.Password,
+		Title:     sess.Title,
+		Path:      "/api/console/" + sess.ID + "/ws",
+		Clipboard: req.Protocol == console.Slipstream && view.SharesClipboard && view.Agent == nil,
 	})
+}
+
+func stream(conn net.Conn, err error) (console.Upstream, error) {
+	if err != nil {
+		return nil, err
+	}
+	return console.Stream{Conn: conn}, nil
 }
 
 // inUse wraps a console's dialer so the VM counts as in use while its
 // connections are open.
 func (s *Server) inUse(vmID string, dial console.Dialer) console.Dialer {
-	return func(ctx context.Context) (net.Conn, error) {
+	return func(ctx context.Context) (console.Upstream, error) {
 		conn, err := dial(ctx)
 		if err != nil {
 			return nil, err
 		}
-		return &usedConn{Conn: conn, done: s.vms.Use(vmID)}, nil
+		return &usedUpstream{Upstream: conn, done: s.vms.Use(vmID)}, nil
 	}
 }
 
-// usedConn is a connection that marks its VM as no longer in use (through
-// done) when it closes.
-type usedConn struct {
-	net.Conn
+// usedUpstream is a connection that marks its VM as no longer in use (through
+// done) when it ends.
+type usedUpstream struct {
+	console.Upstream
 	done func()
 }
 
-func (c *usedConn) Close() error {
-	c.done()
-	return c.Conn.Close()
+func (u *usedUpstream) Serve(ctx context.Context, ws *websocket.Conn) {
+	defer u.done()
+	u.Upstream.Serve(ctx, ws)
+}
+
+func (u *usedUpstream) Close() error {
+	u.done()
+	return u.Upstream.Close()
 }
 
 func (s *Server) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
@@ -127,7 +159,15 @@ func (s *Server) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusConflict, err)
 		return
 	case err != nil:
-		slog.Warn("console upstream dial failed", "err", err)
+		slog.Warn("console upstream dial failed", "protocol", sess.Protocol, "err", err)
+		if sess.Protocol == console.Slipstream {
+			// Browsers don't show a page why a websocket was refused, and
+			// here the reason is worth telling (another version, say).
+			if ws, err2 := websocket.Accept(w, r, nil); err2 == nil {
+				ws.Close(slipstream.CloseStatus(err))
+			}
+			return
+		}
 		writeError(w, http.StatusBadGateway, err)
 		return
 	}
@@ -139,6 +179,6 @@ func (s *Server) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
 	}
 	ws.SetReadLimit(-1)
 	started := time.Now()
-	console.Relay(websocket.NetConn(r.Context(), ws, websocket.MessageBinary), upstream)
+	upstream.Serve(r.Context(), ws)
 	slog.Debug("console connection closed", "protocol", sess.Protocol, "duration", time.Since(started))
 }

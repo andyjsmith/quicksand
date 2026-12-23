@@ -32,6 +32,12 @@ const RESIZE_DEBOUNCE_MS = 250
 // keystroke (inputs channel) makes the guest application paste.
 const PASTE_KEY_DELAY_MS = 50
 
+const ESSENTIAL_CHANNELS = [
+  Constants.SPICE_CHANNEL_MAIN!,
+  Constants.SPICE_CHANNEL_DISPLAY!,
+  Constants.SPICE_CHANNEL_INPUTS!,
+]
+
 let nextScreenId = 0
 
 /** A SPICE console using the vendored spice-html5 client. */
@@ -138,12 +144,16 @@ export class SpiceDriver implements ConsoleDriver {
     this.interceptPaste(container)
 
     this.events.emit('status', { status: 'connecting' })
+    const driver = this
     try {
       this.sc = new SpiceMainConn({
         uri: websocketURL(session.path),
         password: session.password,
         screen_id: screen.id,
-        onerror: (e) => this.handleError(e),
+        // Each channel calls it as its own method.
+        onerror: function (this: { type?: number }, e) {
+          driver.handleChannelError(this.type, e)
+        },
         onagent: () => this.handleAgent(),
       })
     } catch (e) {
@@ -271,8 +281,26 @@ export class SpiceDriver implements ConsoleDriver {
     this.scheduleRemoteResize(0)
   }
 
+  /**
+   * SPICE has a connection for each of its channels. Without sound, say, the
+   * console goes on working; without its screen or input it's over.
+   */
+  private handleChannelError(channel: number | undefined, e: Error | Event): void {
+    const extra = channel !== undefined && !ESSENTIAL_CHANNELS.includes(channel)
+    if (!extra) {
+      this.handleError(e)
+      return
+    }
+    console.warn(`SPICE channel ${channel} closed`, e)
+    if (channel === Constants.SPICE_CHANNEL_PLAYBACK) this.setAudioStatus('error', 'The sound connection closed')
+  }
+
   private handleError(e: Error | Event): void {
     this.connected = false
+    // Nothing should go on underneath the error.
+    const sc = this.sc
+    this.sc = undefined
+    sc?.stop()
     const message = e instanceof Error ? e.message : 'Connection closed'
     this.events.emit('status', { status: 'error', message })
   }

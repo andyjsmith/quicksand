@@ -7,18 +7,29 @@ import type {
   AudioSettings,
   AudioStatus,
   ConsoleCapabilities,
+  ConsoleDetail,
   ConsoleDriver,
   ConsoleProtocol,
   ConsoleStatus,
   DisplaySize,
   ScaleMode,
+  VideoSettings,
 } from '@/consoles/types'
+import { defaultVideoSettings } from '@/consoles/types'
+
+let nextId = 0
+
+/** Waits before each try to get a lost connection back: about a minute in all. */
+const RETRY_DELAYS_MS = [500, 1000, 2000, 4000, 8000, 15000, 15000, 15000]
+/** A connection that held this long was a good one, and tries count from the start again. */
+const STABLE_MS = 10_000
 
 /**
  * Drives a console in `container` through the common ConsoleDriver
  * interface, whatever the protocol. Each connection uses a fresh session,
  * since Proxmox tickets are single-use and short-lived.
  */
+
 /** vmId is the Quicksand VM to connect to. */
 /**
  * canResizeGuest says whether the VM's agent can change the guest
@@ -35,27 +46,63 @@ export function useConsole(
   const protocol = ref<ConsoleProtocol | null>(null)
   const status = ref<ConsoleStatus>('idle')
   const message = ref<string>()
+  /** Why another protocol than the first choice is used. */
+  const fallbackReason = ref<string>()
   const capabilities = ref<ConsoleCapabilities | null>(null)
   const resolution = ref<DisplaySize | null>(null)
+  const details = ref<ConsoleDetail[]>([])
   const guestClipboard = ref<string | null>(null)
   const audioStatus = ref<AudioStatus>('idle')
   const driver = shallowRef<ConsoleDriver | null>(null)
 
   const scaleMode = useLocalStorage<ScaleMode>('quicksand.scaleMode', 'remote')
   const audio = useLocalStorage<AudioSettings>('quicksand.audio', { muted: false, volume: 0.8 })
+  const video = useLocalStorage<VideoSettings>('quicksand.video', { ...defaultVideoSettings }, { mergeDefaults: true })
   /** Automatic clipboard sharing with the guest, whichever way it's done. */
   const clipboardSharing = useLocalStorage('quicksand.clipboardSharing', true)
 
   // Guards against a slower, superseded connect() finishing last.
   let generation = 0
 
-  async function connect(to: ConsoleProtocol) {
+  /** Set while getting a lost connection back: how many tries there were. */
+  let retries = 0
+  let retryTimer: ReturnType<typeof setTimeout> | undefined
+  let connectedAt = 0
+
+  /** Tries again in a while. Returns false when it's time to give up. */
+  function retry(to: ConsoleProtocol, reason: string | undefined): boolean {
+    const delay = RETRY_DELAYS_MS[retries]
+    if (delay === undefined) return false
+    retries++
+    generation++
+    teardown()
+    status.value = 'connecting'
+    message.value = reason
+    retryTimer = setTimeout(() => connect(to, [], undefined, reason ?? 'Connection lost'), delay)
+    return true
+  }
+
+  /**
+   * Connects over a protocol. If that fails before there's a picture, it goes
+   * on to the first of `fallbacks`, and so on.
+   */
+  async function connect(
+    to: ConsoleProtocol,
+    fallbacks: ConsoleProtocol[] = [],
+    reason?: string,
+    /** Why the connection was lost, when this gets it back. */
+    lost?: string,
+  ) {
     const gen = ++generation
+    clearTimeout(retryTimer)
+    if (!lost) retries = 0
+    fallbackReason.value = reason
     teardown()
     protocol.value = to
     status.value = 'connecting'
-    message.value = undefined
+    message.value = lost
     resolution.value = null
+    details.value = []
     guestClipboard.value = null
     agentClipboardError.value = undefined
     audioStatus.value = 'idle'
@@ -67,11 +114,22 @@ export function useConsole(
       if (gen !== generation || !container.value) return
       capabilities.value = d.capabilities
       d.on('status', (s) => {
+        // Another connection has taken its place.
+        if (gen !== generation) return
+        const [next, ...others] = fallbacks
+        if (s.status === 'error' && next && !resolution.value) {
+          connect(next, others, `${consoleDrivers[to].label} didn't work: ${s.message ?? 'no connection'}`)
+          return
+        }
+        if (s.status === 'connected') connectedAt = Date.now()
+        else if (s.retry && Date.now() - connectedAt > STABLE_MS) retries = 0
+        if ((s.retry || (lost && s.status === 'error')) && retry(to, s.message)) return
         status.value = s.status
-        message.value = s.message
+        message.value = s.status === 'connecting' ? lost : s.message
       })
       d.on('capabilities', (c) => (capabilities.value = c))
       d.on('resolution', (r) => (resolution.value = r))
+      d.on('details', (list) => (details.value = list))
       d.on('clipboard', (text) => (guestClipboard.value = text))
       d.on('audio', (a) => (audioStatus.value = a.status))
       driver.value = d
@@ -81,11 +139,15 @@ export function useConsole(
       d.connect(container.value, session, {
         scaleMode: scaleMode.value,
         audio: { ...audio.value },
+        video: { ...video.value },
         resizeGuest: guestResize ? (size) => api.setDisplay(id, size.width, size.height) : undefined,
         preferResizeGuest: guestResize === 'prefer',
       })
     } catch (e) {
       if (gen !== generation) return
+      // 409: the VM isn't running. It will be in a moment if it's being reverted.
+      const final = e instanceof ApiError && e.status < 500 && e.status !== 409
+      if (lost && !final && retry(to, lost)) return
       status.value = 'error'
       message.value = e instanceof Error ? e.message : String(e)
     }
@@ -98,6 +160,7 @@ export function useConsole(
 
   function disconnect() {
     generation++
+    clearTimeout(retryTimer)
     teardown()
     status.value = 'disconnected'
     message.value = undefined
@@ -189,20 +252,26 @@ export function useConsole(
 
   watch(clipboardSharing, (on) => driver.value?.setClipboardSharing(on))
   watch(scaleMode, (mode) => driver.value?.setScaleMode(mode))
+  watch(video, (v) => driver.value?.setVideo?.({ ...v }), { deep: true })
   watch(audio, (a) => driver.value?.setAudio({ ...a }), { deep: true })
 
   onBeforeUnmount(() => {
     generation++
+    clearTimeout(retryTimer)
     stopAgentClipboard?.()
     teardown()
   })
 
   return {
+    /** Tells controllers apart. */
+    id: nextId++,
     protocol,
     status,
     message,
+    fallbackReason,
     capabilities,
     resolution,
+    details,
     guestClipboard,
     /** The clipboard is shared through the Quicksand agent. */
     agentClipboard,
@@ -212,6 +281,7 @@ export function useConsole(
     clipboardSharing,
     scaleMode,
     audio,
+    video,
     connect,
     disconnect,
     reconnect,

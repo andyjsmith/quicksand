@@ -8,9 +8,9 @@ import (
 	"time"
 )
 
-func pipeDialer(ctx context.Context) (net.Conn, error) {
+func pipeDialer(ctx context.Context) (Upstream, error) {
 	a, _ := net.Pipe()
-	return a, nil
+	return Stream{a}, nil
 }
 
 func TestManagerLimitsConnections(t *testing.T) {

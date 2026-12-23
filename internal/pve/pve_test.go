@@ -4,6 +4,7 @@ import (
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/json"
+	"quicksand/internal/config"
 	"testing"
 )
 
@@ -120,6 +121,26 @@ func TestPowerState(t *testing.T) {
 	} {
 		if got := c.st.PowerState(); got != c.want {
 			t.Errorf("%+v: %q, want %q", c.st, got, c.want)
+		}
+	}
+}
+
+func TestSharesClipboard(t *testing.T) {
+	for vga, want := range map[string]bool{"": false, "virtio": false, "virtio,clipboard=vnc": true, "clipboard=vnc,type=virtio": true} {
+		if got := SharesClipboard(map[string]any{"vga": vga}); got != want {
+			t.Errorf("SharesClipboard(%q) = %v", vga, got)
+		}
+	}
+}
+
+func TestNodeAddress(t *testing.T) {
+	c, err := New(config.PVE{URL: "https://pve1.example:8006", NodeAddresses: map[string]string{"pve2": "10.0.0.12"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for node, want := range map[string]string{"pve1": "pve1.example", "pve2": "10.0.0.12"} {
+		if got := c.nodeAddress(node); got != want {
+			t.Errorf("nodeAddress(%q) = %q, want %q", node, got, want)
 		}
 	}
 }

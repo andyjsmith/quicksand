@@ -18,4 +18,9 @@ export const consoleDrivers: Record<ConsoleProtocol, ConsoleDriverInfo> = {
     description: 'Works with any display adapter; no clipboard or audio',
     create: async () => new (await import('./vnc/VncDriver')).VncDriver(),
   },
+  slipstream: {
+    label: 'Slipstream',
+    description: 'Smooth video with sharp text (prototype: no audio yet)',
+    create: async () => new (await import('./slipstream/SlipstreamDriver')).SlipstreamDriver(),
+  },
 }

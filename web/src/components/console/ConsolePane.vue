@@ -10,6 +10,7 @@ import { Progress } from '@/components/ui/progress'
 import { Spinner } from '@/components/ui/spinner'
 import { useConsole } from '@/composables/useConsole'
 import { useMachines } from '@/composables/useMachines'
+import { consoleDrivers } from '@/consoles/registry'
 import type { ConsoleProtocol } from '@/consoles/types'
 import { vmStatus } from '@/lib/format'
 import { savePreview } from '@/lib/previews'
@@ -68,9 +69,12 @@ watch(
     if (isRunning && wasRunning === false) autoConnect = true
     if (!isRunning || !autoConnect || !vm.value) return
     autoConnect = false
-    const protocol =
-      props.protocol && vm.value.consoles.includes(props.protocol) ? props.protocol : vm.value.consoles[0]
-    if (protocol) ctl.connect(protocol)
+    const { consoles } = vm.value
+    const protocol = props.protocol && consoles.includes(props.protocol) ? props.protocol : consoles[0]
+    // Slipstream needs more than the VM's settings tell of: its host running
+    // on the node, a secure page, and a browser that decodes its video.
+    const fallbacks = protocol === 'slipstream' ? consoles.filter((p) => p !== protocol) : []
+    if (protocol) ctl.connect(protocol, fallbacks)
   },
   { immediate: true },
 )
@@ -188,8 +192,9 @@ defineExpose({ ctl, vm, upload: () => dropUpload.value?.pickFiles() })
         <template v-else-if="ctl.status.value === 'connecting' || ctl.status.value === 'idle'">
           <Spinner class="size-5" />
           <p class="text-sm">
-            Connecting{{ ctl.protocol.value ? ` over ${ctl.protocol.value.toUpperCase()}` : '' }}…
+            {{ ctl.message.value ? 'Reconnecting' : 'Connecting' }}{{ ctl.protocol.value ? ` over ${consoleDrivers[ctl.protocol.value].label}` : '' }}…
           </p>
+          <p v-if="ctl.message.value" class="text-muted-foreground text-xs">{{ ctl.message.value }}</p>
         </template>
         <template v-else>
           <component

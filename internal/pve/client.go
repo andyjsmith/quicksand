@@ -21,8 +21,14 @@ import (
 )
 
 type Client struct {
-	base      *url.URL
-	auth      string
+	base *url.URL
+	auth string
+	// tokenID and tokenSecret log in to Slipstream, which has Proxmox check
+	// them.
+	tokenID, tokenSecret string
+	// nodes has the addresses of nodes other than base's.
+	nodes map[string]string
+
 	tlsConfig *tls.Config
 	http      *http.Client
 	// wsHTTP has no overall timeout, which would cut off long-lived websockets.
@@ -41,11 +47,14 @@ func New(cfg config.PVE) (*Client, error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.TLSClientConfig = tlsConfig
 	return &Client{
-		base:      base,
-		auth:      fmt.Sprintf("PVEAPIToken=%s=%s", cfg.TokenID, cfg.TokenSecret),
-		tlsConfig: tlsConfig,
-		http:      &http.Client{Transport: transport, Timeout: 30 * time.Second},
-		wsHTTP:    &http.Client{Transport: transport},
+		base:        base,
+		auth:        fmt.Sprintf("PVEAPIToken=%s=%s", cfg.TokenID, cfg.TokenSecret),
+		tokenID:     cfg.TokenID,
+		tokenSecret: cfg.TokenSecret,
+		nodes:       cfg.NodeAddresses,
+		tlsConfig:   tlsConfig,
+		http:        &http.Client{Transport: transport, Timeout: 30 * time.Second},
+		wsHTTP:      &http.Client{Transport: transport},
 	}, nil
 }
 

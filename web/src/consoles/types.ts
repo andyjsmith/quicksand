@@ -2,7 +2,12 @@
 // text consoles) implements ConsoleDriver; the console view and sidebar only
 // talk to this interface and adapt to the advertised capabilities.
 
-export type ConsoleProtocol = 'spice' | 'vnc'
+/** Best first, as the server lists what a VM supports. */
+export const consoleProtocols = ['slipstream', 'spice', 'vnc'] as const
+export type ConsoleProtocol = (typeof consoleProtocols)[number]
+
+export const isConsoleProtocol = (p: unknown): p is ConsoleProtocol =>
+  (consoleProtocols as readonly unknown[]).includes(p)
 
 export type ConsoleStatus = 'idle' | 'connecting' | 'connected' | 'disconnected' | 'error'
 
@@ -37,6 +42,8 @@ export interface ConsoleSession {
   title: string
   /** Websocket path on the Quicksand server. */
   path: string
+  /** Slipstream: the clipboard can be shared over the connection. */
+  clipboard?: boolean
 }
 
 export interface DisplaySize {
@@ -53,14 +60,24 @@ export interface DisplaySize {
  */
 export type AudioStatus = 'idle' | 'playing' | 'blocked' | 'error'
 
+/** Something to know about a connection, for finding problems. */
+export interface ConsoleDetail {
+  label: string
+  value: string
+  hint?: string
+}
+
 export interface ConsoleEvents {
-  status: { status: ConsoleStatus; message?: string }
+  /** `retry` says that the connection was lost and connecting again may work. */
+  status: { status: ConsoleStatus; message?: string; retry?: boolean }
   capabilities: ConsoleCapabilities
   /** Text the guest placed on its clipboard. */
   clipboard: string
   /** The guest display resolution changed. */
   resolution: DisplaySize
   audio: { status: AudioStatus; message?: string }
+  /** The protocol's own details, each time all of them. */
+  details: ConsoleDetail[]
 }
 
 export interface AudioSettings {
@@ -69,9 +86,24 @@ export interface AudioSettings {
   volume: number
 }
 
+/** How the guest's screen is sent, for protocols that can be told. */
+export interface VideoSettings {
+  /** Highest frame rate; 0 follows this computer's screen. */
+  fps: number
+  /** Sharpness of moving pictures, 1 to 100. */
+  quality: number
+  /** Megabits per second; 0 follows the network. */
+  bitrateMbps: number
+  /** Send areas that stopped changing again, without any loss. */
+  exact: boolean
+}
+
+export const defaultVideoSettings: Readonly<VideoSettings> = { fps: 0, quality: 75, bitrateMbps: 0, exact: true }
+
 export interface ConnectOptions {
   scaleMode: ScaleMode
   audio: AudioSettings
+  video: VideoSettings
   /**
    * Changes the guest resolution another way (through the Quicksand agent),
    * for the remote scale mode when the protocol can't.
@@ -116,6 +148,8 @@ export interface ConsoleDriver {
   setClipboardSharing(on: boolean): void
   setScaleMode(mode: ScaleMode): void
   setAudio(settings: AudioSettings): void
+  /** Only for protocols that can be told how to send the screen. */
+  setVideo?(settings: VideoSettings): void
   /** Retry audio playback the browser blocked. Call from a user gesture. */
   resumeAudio(): void
   /** The canvas showing the guest display, for preview screenshots. */

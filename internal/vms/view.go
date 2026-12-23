@@ -41,9 +41,12 @@ type View struct {
 	// ActionProgress is how far along the action is, for those that say.
 	ActionProgress *ActionProgress `json:"actionProgress,omitempty"`
 	// Link is the VM's link network, if it's in one.
-	Link            *LinkView          `json:"link,omitempty"`
+	Link *LinkView `json:"link,omitempty"`
+	// Consoles are the protocols the VM can be reached with, best first.
 	Consoles        []console.Protocol `json:"consoles"`
 	AbsolutePointer bool               `json:"absolutePointer"`
+	// SharesClipboard is whether QEMU shares the guest's clipboard.
+	SharesClipboard bool `json:"-"`
 	// ExpiresAt is when the VM is destroyed, unless extended; unset if it
 	// never is. ExtendsLeft is how many more times its owner may extend it
 	// (unset: no limit), and ExpiryWarningSeconds how long before expiring
@@ -69,10 +72,12 @@ type View struct {
 	CreatedAt time.Time   `json:"createdAt"`
 }
 
-// consoleInfo caches what a VM's config says about connecting to it.
+// consoleInfo caches what a VM's config says about connecting to it. Changes
+// to the config count once the VM has restarted: see noteUptime.
 type consoleInfo struct {
 	protocols       []console.Protocol
 	absolutePointer bool
+	sharesClipboard bool
 	// agent is whether the guest agent is enabled.
 	agent bool
 	// serial lists the VM's serial ports (serial0 ...).
@@ -144,6 +149,7 @@ func (s *Service) View(ctx context.Context, vm store.VM) View {
 	// status/current is live; the cluster overview lags by several seconds.
 	if st, err := s.pve.Status(ctx, vm.Node, vm.VMID); err == nil {
 		v.Power, v.Uptime, v.CPU, v.Mem, v.MaxMem = st.PowerState(), st.Uptime, st.CPU, st.Mem, st.MaxMem
+		s.noteUptime(vm.ID, st.Uptime)
 	}
 	v.Booting = v.Power == "running" && s.Booting(vm.ID)
 	if at := s.suspendAt(vm.ID); v.Power == "running" && !at.IsZero() {
@@ -158,11 +164,23 @@ func (s *Service) View(ctx context.Context, vm store.VM) View {
 	v.Agent = s.agentView(ctx, vm, v.Power == "running")
 	v.Launch = s.launchView(vm, v.Agent)
 	if info, ok := s.consoleInfo(ctx, vm); ok {
-		v.Consoles, v.AbsolutePointer = info.protocols, info.absolutePointer
+		v.Consoles, v.AbsolutePointer, v.SharesClipboard = info.protocols, info.absolutePointer, info.sharesClipboard
 		_, err := s.serialPort(ctx, vm)
 		v.Serial = err == nil
 	}
 	return v
+}
+
+// noteUptime forgets a VM's console info if the VM has restarted since it was
+// last seen, as its config may have changed. A stopped VM's uptime is 0.
+func (s *Service) noteUptime(id string, uptime int64) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	before, seen := s.uptimes[id]
+	s.uptimes[id] = uptime
+	if seen && (uptime < before || (before == 0 && uptime > 0)) {
+		delete(s.consoles, id)
+	}
 }
 
 func (s *Service) consoleInfo(ctx context.Context, vm store.VM) (consoleInfo, bool) {
@@ -176,7 +194,7 @@ func (s *Service) consoleInfo(ctx context.Context, vm store.VM) (consoleInfo, bo
 	if err != nil {
 		return consoleInfo{}, false
 	}
-	info = consoleInfo{protocols: []console.Protocol{console.VNC}, absolutePointer: pve.HasTablet(cfg), agent: agentEnabled(cfg)}
+	info = consoleInfo{protocols: []console.Protocol{console.VNC}, absolutePointer: pve.HasTablet(cfg), sharesClipboard: pve.SharesClipboard(cfg), agent: agentEnabled(cfg)}
 	for _, port := range []string{"serial0", "serial1", "serial2", "serial3"} {
 		if _, ok := cfg[port]; ok {
 			info.serial = append(info.serial, port)
@@ -184,6 +202,9 @@ func (s *Service) consoleInfo(ctx context.Context, vm store.VM) (consoleInfo, bo
 	}
 	if pve.SupportsSpice(cfg) {
 		info.protocols = []console.Protocol{console.Spice, console.VNC}
+	}
+	if pve.SupportsSlipstream(cfg) {
+		info.protocols = append([]console.Protocol{console.Slipstream}, info.protocols...)
 	}
 	s.mu.Lock()
 	s.consoles[vm.ID] = info

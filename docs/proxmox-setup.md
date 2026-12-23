@@ -81,6 +81,8 @@ Recommendations for the template VM itself:
   the QXL driver (SPICE guest tools) or a VirtIO GPU driver from virtio-win
   releases since mid-2026 for exact sizes (see [agent.md](agent.md)). Install the SPICE guest tools (`spice-vdagent`;
   `spice-guest-tools` on Windows) for resizing and clipboard sharing.
+- **Slipstream** (optional): smoother consoles with less delay. See
+  [slipstream.md](slipstream.md).
 - **Audio**: add an audio device with the `spice` driver for guest sound.
 - **QEMU guest agent** (optional): Quicksand uses it to show when a VM has
   finished booting.
@@ -224,7 +226,7 @@ machines that need the host can still reach it:
 
 - your admin workstation: TCP 8006 (and 22);
 - the Quicksand host (its management address): TCP 8006 (API) and 3128
-  (SPICE proxy).
+  (SPICE proxy), and UDP 47800 for [Slipstream](slipstream.md) consoles.
 
 If they aren't on the node's local network, add host rules for them first
 (Datacenter → Firewall → Add), for example:

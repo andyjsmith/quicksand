@@ -9,15 +9,19 @@ import {
   ClipboardX,
   Copy,
   History,
+  Info,
   Keyboard,
   Maximize,
   Minimize,
   Monitor,
+  Pin,
+  PinOff,
   Plug,
   RefreshCw,
   RotateCcw,
   Save,
   Send,
+  SlidersHorizontal,
   SquareTerminal,
   Trash2,
   Upload,
@@ -26,7 +30,7 @@ import {
   VolumeX,
   SquarePlus,
 } from '@lucide/vue'
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { api, errorMessage, type VM } from '@/api'
 import ActionProgressBar from '@/components/ActionProgressBar.vue'
@@ -45,7 +49,14 @@ import type { ConsoleController } from '@/composables/useConsole'
 import { type ClipboardReadState, requestClipboardRead, watchClipboardRead } from '@/consoles/clipboard'
 import { consoleDrivers } from '@/consoles/registry'
 import { actionLabels, formatAgo } from '@/lib/format'
-import type { ConsoleProtocol, ScaleMode } from '@/consoles/types'
+import {
+  consoleProtocols,
+  defaultVideoSettings,
+  type ConsoleDetail,
+  type ConsoleProtocol,
+  type ScaleMode,
+  type VideoSettings,
+} from '@/consoles/types'
 import AgentPanel from './AgentPanel.vue'
 import SidebarSection from './SidebarSection.vue'
 
@@ -56,6 +67,8 @@ const props = defineProps<{
 }>()
 
 const open = defineModel<boolean>('open', { required: true })
+/** Pinned, the panel is beside the console and stays open. */
+const pinned = defineModel<boolean>('pinned', { required: true })
 const emit = defineEmits<{ toggleFullscreen: []; openVm: []; upload: []; destroyed: [id: string] }>()
 
 const c = props.console
@@ -82,6 +95,27 @@ const statusColor = computed(() =>
       error: 'bg-destructive',
     })[c.status.value],
 )
+
+const protocolLabel = computed(() => c.protocol.value && consoleDrivers[c.protocol.value].label)
+const details = computed(() => {
+  const size = c.resolution.value
+  return [
+    { label: 'Protocol', value: protocolLabel.value ?? '–' },
+    { label: 'Guest resolution', value: size ? `${size.width}×${size.height}` : '–' },
+    ...c.details.value,
+  ] satisfies ConsoleDetail[]
+})
+
+// How Slipstream sends the screen.
+const rates = [0, 30, 60, 120]
+const bandwidths = [0, 5, 20, 50, 100]
+const setVideo = (change: Partial<VideoSettings>) => (c.video.value = { ...c.video.value, ...change })
+const videoChanged = computed(() =>
+  (Object.keys(defaultVideoSettings) as (keyof VideoSettings)[]).some((k) => c.video.value[k] !== defaultVideoSettings[k]),
+)
+// Sent once the slider is let go, not at every step.
+const quality = ref([c.video.value.quality])
+watch(() => c.video.value.quality, (q) => (quality.value = [q]))
 
 const protocols = computed(() => props.vm?.consoles ?? [])
 const protocolModel = computed({
@@ -243,7 +277,7 @@ const soundOn = computed({
   </button>
 
   <!-- Clicking outside the open panel closes it rather than reaching the guest. -->
-  <div v-if="open" class="absolute inset-0 z-10" @pointerdown="open = false" />
+  <div v-if="open && !pinned" class="absolute inset-0 z-10" @pointerdown="open = false" />
 
   <Transition
     enter-from-class="-translate-x-full"
@@ -253,15 +287,27 @@ const soundOn = computed({
   >
     <aside
       v-if="open"
-      class="bg-background/95 text-foreground absolute inset-y-0 left-0 z-20 flex w-80 max-w-[90vw] flex-col border-r shadow-xl backdrop-blur"
+      class="bg-background/95 text-foreground absolute inset-y-0 left-0 z-20 flex w-80 max-w-[90vw] flex-col border-r backdrop-blur"
+      :class="{ 'shadow-xl': !pinned }"
     >
       <div class="flex items-center justify-between px-2 pt-2">
         <Button variant="ghost" size="sm" as-child>
           <RouterLink to="/"><ArrowLeft /> Back to machines</RouterLink>
         </Button>
-        <Button variant="ghost" size="icon-sm" title="Close panel" @click="open = false">
-          <ChevronLeft />
-        </Button>
+        <div class="flex">
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            :title="pinned ? 'Unpin panel' : 'Pin panel: keep it open beside the console'"
+            :aria-pressed="pinned"
+            @click="pinned = !pinned"
+          >
+            <PinOff v-if="pinned" /><Pin v-else />
+          </Button>
+          <Button variant="ghost" size="icon-sm" title="Close panel" @click="open = false">
+            <ChevronLeft />
+          </Button>
+        </div>
       </div>
       <header class="flex items-start gap-2 px-4 pt-2 pb-3">
         <div class="min-w-0 flex-1">
@@ -269,6 +315,7 @@ const soundOn = computed({
           <p class="text-muted-foreground flex items-center gap-1.5 text-xs">
             <span class="inline-block size-2 rounded-full" :class="statusColor" />
             {{ statusLabel }}
+            <template v-if="protocolLabel"> · {{ protocolLabel }}</template>
             <template v-if="vm"> · {{ vm.templateName }}</template>
           </p>
         </div>
@@ -431,7 +478,7 @@ const soundOn = computed({
         <SidebarSection title="Connection" :icon="Plug">
           <ToggleGroup v-model="protocolModel" type="single" variant="outline" class="w-full">
             <ToggleGroupItem
-              v-for="p in (['spice', 'vnc'] as const)"
+              v-for="p in consoleProtocols"
               :key="p"
               :value="p"
               :disabled="!protocols.includes(p)"
@@ -442,6 +489,7 @@ const soundOn = computed({
             </ToggleGroupItem>
           </ToggleGroup>
           <p v-if="c.message.value" class="text-destructive text-xs">{{ c.message.value }}</p>
+          <p v-if="c.fallbackReason.value" class="text-muted-foreground text-xs">{{ c.fallbackReason.value }}</p>
           <Alert v-if="relativeVncPointer" variant="destructive">
             <CircleAlert />
             <AlertTitle>The mouse won't line up over VNC</AlertTitle>
@@ -489,6 +537,77 @@ const soundOn = computed({
           </p>
         </SidebarSection>
         <Separator />
+
+        <template v-if="c.protocol.value === 'slipstream'">
+          <SidebarSection title="Slipstream" :icon="SlidersHorizontal">
+            <div class="flex flex-col gap-1.5">
+              <Label class="text-xs">Highest frame rate</Label>
+              <ToggleGroup
+                :model-value="String(c.video.value.fps)"
+                type="single"
+                variant="outline"
+                class="w-full"
+                @update:model-value="(v) => v && setVideo({ fps: Number(v) })"
+              >
+                <ToggleGroupItem
+                  v-for="r in rates"
+                  :key="r"
+                  :value="String(r)"
+                  :title="r ? `${r} pictures per second` : 'As many as this screen shows'"
+                  class="flex-1"
+                >
+                  {{ r || 'Auto' }}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <Label class="text-xs">Bandwidth limit (Mbit/s)</Label>
+              <ToggleGroup
+                :model-value="String(c.video.value.bitrateMbps)"
+                type="single"
+                variant="outline"
+                class="w-full"
+                @update:model-value="(v) => v && setVideo({ bitrateMbps: Number(v) })"
+              >
+                <ToggleGroupItem
+                  v-for="b in bandwidths"
+                  :key="b"
+                  :value="String(b)"
+                  :title="b ? `At most ${b} Mbit/s` : 'What the network allows'"
+                  class="flex-1"
+                >
+                  {{ b || 'Auto' }}
+                </ToggleGroupItem>
+              </ToggleGroup>
+            </div>
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <Label class="text-xs">Quality while moving</Label>
+                <span class="text-muted-foreground text-xs tabular-nums">{{ quality[0] }}</span>
+              </div>
+              <Slider
+                v-model="quality"
+                :min="10"
+                :max="100"
+                :step="5"
+                aria-label="Quality while moving"
+                @value-commit="(v: number[]) => setVideo({ quality: v[0] })"
+              />
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <Label for="video-exact" class="text-xs">Perfectly sharp when still</Label>
+              <Switch
+                id="video-exact"
+                :model-value="c.video.value.exact"
+                @update:model-value="(on: boolean) => setVideo({ exact: on })"
+              />
+            </div>
+            <Button v-if="videoChanged" variant="outline" size="sm" @click="setVideo({ ...defaultVideoSettings })">
+              <RotateCcw /> Back to the defaults
+            </Button>
+          </SidebarSection>
+          <Separator />
+        </template>
 
         <SidebarSection title="Keyboard" :icon="Keyboard">
           <div class="grid grid-cols-2 gap-1.5">
@@ -577,7 +696,7 @@ const soundOn = computed({
               Waiting for the SPICE agent. Install the SPICE guest tools to share the clipboard.
             </template>
             <template v-else>
-              Clipboard sharing over VNC needs the Quicksand agent. Use “Type text” instead.
+              Clipboard sharing over {{ consoleDrivers[c.protocol.value ?? 'vnc'].label }} needs the Quicksand agent. Use “Type text” instead.
             </template>
           </p>
         </SidebarSection>
@@ -611,8 +730,19 @@ const soundOn = computed({
             </div>
           </template>
           <p v-else class="text-muted-foreground text-xs">
-            Audio isn't available over {{ c.protocol.value?.toUpperCase() ?? 'this connection' }}.
+            Audio isn't available over {{ protocolLabel ?? 'this connection' }}.
           </p>
+        </SidebarSection>
+        <Separator />
+
+        <SidebarSection title="Details" :icon="Info">
+          <p v-if="!connected" class="text-muted-foreground text-xs">Not connected.</p>
+          <dl v-else class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-xs">
+            <template v-for="d in details" :key="d.label">
+              <dt class="text-muted-foreground" :title="d.hint">{{ d.label }}</dt>
+              <dd class="text-right break-words tabular-nums" :title="d.hint">{{ d.value }}</dd>
+            </template>
+          </dl>
         </SidebarSection>
       </div>
 

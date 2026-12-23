@@ -2,7 +2,8 @@
 
 Quicksand runs as a single binary (the web client is embedded) under
 systemd or in Docker, on a Debian-like host that can reach the Proxmox API (8006) and
-SPICE proxy (3128). If you use the agent, the host also needs its NIC on the
+SPICE proxy (3128), and UDP port 47800 of each node for
+[Slipstream](slipstream.md) consoles. If you use the agent, the host also needs its NIC on the
 agent network ([proxmox-setup.md](proxmox-setup.md#64-the-quicksand-host)).
 
 ## Install from a package
@@ -201,8 +202,8 @@ a new key means updating the agent config in every template.
 
 ## HTTPS certificate
 
-Serve Quicksand over HTTPS: browsers only allow clipboard access and audio
-decoding on secure origins. The generated certificate is self-signed, so
+Serve Quicksand over HTTPS: browsers only allow clipboard access, and
+decoding audio and Slipstream's video, on secure origins. The generated certificate is self-signed, so
 browsers warn until it's accepted. To use one from your own CA, replace
 `/etc/quicksand/tls.crt` (with intermediates appended) and `tls.key`
 (group `quicksand`, mode 0640) and `systemctl restart quicksand`.

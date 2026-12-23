@@ -18,6 +18,8 @@ It's meant for testing, training, malware analysis, and anything else where you 
 - SPICE and VNC consoles, with audio, clipboard, fullscreen that captures the
   keyboard (so Alt+Tab and friends go to the guest), and the guest's display
   resized to fit your window.
+- [Slipstream](docs/slipstream.md) consoles (optional): the screen as smooth
+  video, for much less delay than SPICE or VNC.
 - Several consoles at once, in tabs or side by side.
 - Power controls, plus a single snapshot per VM. Take it, break things,
   revert, and repeat as often as you like. Memory is included by default, so
@@ -48,8 +50,8 @@ It's meant for testing, training, malware analysis, and anything else where you 
   **Open in Quicksand** browser extension for Chrome and Firefox does from the
   right-click menu of links ([docs/extension.md](docs/extension.md)).
 - Exact display resizing on Windows, where SPICE alone can't manage it.
-- Clipboard sharing on consoles that can't do it themselves (VNC, or SPICE
-  without spice-vdagent). The guest only gets your clipboard when you paste.
+- Clipboard sharing on consoles that can't do it themselves (VNC,
+  Slipstream, or SPICE without spice-vdagent). The guest only gets your clipboard when you paste.
 
 Templates without the agent can still get a shell over a serial console.
 

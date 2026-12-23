@@ -57,6 +57,8 @@ type Service struct {
 	actions map[string]actionState
 	// consoles caches each ready VM's console capabilities.
 	consoles map[string]consoleInfo
+	// uptimes is each VM's uptime when last seen, to notice restarts.
+	uptimes map[string]int64
 	// boots holds the boot watch of VMs whose guest OS is starting.
 	boots map[string]*bootWatch
 	// snapshots caches each VM's snapshot (nil: none), once read.
@@ -96,7 +98,7 @@ type actionState struct {
 // configured.
 func NewService(cfg *config.Config, client *pve.Client, s *store.Store, hub *Hub, agents *agentclient.Client) *Service {
 	return &Service{cfg: cfg, pve: client, store: s, hub: hub, jobs: map[string]*job{}, actions: map[string]actionState{},
-		consoles: map[string]consoleInfo{}, boots: map[string]*bootWatch{}, snapshots: map[string]*SnapshotInfo{},
+		consoles: map[string]consoleInfo{}, uptimes: map[string]int64{}, boots: map[string]*bootWatch{}, snapshots: map[string]*SnapshotInfo{},
 		usage: map[string]*usage{}, launchErrors: map[string]string{}, launchLocks: map[string]*sync.Mutex{},
 		linkStates: map[string]linkState{},
 		agents:     agents, probes: agentProbes{results: map[string]agentProbe{}}}
@@ -590,6 +592,7 @@ func (s *Service) remove(vm store.VM) {
 	s.mu.Lock()
 	delete(s.actions, vm.ID)
 	delete(s.consoles, vm.ID)
+	delete(s.uptimes, vm.ID)
 	delete(s.snapshots, vm.ID)
 	delete(s.linkStates, vm.ID)
 	delete(s.usage, vm.ID)

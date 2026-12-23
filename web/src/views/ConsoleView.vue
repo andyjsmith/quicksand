@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { useEventListener, useFullscreen, useTitle } from '@vueuse/core'
+import { useEventListener, useFullscreen, useLocalStorage, useTitle } from '@vueuse/core'
 import { Columns2, Plus, Square, X } from '@lucide/vue'
-import { computed, onBeforeUnmount, reactive, ref, shallowRef, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ConsolePane from '@/components/console/ConsolePane.vue'
 import ConsoleSidebar from '@/components/console/ConsoleSidebar.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { useMachines } from '@/composables/useMachines'
-import type { ConsoleProtocol } from '@/consoles/types'
+import { isConsoleProtocol, type ConsoleProtocol } from '@/consoles/types'
 import { vmStatus } from '@/lib/format'
 
 // The console workspace: one or more VMs' consoles as tabs, one shown (or
@@ -33,11 +33,11 @@ interface Tab {
 function initialTabs(): Tab[] {
   const parse = (entry: string): Tab => {
     const [id = '', protocol] = entry.split(':')
-    return { id, protocol: protocol === 'spice' || protocol === 'vnc' ? protocol : undefined }
+    return { id, protocol: isConsoleProtocol(protocol) ? protocol : undefined }
   }
   const query = typeof route.query.tabs === 'string' ? route.query.tabs.split(',').filter(Boolean).map(parse) : []
   const protocol = route.query.protocol
-  const first: Tab = { id: props.id, protocol: protocol === 'spice' || protocol === 'vnc' ? protocol : undefined }
+  const first: Tab = { id: props.id, protocol: isConsoleProtocol(protocol) ? protocol : undefined }
   const tabs = query.some((t) => t.id === props.id) ? query : [first, ...query]
   return tabs.filter((t, i) => t.id && tabs.findIndex((u) => u.id === t.id) === i)
 }
@@ -129,7 +129,7 @@ const picking = ref(false)
 const chosen = ref<string[]>([])
 const openable = computed(() => machines.machines.value.filter((v) => !tabs.value.some((t) => t.id === v.id)))
 function openPicker() {
-  panelOpen.value = false
+  leavePanel()
   chosen.value = []
   picking.value = true
 }
@@ -205,7 +205,12 @@ useEventListener(window, 'dragover', (e: DragEvent) => e.dataTransfer?.types.inc
 useEventListener(window, 'drop', (e: DragEvent) => e.dataTransfer?.types.includes('Files') && e.preventDefault())
 
 // The sidebar.
-const panelOpen = ref(false)
+const panelPinned = useLocalStorage('quicksand.consolePanelPinned', false)
+const panelOpen = ref(panelPinned.value)
+/** Closes the panel, unless it's pinned. */
+function leavePanel() {
+  if (!panelPinned.value) panelOpen.value = false
+}
 watch(panelOpen, (open) => {
   if (!open) focusedCtl.value?.focus()
 })
@@ -228,7 +233,7 @@ useEventListener(
 const { isFullscreen, exit: exitFullscreen } = useFullscreen(root)
 const keyboard = (navigator as Navigator & { keyboard?: { lock(): Promise<void>; unlock(): void } }).keyboard
 async function toggleFullscreen() {
-  panelOpen.value = false
+  leavePanel()
   if (document.fullscreenElement) {
     await exitFullscreen()
     return
@@ -251,12 +256,15 @@ const dotClass = (id: string) => {
   const vm = vmOf(id)
   return vm ? vmStatus(vm).dot : 'bg-muted-foreground'
 }
-const sidebarKey = shallowRef(0)
-watch(focused, () => sidebarKey.value++)
 </script>
 
 <template>
-  <div ref="root" class="dark bg-background text-foreground relative flex h-dvh w-full flex-col overflow-hidden">
+  <!-- The pinned panel sits in the padding. -->
+  <div
+    ref="root"
+    class="dark bg-background text-foreground relative flex h-dvh w-full flex-col overflow-hidden"
+    :class="{ 'pl-[min(20rem,90vw)]': panelOpen && panelPinned }"
+  >
     <!-- Tabs, once there's more than one console open. -->
     <div v-if="showTabs" class="bg-muted/40 flex h-9 shrink-0 items-end gap-1 border-b px-2 pt-1.5">
       <div
@@ -396,8 +404,9 @@ watch(focused, () => sidebarKey.value++)
 
     <ConsoleSidebar
       v-if="focusedCtl"
-      :key="sidebarKey"
+      :key="focusedCtl.id"
       v-model:open="panelOpen"
+      v-model:pinned="panelPinned"
       :console="focusedCtl"
       :vm="focusedVM ?? null"
       :fullscreen="isFullscreen"
