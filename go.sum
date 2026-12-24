@@ -1,5 +1,5 @@
-github.com/andyjsmith/slipstream/bridge v0.3.1 h1:aZFMEV1nO3jnBxw5GTpR8w25xBv0DnbDqwGtKx/FXWo=
-github.com/andyjsmith/slipstream/bridge v0.3.1/go.mod h1:L2DpqpwT+N41ESOzq1XLImXmS73K5yKRx2TDv6imZGw=
+github.com/andyjsmith/slipstream/bridge v0.4.0 h1:Ex6yAo3Agas+EKhWRyJTAYk1SwJwXfslQ7FZYqMx70Y=
+github.com/andyjsmith/slipstream/bridge v0.4.0/go.mod h1:L2DpqpwT+N41ESOzq1XLImXmS73K5yKRx2TDv6imZGw=
 github.com/coder/websocket v1.8.15 h1:6B2JPeOGlpff2Uz6vOEH1Vzpi0iUz20A+lPVhPHtNUA=
 github.com/coder/websocket v1.8.15/go.mod h1:NX3SzP+inril6yawo5CQXx8+fk145lPDC6pumgx0mVg=
 github.com/coreos/go-oidc/v3 v3.21.0 h1:wZo4Q9Pum8dYEj0eMUPrqR+kvuGkeUplbLpNCkBqoWM=
