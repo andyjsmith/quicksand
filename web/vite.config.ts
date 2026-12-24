@@ -21,6 +21,8 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // It starts a worker from a file next to its own, which the dev server would lose.
+  optimizeDeps: { exclude: ['slipstream-web'] },
   server: {
     https,
     proxy: {

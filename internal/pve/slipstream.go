@@ -5,12 +5,13 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"strconv"
 	"strings"
 
-	"quicksand/internal/slipstream"
+	"github.com/andyjsmith/slipstream/bridge"
 )
 
 // nodeFingerprint returns the SHA-256 of the certificate a node's web
@@ -50,16 +51,20 @@ func (c *Client) nodeAddress(node string) string {
 
 // DialSlipstream connects to a guest's display through the Slipstream host on
 // its node, and logs in there with the API token.
-func (c *Client) DialSlipstream(ctx context.Context, node string, vmid int) (*slipstream.Conn, error) {
+func (c *Client) DialSlipstream(ctx context.Context, node string, vmid int) (*bridge.Conn, error) {
 	fp, err := c.nodeFingerprint(ctx, node)
 	if err != nil {
 		return nil, err
 	}
-	return slipstream.Dial(ctx, slipstream.Target{
-		Addr:        net.JoinHostPort(c.nodeAddress(node), slipstream.DefaultPort),
+	conn, err := bridge.Dial(ctx, bridge.Target{
+		Addr:        net.JoinHostPort(c.nodeAddress(node), bridge.DefaultPort),
 		Fingerprint: fp,
 		Machine:     strconv.Itoa(vmid),
 		User:        c.tokenID,
 		Password:    c.tokenSecret,
 	})
+	if errors.Is(err, bridge.ErrWrongHost) {
+		return nil, fmt.Errorf("%w In a cluster, check pve.nodeAddresses in Quicksand's config.", err)
+	}
+	return conn, err
 }

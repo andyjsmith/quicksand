@@ -9,12 +9,12 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/andyjsmith/slipstream/bridge"
 	"github.com/coder/websocket"
 
 	"quicksand/internal/auth"
 	"quicksand/internal/console"
 	"quicksand/internal/pve"
-	"quicksand/internal/slipstream"
 	"quicksand/internal/store"
 )
 
@@ -164,7 +164,7 @@ func (s *Server) handleConsoleWS(w http.ResponseWriter, r *http.Request) {
 			// Browsers don't show a page why a websocket was refused, and
 			// here the reason is worth telling (another version, say).
 			if ws, err2 := websocket.Accept(w, r, nil); err2 == nil {
-				ws.Close(slipstream.CloseStatus(err))
+				ws.Close(bridge.CloseStatus(err))
 			}
 			return
 		}

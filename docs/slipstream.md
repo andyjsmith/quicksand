@@ -137,8 +137,22 @@ keeps the panel open while you work.
 | What you see | Reason |
 | --- | --- |
 | Slipstream is greyed out | The VM doesn't have it: `slip-proxmox status` on the node lists which do |
-| "Can't reach Slipstream on the node" | `slip-proxmox` isn't installed there, or UDP 47800 is blocked |
+| "Can't reach Slipstream" | `slip-proxmox` isn't installed there, or UDP 47800 is blocked |
 | "This virtual machine was started without…" | The VM wasn't fully stopped and started since it was turned on |
-| "The Slipstream host's certificate isn't the one…" | The VM is on another node: set `nodeAddresses` |
+| "The Slipstream host's certificate isn't the expected one" | The VM is on another node: set `nodeAddresses` |
 | It uses SPICE instead | Connection in the side panel gives the reason, such as a page without HTTPS |
 | No sound | See [Sound](#sound) |
+
+## Updating Slipstream
+
+The client in the browser and the part of the server that connects to the node
+come from the Slipstream repository
+([documentation](https://andyjsmith.github.io/slipstream/technical/web/)). They
+must speak the same protocol version as `slip-proxmox` on the nodes, which can
+change with each 0.x release. To move to another release, change both, and
+update the nodes:
+
+```sh
+go get github.com/andyjsmith/slipstream/bridge@vVERSION
+cd web && npm install https://github.com/andyjsmith/slipstream/releases/download/vVERSION/slipstream-web-VERSION.tgz
+```
