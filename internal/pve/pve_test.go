@@ -125,14 +125,6 @@ func TestPowerState(t *testing.T) {
 	}
 }
 
-func TestSharesClipboard(t *testing.T) {
-	for vga, want := range map[string]bool{"": false, "virtio": false, "virtio,clipboard=vnc": true, "clipboard=vnc,type=virtio": true} {
-		if got := SharesClipboard(map[string]any{"vga": vga}); got != want {
-			t.Errorf("SharesClipboard(%q) = %v", vga, got)
-		}
-	}
-}
-
 func TestNodeAddress(t *testing.T) {
 	c, err := New(config.PVE{URL: "https://pve1.example:8006", NodeAddresses: map[string]string{"pve2": "10.0.0.12"}})
 	if err != nil {

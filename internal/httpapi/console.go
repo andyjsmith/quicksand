@@ -29,8 +29,9 @@ type createConsoleResponse struct {
 	Title    string           `json:"title"`
 	// Path is the websocket path the browser client connects to.
 	Path string `json:"path"`
-	// Clipboard is whether Slipstream can share the guest's clipboard and
-	// should. The Quicksand agent does it better where there is one.
+	// Clipboard is whether Slipstream should share the guest's clipboard,
+	// through spice-vdagent there. The Quicksand agent does it better where
+	// there is one.
 	Clipboard bool `json:"clipboard,omitempty"`
 }
 
@@ -106,7 +107,7 @@ func (s *Server) handleCreateConsole(w http.ResponseWriter, r *http.Request) {
 		Password:  sess.Password,
 		Title:     sess.Title,
 		Path:      "/api/console/" + sess.ID + "/ws",
-		Clipboard: req.Protocol == console.Slipstream && view.SharesClipboard && view.Agent == nil,
+		Clipboard: req.Protocol == console.Slipstream && view.Agent == nil,
 	})
 }
 

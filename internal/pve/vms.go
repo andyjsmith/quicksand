@@ -75,18 +75,6 @@ func SupportsSlipstream(cfg map[string]any) bool {
 	return strings.Contains(args, "-display dbus,p2p=yes")
 }
 
-// SharesClipboard reports whether QEMU itself shares a guest's clipboard,
-// which Slipstream can use. SPICE can't share it then.
-func SharesClipboard(cfg map[string]any) bool {
-	vga, _ := cfg["vga"].(string)
-	for part := range strings.SplitSeq(vga, ",") {
-		if part == "clipboard=vnc" {
-			return true
-		}
-	}
-	return false
-}
-
 // HasTablet reports whether a guest has a USB tablet, which gives VNC an
 // absolute pointer. Without one, VNC falls back to a relative PS/2 mouse that
 // drifts from the local cursor. Proxmox omits the tablet by default on qxl

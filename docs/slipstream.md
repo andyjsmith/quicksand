@@ -88,19 +88,11 @@ do one of these:
 | The VM has | Clipboard over Slipstream |
 | --- | --- |
 | The Quicksand agent | Shared through the agent, as for VNC (see [agent.md](agent.md)) |
-| `clipboard=vnc` in its display settings, and `spice-vdagent` in the guest | Shared by Slipstream itself |
+| `spice-vdagent` in the guest (part of the SPICE guest tools on Windows) | Shared by Slipstream itself, with any display settings |
 | Neither | Not shared. **Type text** in the side panel still works |
 
-With the agent there's nothing to set up. For the second way:
-
-```sh
-qm set <vmid> --vga virtio,memory=64,clipboard=vnc
-```
-
-This takes the clipboard away from SPICE consoles, as Proxmox gives it to one
-or the other. It also stops snapshots with memory and hibernating from working
-on VMs with a machine version older than 10.1, so prefer the agent. Only text is
-shared, up to 1 MiB.
+There's nothing to set up. Only text is shared, up to 1 MiB. While a Slipstream
+console is open, SPICE consoles of the same VM don't share theirs.
 
 ## Resizing
 
