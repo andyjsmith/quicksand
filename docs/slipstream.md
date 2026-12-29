@@ -91,7 +91,8 @@ do one of these:
 | `spice-vdagent` in the guest (part of the SPICE guest tools on Windows) | Shared by Slipstream itself, with any display settings |
 | Neither | Not shared. **Type text** in the side panel still works |
 
-There's nothing to set up. Only text is shared, up to 1 MiB. While a Slipstream
+There's nothing to set up. Slipstream itself shares text up to 1 MiB, and PNG images up to 64 MiB. The agent only
+shares text. While a Slipstream
 console is open, SPICE consoles of the same VM don't share theirs.
 
 ## Resizing

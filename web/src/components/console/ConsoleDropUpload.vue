@@ -28,31 +28,37 @@ const dragging = ref(false)
 let depth = 0
 const hasFiles = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files')
 const target = () => props.target
+// They are caught before the console sees them: Slipstream's would take them too.
 useEventListener(target, 'dragenter', (e: DragEvent) => {
   if (!hasFiles(e)) return
+  e.stopPropagation()
   depth++
   dragging.value = true
-})
+}, { capture: true })
 useEventListener(target, 'dragleave', (e: DragEvent) => {
-  if (hasFiles(e) && --depth <= 0) {
+  if (!hasFiles(e)) return
+  e.stopPropagation()
+  if (--depth <= 0) {
     depth = 0
     dragging.value = false
   }
-})
+}, { capture: true })
 useEventListener(target, 'dragover', (e: DragEvent) => {
   if (!hasFiles(e)) return
+  e.stopPropagation()
   e.preventDefault()
   if (e.dataTransfer) e.dataTransfer.dropEffect = canUpload.value ? 'copy' : 'none'
-})
+}, { capture: true })
 useEventListener(target, 'drop', (e: DragEvent) => {
   if (!hasFiles(e)) return
+  e.stopPropagation()
   e.preventDefault()
   depth = 0
   dragging.value = false
   if (!canUpload.value || !e.dataTransfer) return
   const { files, folders } = filesFromDrop(e.dataTransfer)
   if (files.length || folders) confirm(files, folders)
-})
+}, { capture: true })
 
 // The confirmation.
 const pending = shallowRef<File[] | null>(null)

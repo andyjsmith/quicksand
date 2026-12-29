@@ -20,6 +20,8 @@ import { Close, PROTOCOL_VERSION, unsupported, Viewer, type Stats } from 'slipst
 
 // Lets the text reach the guest before the V keystroke makes it paste.
 const PASTE_KEY_DELAY_MS = 50
+// An image takes longer. After this, the V keystroke follows regardless.
+const PASTE_IMAGE_MS = 10_000
 
 /**
  * A Slipstream console: H.264 video decoded by the browser, with exact pixels
@@ -52,6 +54,9 @@ export class SlipstreamDriver implements ConsoleDriver {
   private canReadClipboard = false
   /** The text both sides have, which needn't be sent again. */
   private clipboardText = ''
+  private takesImages = false
+  /** Images on their way to the guest, and what to do once they are there. */
+  private sending = new Map<number, () => void>()
 
   constructor() {
     this.resizer = this.ownResizer()
@@ -71,7 +76,8 @@ export class SlipstreamDriver implements ConsoleDriver {
     }
 
     const viewer = new Viewer(
-      { url: websocketURL(session.path), video: options.video, audio: options.audio },
+      // Pasting is up to us, as the user can turn clipboard sharing off.
+      { url: websocketURL(session.path), video: options.video, audio: options.audio, paste: false },
       {
         connected: ({ host }) => {
           this.connected = true
@@ -82,6 +88,12 @@ export class SlipstreamDriver implements ConsoleDriver {
         resized: (size) => this.layout?.setDisplaySize(size),
         closed: ({ code, reason, lost }) => this.end(code, reason, lost),
         clipboard: (text) => this.receiveClipboard(text),
+        clipboardImage: (png) => this.receiveImage(png),
+        accepts: ({ images }) => (this.takesImages = images),
+        transferEnded: ({ id }) => {
+          this.sending.get(id)?.()
+          this.sending.delete(id)
+        },
         audio: (status) => this.events.emit('audio', { status }),
         stats: (stats) => this.showStats(stats),
       },
@@ -182,6 +194,7 @@ export class SlipstreamDriver implements ConsoleDriver {
         await this.sendClipboard(text)
         await new Promise((resolve) => setTimeout(resolve, PASTE_KEY_DELAY_MS))
       },
+      deliverImage: (png) => this.sendImage(png),
       sendKeys: (codes) => this.sendKeys(codes),
     })
     signal.addEventListener('abort', stop)
@@ -195,6 +208,22 @@ export class SlipstreamDriver implements ConsoleDriver {
       },
       { signal },
     )
+  }
+
+  /** Puts a PNG image on the guest clipboard. Resolves once it is there, or can't get there. */
+  private async sendImage(png: Blob): Promise<void> {
+    if (!this.viewer || !this.takesImages) return
+    const id = this.viewer.sendImage(png)
+    await new Promise<void>((resolve) => {
+      this.sending.set(id, resolve)
+      setTimeout(resolve, PASTE_IMAGE_MS)
+    })
+  }
+
+  private receiveImage(png: Blob): void {
+    if (!this.capabilities.clipboardSync || !this.clipboardSharing) return
+    this.clipboardText = ''
+    if (document.hasFocus()) navigator.clipboard?.write([new ClipboardItem({ 'image/png': png })]).catch(() => {})
   }
 
   private showStats({ pictures, bytes, delay }: Stats): void {

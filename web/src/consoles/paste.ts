@@ -14,6 +14,8 @@ export interface PasteTarget {
   active(): boolean
   /** Put the text on the guest clipboard; the keystroke follows when it settles. */
   deliver(text: string): Promise<void>
+  /** The same for an image, a PNG file, where the console takes any. */
+  deliverImage?(png: Blob): Promise<void>
   /** Press keys in order, then release them (KeyboardEvent.code names). */
   sendKeys(codes: string[]): Promise<void>
 }
@@ -47,11 +49,10 @@ export function interceptPaste(container: HTMLElement, target: PasteTarget): () 
     pending = undefined
     e.preventDefault()
     const text = e.clipboardData?.getData('text/plain') ?? ''
-    if (!text) {
-      pressV()
-      return
-    }
-    target.deliver(text).then(pressV, pressV)
+    const image = [...(e.clipboardData?.files ?? [])].find((f) => f.type === 'image/png')
+    if (text) target.deliver(text).then(pressV, pressV)
+    else if (image && target.deliverImage) target.deliverImage(image).then(pressV, pressV)
+    else pressV()
   }
 
   window.addEventListener('keydown', trackCtrl, { capture: true })
