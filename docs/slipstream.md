@@ -141,9 +141,10 @@ keeps the panel open while you work.
 The client in the browser and the part of the server that connects to the node
 come from the Slipstream repository
 ([documentation](https://andyjsmith.github.io/slipstream/technical/web/)). They
-must speak the same protocol version as `slip-proxmox` on the nodes, which can
-change with each 0.x release. To move to another release, change both, and
-update the nodes:
+must speak the same protocol version as `slip-proxmox` on the nodes: this
+version of Quicksand needs 0.9.0 or later. From there on, most releases keep the
+protocol version and work together. To move to another release, change both, and
+update the nodes if the protocol version is another one:
 
 ```sh
 go get github.com/andyjsmith/slipstream/bridge@vVERSION
